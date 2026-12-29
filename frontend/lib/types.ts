@@ -26,7 +26,7 @@ export type CategoryNode = { name: string; slug: string; art: string; image: str
 export type Store = {
   branding: { name: string; tagline: string; logo_url: string; logo_dark_url: string; favicon_url: string; color_primary: string; color_ink: string; color_accent: string };
   contact: { email: string; phone: string; phone_alt: string; whatsapp: string; hours: string; address: string }; social: Record<string, string>;
-  home: { sections: string[]; builder_image: string; bulk_image: string }; seo: { default_description: string; google_site_verification: string; ga_measurement_id: string };
+  home: { sections: string[]; builder_image: string; bulk_image: string; about_image: string }; seo: { default_description: string; google_site_verification: string; ga_measurement_id: string };
   localisation: { languages: string[] }; demo: { is_demo_catalogue: boolean };
   seller: { legal_name: string; address: string; gstin: string; cin: string; grievance_officer: string; grievance_contact: string }; checkout: { free_shipping_above: number; guest_checkout: boolean; cod_enabled: boolean };
   return_window_days: number; loyalty: { enabled: boolean; earn_per_100: number; point_value: number }; assistant: { enabled: boolean; greeting: string; mode: "ai" | "catalogue" }; payments_mode: string;

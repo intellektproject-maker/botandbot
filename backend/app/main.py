@@ -17,7 +17,7 @@ from sqlalchemy.exc import DataError, OperationalError
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from .api import account, admin, admin_crud, ai, auth, buying, shop
+from .api import account, admin, admin_crud, ai, auth, buying, pictures, shop
 from .config import config
 from .db import SessionLocal, engine
 from .errors import ApiError
@@ -146,7 +146,7 @@ def create_app() -> FastAPI:
 
     app.add_middleware(Guard)
     api = APIRouter(prefix=PREFIX)
-    for r in (auth.router, account.router, shop.router, buying.router, ai.router, admin_crud.router, admin.router):
+    for r in (auth.router, account.router, shop.router, buying.router, ai.router, pictures.router, admin_crud.router, admin.router):
         api.include_router(r)
     app.include_router(api)
 

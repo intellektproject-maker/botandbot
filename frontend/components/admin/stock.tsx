@@ -1,0 +1,72 @@
+"use client";
+import { ArrowLeftRight, Plus } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
+import { useAction } from "@/components/shop/provider";
+import { Notice } from "@/components/ui/bits";
+import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/field";
+import { Overlay } from "@/components/ui/overlay";
+import { api } from "@/lib/api";
+import { day, dayTime, inr, titleCase } from "@/lib/format";
+import type { Money } from "@/lib/types";
+import { tabsFor } from "./registry";
+import { useCan } from "./shell";
+import { Confirm, List, Page, RemoveButton, Status, useRefs, VariantPicker, type Col } from "./ui";
+
+type Level = { warehouse_id: number; warehouse: string; on_hand: number; reserved: number; damaged: number; returned: number };
+type Stock = { variant_id: number; product_id: number; sku: string; name: string; threshold: number; levels: Level[]; available: number };
+export function Inventory() {
+  const [edit, setEdit] = useState<{ row: Stock; mode: "adjust" | "transfer" } | null>(null), [v, setV] = useState(0), can = useCan();
+  const cols: Col<Stock>[] = [
+    { head: "Product", wide: true, cell: (r) => <>{can("products.manage") ? <Link href={`/admin/products/${r.product_id}`} className="line-clamp-1 font-medium hover:text-link">{r.name}</Link> : <span className="line-clamp-1 font-medium">{r.name}</span>}<span className="font-mono text-xs text-muted">{r.sku}</span></> },
+    { head: "Free to sell", num: true, cell: (r) => r.available <= 0 ? <Status v="out" label="Out of stock" /> : r.available <= r.threshold ? <Status v="low" label={`${r.available} left`} /> : <b className="font-semibold">{r.available}</b> },
+    { head: "On the shelf", num: true, cell: (r) => r.levels.reduce((n, l) => n + l.on_hand, 0) }, { head: "Held for orders", num: true, cell: (r) => r.levels.reduce((n, l) => n + l.reserved, 0) }, { head: "Damaged", num: true, cell: (r) => r.levels.reduce((n, l) => n + l.damaged, 0) || "" },
+    { head: "By warehouse", cell: (r) => <span className="num text-sm text-muted">{r.levels.map((l) => `${l.warehouse} ${l.on_hand}`).join(", ") || "Not stocked"}</span> },
+    { head: "", cell: (r) => <span className="flex justify-end gap-1.5"><Button size="sm" variant="outline" onClick={() => setEdit({ row: r, mode: "adjust" })}>Change<span className="sr-only"> stock of {r.name}</span></Button><Button size="icon-sm" variant="ghost" title="Move between warehouses" aria-label={`Move ${r.name} between warehouses`} onClick={() => setEdit({ row: r, mode: "transfer" })}><ArrowLeftRight className="size-4" /></Button></span> },
+  ];
+  return <Page title="Inventory" tabs={tabsFor("/admin/inventory")} sub="Every change needs a reason and stays in the movement log." actions={<Button variant="outline" asChild><Link href="/admin/products/import">Update from Excel</Link></Button>}>
+    <List<Stock> path="/admin/inventory" version={v} cols={cols} search="Name, SKU or scan a barcode" empty="Nothing matches." filters={[{ key: "state", label: "Show", options: [["", "All stock"], ["low", "Low"], ["out", "Out of stock"]] }]} />{edit && <StockForm key={edit.row.variant_id + edit.mode} {...edit} close={() => setEdit(null)} done={() => { setEdit(null); setV((x) => x + 1); }} />}</Page>;
+}
+function StockForm({ row, mode, close, done }: { row: Stock; mode: "adjust" | "transfer"; close: () => void; done: () => void }) {
+  const houses = useRefs("warehouses"), { busy, run, error } = useAction(), first = row.levels[0]?.warehouse_id ?? houses[0]?.id;
+  const [from, setFrom] = useState(""), [to, setTo] = useState(""), [how, setHow] = useState("count"), [qty, setQty] = useState(""), [why, setWhy] = useState(""), house = Number(from || first), level = row.levels.find((l) => l.warehouse_id === house), now = how === "damaged" ? level?.on_hand ?? 0 : level?.on_hand ?? 0;
+  const n = Number(qty), delta = how === "count" ? n - now : how === "add" ? n : -n;
+  const pick = (label: string, val: string, on: (v: string) => void, skip?: number) => <Select label={label} required value={val} onChange={(e) => on(e.target.value)}>{!val && <option value="">Choose</option>}{houses.filter((h) => h.id !== skip).map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}</Select>;
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void run(async () => {
+    if (mode === "transfer") await api("POST", "/admin/inventory/transfer", { body: { variant_id: row.variant_id, from_warehouse_id: house, to_warehouse_id: Number(to), qty: n, note: why } });
+    else { await api("POST", "/admin/inventory/adjust", { body: { variant_id: row.variant_id, warehouse_id: house, delta, bucket: "on_hand", note: why } }); if (how === "damaged") await api("POST", "/admin/inventory/adjust", { body: { variant_id: row.variant_id, warehouse_id: house, delta: n, bucket: "damaged", note: why } }); }
+    toast.success("Stock updated"); done();
+  }); };
+  return <Overlay open onOpenChange={(o) => !o && close()} title={mode === "transfer" ? "Move stock" : "Change stock"} description={`${row.name}, ${row.sku}`}><form className="space-y-4" onSubmit={submit}>
+    {pick(mode === "transfer" ? "From" : "Warehouse", String(house || ""), setFrom)}{mode === "transfer" ? pick("To", to, setTo, house) : <Select label="What happened" required value={how} onChange={(e) => setHow(e.target.value)}><option value="count">I counted the shelf</option><option value="add">Stock arrived</option><option value="remove">Remove stock</option><option value="damaged">Some are damaged</option></Select>}
+    <Input label={mode === "adjust" && how === "count" ? "Counted quantity" : "Quantity"} required type="number" min={mode === "adjust" && how === "count" ? 0 : 1} value={qty} onChange={(e) => setQty(e.target.value)} hint={`${now} on this shelf now${level?.reserved ? `, ${level.reserved} held for orders` : ""}.${mode === "adjust" && qty !== "" && !Number.isNaN(delta) ? ` It becomes ${now + delta}.` : ""}`} /><Input label="Reason" required minLength={3} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={how === "count" ? "Monthly count" : ""} />
+    {error && <Notice tone="bad">{error.message}</Notice>}<Button block type="submit" busy={busy} disabled={mode === "adjust" && delta === 0}>Save</Button></form></Overlay>;
+}
+type Move = { id: number; at: string; sku: string; name: string; warehouse: string; kind: string; bucket: string; qty: number; reference: string; note: string };
+export const Movements = () => <Page title="Inventory" tabs={tabsFor("/admin/inventory/movements")}><List<Move> path="/admin/inventory/movements" empty="No movements yet." cols={[{ head: "When", cell: (m) => <span className="num text-muted">{dayTime(m.at)}</span> }, { head: "Product", wide: true, cell: (m) => <><span className="line-clamp-1">{m.name}</span><span className="font-mono text-xs text-muted">{m.sku}</span></> }, { head: "Change", num: true, cell: (m) => <b className="font-semibold">{m.qty > 0 ? `+${m.qty}` : m.qty}</b> }, { head: "Why", cell: (m) => <>{titleCase(m.kind)}{m.bucket !== "on_hand" && ` (${titleCase(m.bucket).toLowerCase()})`}</> }, { head: "Warehouse", cell: (m) => m.warehouse }, { head: "Reference", wide: true, cell: (m) => <span className="line-clamp-1 text-sm text-muted">{[m.reference, m.note].filter(Boolean).join(", ")}</span> }]} /></Page>;
+
+type PO = { id: number; number: string; status: string; supplier: string; supplier_email: string; warehouse: string; expected_on: string | null; notes: string; created_at: string; total: Money; items: { id: number; variant_id: number; sku: string; name: string; qty: number; received_qty: number; unit_cost: Money }[] };
+export function PurchaseOrders() {
+  const [open, setOpen] = useState<PO | null>(null), [fresh, setFresh] = useState(false), [v, setV] = useState(0), done = () => { setOpen(null); setFresh(false); setV((x) => x + 1); };
+  return <Page title="Purchase orders" tabs={tabsFor("/admin/purchase-orders")} sub="Order from suppliers, then receive the goods into stock." actions={<Button onClick={() => setFresh(true)}><Plus className="size-4.5" aria-hidden />New purchase order</Button>}>
+    <List<PO> path="/admin/purchase-orders" version={v} onRow={setOpen} empty="No purchase orders yet." cols={[{ head: "Number", cell: (p) => <button type="button" onClick={() => setOpen(p)} className="num font-medium hover:text-link">{p.number}</button> }, { head: "Supplier", wide: true, cell: (p) => p.supplier }, { head: "Items", num: true, cell: (p) => p.items.length }, { head: "Total", num: true, cell: (p) => inr(p.total) }, { head: "Expected", cell: (p) => <span className="num text-muted">{p.expected_on ? day(p.expected_on) : "Not set"}</span> }, { head: "Status", cell: (p) => <Status v={p.status} /> }]} />
+    {fresh && <NewPO close={() => setFresh(false)} done={done} />}{open && <PODetail key={open.id} p={open} close={() => setOpen(null)} done={done} />}</Page>;
+}
+function NewPO({ close, done }: { close: () => void; done: () => void }) {
+  const suppliers = useRefs("suppliers"), houses = useRefs("warehouses"), { busy, run } = useAction(), [f, setF] = useState({ supplier_id: "", warehouse_id: "", expected_on: "", notes: "" }), [items, setItems] = useState<{ variant_id: number; name: string; sku: string; qty: string; unit_cost: string }[]>([]);
+  const put = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value })), up = (i: number, x: object) => setItems(items.map((r, n) => (n === i ? { ...r, ...x } : r)));
+  return <Overlay open onOpenChange={(o) => !o && close()} side="right" className="w-[min(100vw,44rem)]" title="New purchase order"><form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (!items.length) { toast.error("Add at least one item."); return; } const r = await run(() => api("POST", "/admin/purchase-orders", { body: { supplier_id: Number(f.supplier_id), warehouse_id: Number(f.warehouse_id), expected_on: f.expected_on || null, notes: f.notes, items: items.map((i) => ({ variant_id: i.variant_id, qty: Number(i.qty), unit_cost: i.unit_cost })) } })); if (r) { toast.success("Saved as a draft"); done(); } }}>
+    <div className="grid gap-4 sm:grid-cols-3"><Select label="Supplier" required value={f.supplier_id} onChange={put("supplier_id")}><option value="">Choose</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select><Select label="Deliver to" required value={f.warehouse_id} onChange={put("warehouse_id")}><option value="">Choose</option>{houses.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</Select><Input label="Expected on" type="date" value={f.expected_on} onChange={put("expected_on")} /></div>{!suppliers.length && <Notice>Add a <Link href="/admin/r/suppliers/new" className="link">supplier</Link> first.</Notice>}
+    <VariantPicker label="Add an item" onPick={(v) => { if (v.kind === "kit") { toast.error("Order the parts of a kit, not the kit."); return; } if (!items.some((i) => i.variant_id === v.id)) setItems([...items, { variant_id: v.id, name: v.name, sku: v.sku, qty: "10", unit_cost: "" }]); }} />
+    <ul className="divide-y">{items.map((i, n) => <li key={i.variant_id} className="grid grid-cols-[1fr_80px_110px_auto] items-end gap-2 py-3"><span className="self-center"><span className="line-clamp-2 font-medium">{i.name}</span><span className="font-mono text-xs text-muted">{i.sku}</span></span><Input label="Qty" required type="number" min={1} value={i.qty} onChange={(e) => up(n, { qty: e.target.value })} /><Input label="Cost each" required type="number" step="0.01" min={0} value={i.unit_cost} onChange={(e) => up(n, { unit_cost: e.target.value })} /><RemoveButton label={`Remove ${i.name}`} onClick={() => setItems(items.filter((_, x) => x !== n))} /></li>)}</ul>
+    <Textarea label="Note to the supplier" rows={2} value={f.notes} onChange={put("notes")} /><Button block type="submit" busy={busy}>Save draft</Button></form></Overlay>;
+}
+function PODetail({ p, close, done }: { p: PO; close: () => void; done: () => void }) {
+  const { busy, run } = useAction(), [got, setGot] = useState<Record<number, string>>({}), open = ["sent", "partial", "draft"].includes(p.status);
+  const act = async (a: string, body?: unknown) => { const r = await run(() => api("POST", `/admin/purchase-orders/${p.id}/${a}`, { body })); if (r) { toast.success({ send: p.supplier_email ? "Emailed to the supplier" : "Marked as sent", receive: "Added to stock" }[a] ?? "Done"); done(); } };
+  return <Overlay open onOpenChange={(o) => !o && close()} side="right" className="w-[min(100vw,40rem)]" title={p.number} description={`${p.supplier}, to ${p.warehouse}`}><Status v={p.status} />{p.notes && <p className="mt-3 text-muted">{p.notes}</p>}
+    <ul className="mt-4 divide-y border-y">{p.items.map((i) => { const left = i.qty - i.received_qty; return <li key={i.id} className="grid grid-cols-[1fr_auto] items-center gap-3 py-3"><span><span className="font-medium">{i.name}</span><span className="num block text-sm text-muted"><span className="font-mono text-xs">{i.sku}</span>, {i.qty} at {inr(i.unit_cost)}, {i.received_qty} received</span></span>{open && left > 0 && <Input label="Arrived now" wrap="w-28" type="number" required min={0} max={left} placeholder={String(left)} value={got[i.id] ?? ""} onChange={(e) => setGot({ ...got, [i.id]: e.target.value })} />}</li>; })}</ul><p className="num mt-3 flex justify-between font-semibold"><span>Total</span>{inr(p.total)}</p>
+    {open && <div className="mt-5 flex flex-wrap gap-2"><Button busy={busy} disabled={!Object.values(got).some((x) => Number(x) > 0)} onClick={() => act("receive", { items: Object.fromEntries(Object.entries(got).map(([k, v]) => [k, Number(v) || 0])) })}>Add to stock</Button><Button variant="outline" onClick={() => setGot(Object.fromEntries(p.items.map((i) => [i.id, String(i.qty - i.received_qty)])))}>Everything arrived</Button>{p.status === "draft" && <Button variant="outline" busy={busy} onClick={() => act("send")}>{p.supplier_email ? "Email to supplier" : "Mark as sent"}</Button>}{["draft", "sent"].includes(p.status) && <Confirm variant="ghost" label="Cancel order" title={`Cancel ${p.number}?`} yes="Cancel purchase order" danger onYes={async () => { await api("POST", `/admin/purchase-orders/${p.id}/cancel`); done(); }}>Tell the supplier too if you have already sent it.</Confirm>}</div>}</Overlay>;
+}

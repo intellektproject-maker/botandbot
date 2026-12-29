@@ -1,8 +1,8 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ProductArt } from "@/components/art";
 import { useAction, useShop } from "@/components/shop/provider";
 import { Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,13 @@ import { safeNext } from "@/lib/format";
 import type { Me } from "@/lib/types";
 
 function Frame({ title, sub, children }: { title: string; sub?: React.ReactNode; children: React.ReactNode }) {
-  return <div className="wrap grid max-w-5xl items-center gap-12 py-10 lg:grid-cols-[1fr_420px] lg:py-16"><div className="hidden lg:block"><div className="mx-auto w-72"><ProductArt name="robot" /></div><p className="mx-auto mt-4 max-w-xs text-center text-lg text-muted">Saved addresses, invoices, reward points and your robot projects in one place.</p></div><div><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-2 text-muted">{sub}</p>}<div className="mt-6 space-y-5">{children}</div></div></div>;
+  return <div className="wrap max-w-6xl py-8 lg:py-12"><div className="panel grid overflow-hidden lg:grid-cols-2"><div className="relative hidden min-h-[560px] overflow-hidden bg-navy lg:block"><Image src="/studio/scenes/section-builder.webp" alt="" fill sizes="560px" className="object-cover" /><p className="display absolute inset-x-0 bottom-0 bg-linear-to-t from-[#070d19] to-transparent p-8 pt-24 text-2xl text-white">Addresses, invoices, reward points and saved projects in one place.</p></div><div className="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10 sm:px-6"><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-2 text-muted">{sub}</p>}<div className="mt-6 space-y-5">{children}</div></div></div></div>;
 }
 const Google = ({ next }: { next: string }) => {
   const { googleEnabled } = useShop();
   if (!googleEnabled) return null;
   const start = "/api/v1/auth/google/start"; // a full page load on purpose: the API redirects to Google
+  // eslint-disable-next-line @next/next/no-html-link-for-pages
   return <><Button asChild block variant="outline"><a href={start} onClick={() => { try { sessionStorage.setItem("next", next); } catch { /* not available */ } }}><svg viewBox="0 0 24 24" className="size-5" aria-hidden><path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-7.9z" /><path fill="#34A853" d="M12 23c3 0 5.4-1 7.2-2.7l-3.5-2.7a6.6 6.6 0 0 1-9.8-3.5H2.3v2.8A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.9 14.1a6.600 6.600 0 0 1 0-4.200V7.100H2.300a11 11 0 0 0 0 9.800z" /><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.6 4.200 1.600l3.100-3.100A11 11 0 0 0 2.300 7.100l3.600 2.800A6.600 6.600 0 0 1 12 5.400z" /></svg>Continue with Google</a></Button><p className="text-center text-sm text-muted">or use your email</p></>;
 };
 /** A full page load makes sure that nothing from the earlier session stays in memory. */

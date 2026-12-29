@@ -1,9 +1,10 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { Sparkles, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ProductArt } from "@/components/art";
+import { ProductArt, studio } from "@/components/art";
 import { useAction } from "@/components/shop/provider";
 import { Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function Builder({ templates }: { templates: ProjectCard[] }) {
           {error && <Notice tone="bad">{error.message}</Notice>}
           <Button type="submit" size="lg" block busy={busy}><Sparkles className="size-5" aria-hidden />Plan my project</Button>
         </form>
-        <div><h2 className="mb-4 text-xl">Or start from a tested build</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{templates.map((t) => <li key={t.slug}><button type="button" disabled={busy} onClick={() => { router.replace(`/project-builder?template=${t.slug}`, { scroll: false }); started.current = true; void build(read(t.slug)); }} className={cn("group h-full w-full rounded-lg bg-tile p-3 text-left transition hover:bg-brand hover:text-white", plan?.template === t.slug && "ring-2 ring-brand")}><span className="mx-auto block w-3/4"><ProductArt name={t.art} className="transition-transform duration-500 ease-snap group-hover:scale-110" /></span><span className="mt-1 block text-[15px] font-semibold leading-snug">{t.title}</span><span className="num text-sm text-muted group-hover:text-white/90">{inr(t.cost)}</span></button></li>)}</ul></div>
+        <div><h2 className="mb-4 text-xl">Or start from a tested build</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{templates.map((t) => <li key={t.slug}><button type="button" disabled={busy} onClick={() => { router.replace(`/project-builder?template=${t.slug}`, { scroll: false }); started.current = true; void build(read(t.slug)); }} className={cn("card group panel h-full w-full overflow-hidden text-left transition hover:border-ink/25 hover:shadow-lift", plan?.template === t.slug && "ring-2 ring-brand")}><span className="relative block aspect-[4/3] overflow-hidden bg-tile"><Image src={t.image || studio(t.art)} alt="" fill sizes="220px" className={cn("shot", t.image ? "object-cover" : "object-contain")} /></span><span className="block p-3"><span className="block text-[15px] font-semibold leading-snug">{t.title}</span><span className="num text-sm text-muted">{inr(t.cost)}</span></span></button></li>)}</ul></div>
       </div>
       {busy && !plan && <div role="status" className="py-14 text-center"><div className="mx-auto w-32"><ProductArt name="robot" /></div><p className="mt-3 font-semibold">Picking parts that work together…</p></div>}
       {plan && (

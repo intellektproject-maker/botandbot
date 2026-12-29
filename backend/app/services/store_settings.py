@@ -40,8 +40,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
            "greeting": "Tell me what you want to build, and I'll find parts that work together.", "extra_guidance": ""},
     "home": {"sections": ["hero", "categories", "best_sellers", "projects", "deals", "kits", "new_arrivals", "brands",
                           "guides"],
-             # Pictures of the two wide panels on the home page. Upload your own in the admin.
-             "builder_image": "/studio/scenes/section-builder.webp", "bulk_image": "/studio/scenes/section-bulk.webp"},
+             # Pictures of the wide panels. Change them in the admin under Pictures.
+             "builder_image": "/studio/scenes/section-builder.webp", "bulk_image": "/studio/scenes/section-bulk.webp", "about_image": "/studio/scenes/section-about.webp"},
     "seo": {"default_description": "Buy robotics kits, development boards, sensors, motors and electronic components "
                                    "online in India.",
             "google_site_verification": "", "ga_measurement_id": "", "merchant_feed_enabled": True},

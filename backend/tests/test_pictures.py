@@ -1,0 +1,45 @@
+"""Upload slots: every slot has a prompt, a picture lands where its name says, and roles are respected."""
+import io
+
+from PIL import Image
+
+
+def _photo():
+    buf = io.BytesIO()
+    Image.new("RGB", (2400, 1000), "#123456").save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def _upload(s):
+    return s.api("POST", "/admin/uploads/image", files={"file": ("hero-1.jpg", _photo(), "image/jpeg")})["url"]
+
+
+def test_every_slot_has_a_prompt_size_and_unique_file_name(staff):
+    slots = [x for g in staff().api("GET", "/admin/pictures")["groups"] for x in g["slots"]]
+    assert {"hero-1", "hero-1-mobile", "promo-2", "cat-sensors", "project-robotic-arm", "section-bulk", "guide-boards", "logo"} <= {x["key"] for x in slots}
+    assert len({x["key"] for x in slots}) == len(slots)
+    assert all(x["prompt"] and x["width"] and x["height"] and x["can_edit"] for x in slots)
+
+
+def test_a_new_banner_picture_shows_on_the_home_page_and_replaces_its_film(staff, shopper):
+    s = staff()
+    url = _upload(s)
+    assert s.api("PUT", "/admin/pictures/hero-1", json={"url": url})["own"] is True
+    hero = [b for b in shopper.api("GET", "/home")["banners"] if b["placement"] == "hero"][0]
+    assert hero["image_url"] == url
+    assert s.api("PUT", "/admin/pictures/hero-1", json={"url": ""})["url"] == "/studio/scenes/hero-1.webp"
+
+
+def test_product_photos_land_by_sku_and_number(staff, product):
+    s, v = staff(), product()
+    one, two, new = _upload(s), _upload(s), _upload(s)
+    for name, url in ((f"{v.sku}-1", one), (f"{v.sku.lower()}-2", two), (f"{v.sku}-1", new)):
+        assert s.api("POST", "/admin/pictures/products", json={"name": name, "url": url})["product_id"] == v.product_id
+    assert [i["url"] for i in s.api("GET", f"/admin/products/{v.product_id}")["images"]] == [new, two]
+    s.api("POST", "/admin/pictures/products", 404, json={"name": "NOPE-1", "url": one})
+
+
+def test_pictures_respect_roles_and_refuse_odd_addresses(staff, shopper):
+    staff("Support").api("PUT", "/admin/pictures/hero-1", 403, json={"url": ""})
+    assert shopper.api("GET", "/admin/pictures", None).get("error")
+    staff().api("PUT", "/admin/pictures/hero-1", 422, json={"url": "javascript:alert(1)"})

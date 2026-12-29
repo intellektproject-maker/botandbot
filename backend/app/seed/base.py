@@ -52,9 +52,9 @@ RESTRICTIONS = [
     {"shipping_class": "hazardous", "message": "Lead-acid batteries are prepaid only.", "block_cod_only": True},
 ]
 
-# Studio pictures made for this store. Replace them in the admin under Banners when your own photos are ready.
+# The pictures that ship with the store. Replace them in the admin under Pictures.
 BANNERS = [
-    dict(placement="hero", title="Build machines that work", subtitle="Development boards, sensors, motors and complete kits, with the data you need to choose the right part.", image_url="/studio/scenes/hero-1.webp", mobile_image_url="/studio/scenes/hero-1-mobile.webp", video_url="/studio/scenes/hero-1.mp4", theme="dark", link_url="/products", link_label="Shop all parts"),
+    dict(placement="hero", title="Build machines that work", subtitle="Development boards, sensors, motors and complete kits, with the data you need to choose the right part.", image_url="/studio/scenes/hero-1.webp", mobile_image_url="/studio/scenes/hero-1-mobile.webp", theme="dark", link_url="/products", link_label="Shop all parts"),
     dict(placement="hero", title="The right board for every project", subtitle="Compare Arduino, ESP32, Raspberry Pi and STM32 boards by pins, memory and voltage.", image_url="/studio/scenes/hero-2.webp", mobile_image_url="/studio/scenes/hero-2-mobile.webp", theme="light", link_url="/category/development-boards", link_label="Shop boards"),
     dict(placement="hero", title="Labs and classrooms, equipped", subtitle="Kits for schools and colleges, with bulk prices, purchase orders and GST invoices.", image_url="/studio/scenes/hero-3.webp", mobile_image_url="/studio/scenes/hero-3-mobile.webp", theme="light", link_url="/bulk-orders", link_label="Get a bulk quote"),
     dict(placement="promo", title="Motors and drives", subtitle="Servo, stepper and BLDC", image_url="/studio/scenes/promo-1.webp", theme="dark", link_url="/category/robotics", link_label="Shop motors"),

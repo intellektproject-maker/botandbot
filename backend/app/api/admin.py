@@ -256,10 +256,12 @@ def products(db: Db, q: str = "", status: str = "", category_id: int | None = No
 
 
 @router.get("/variants")
-def variants(db: Db, q: str = "", ids: str = "", user: User = Depends(require_staff)) -> list[dict[str, Any]]:
+def variants(db: Db, q: str = "", ids: str = "", product_id: int | None = None, user: User = Depends(require_staff)) -> list[dict[str, Any]]:
     """Picker used by kits, purchase orders, quotations, stock and promotions."""
     stmt = select(ProductVariant).join(Product).where(Product.status != "archived").order_by(Product.name).limit(20)
-    if ids:
+    if product_id:
+        stmt = stmt.where(ProductVariant.product_id == product_id)
+    elif ids:
         stmt = stmt.where(ProductVariant.id.in_([int(x) for x in ids.split(",") if x.isdigit()][:100])).limit(100)
     elif q:
         like = f"%{q[:80]}%"
@@ -267,6 +269,25 @@ def variants(db: Db, q: str = "", ids: str = "", user: User = Depends(require_st
     rows = db.scalars(stmt).all()
     stock = catalog.stock_map(db, [v.id for v in rows])
     return [{"id": v.id, "product_id": v.product_id, "sku": v.sku, "name": v.label, "price": v.sale_price or v.price, "stock": stock.get(v.id, 0), "kind": v.product.kind} for v in rows]
+
+
+REFS = {"brands": "brands", "suppliers": "suppliers", "warehouses": "warehouses", "tax-classes": "tax_classes", "collections": "collections"}
+
+
+@router.get("/refs/{name}")
+def refs(name: str, db: Db, user: User = Depends(require_staff)) -> list[dict[str, Any]]:
+    """Names for pickers. Any staff member may read these, because many modules point at them."""
+    if name == "categories":
+        tree = catalog.category_tree(db)
+
+        def path(c: Category) -> str:
+            return f"{path(tree[c.parent_id])} / {c.name}" if c.parent_id in tree else c.name
+        return sorted(({"id": c.id, "label": path(c), "slug": c.slug} for c in tree.values()), key=lambda x: x["label"])
+    if name not in REFS:
+        raise not_found("That list")
+    from ..models import Base
+    model = next(m.class_ for m in Base.registry.mappers if m.class_.__tablename__ == REFS[name])
+    return [{"id": r.id, "label": r.name} for r in db.scalars(select(model).order_by(model.name))]
 
 
 @router.get("/products/{product_id}")
@@ -407,7 +428,7 @@ def upload(kind: str, file: Annotated[UploadFile, File()], user: User = Depends(
         raise ApiError(403, "forbidden", "Your role does not allow uploads.")
     data = file.file.read(12 * 1024 * 1024 + 1)
     if kind == "image":
-        return {"url": storage.save_image(data, "catalogue")}
+        return {"url": storage.save_image(data, "catalogue", 2560)}
     if kind == "pdf":
         return {"url": storage.save_pdf(data, "documents")}
     raise not_found("That upload type")
@@ -854,7 +875,7 @@ def invoices(db: Db, page: Page = 1, user: User = P("invoices.manage")) -> dict[
 
 @router.get("/credit-notes")
 def credit_notes(db: Db, page: Page = 1, user: User = P("invoices.manage")) -> dict[str, Any]:
-    return paginate(db, select(CreditNote).order_by(CreditNote.id.desc()), page, 40, lambda c: {"id": c.id, "number": c.number, "date": c.note_date, "invoice": c.invoice.number, "total": c.total, "taxable": c.taxable_value})
+    return paginate(db, select(CreditNote).order_by(CreditNote.id.desc()), page, 40, lambda c: {"id": c.id, "number": c.number, "date": c.note_date, "invoice": c.invoice.number, "order": c.invoice.order.number, "total": c.total, "taxable": c.taxable_value})
 
 
 @router.get("/credit-notes/{note_id}/pdf")
