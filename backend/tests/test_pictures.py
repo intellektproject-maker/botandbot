@@ -76,3 +76,28 @@ def test_films_go_to_film_places_only(staff, shopper):
     s.api("PUT", "/admin/pictures/hero-1-film", json={"url": film})
     assert next(b for b in shopper.api("GET", "/home")["banners"] if b["placement"] == "hero")["video_url"] == film
     s.api("PUT", "/admin/pictures/hero-1-film", json={"url": ""})
+
+
+def test_uploads_are_copied_once_and_can_be_put_back(monkeypatch, tmp_path):
+    """Against a small stand-in for a bucket."""
+    from types import SimpleNamespace
+
+    from app import uploads_backup as u
+    stored: dict[str, bytes] = {}
+
+    class Bucket:
+        def __init__(self):
+            self.objects = SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(key=k, size=len(v), Object=lambda v=v: SimpleNamespace(download_file=lambda p: open(p, "wb").write(v))) for k, v in list(stored.items())])
+
+        def upload_file(self, path, key):
+            stored[key] = open(path, "rb").read()
+    monkeypatch.setattr(u, "ROOT", tmp_path)
+    monkeypatch.setattr(u, "_bucket", Bucket)
+    monkeypatch.setattr(u.config, "uploads_backup_bucket", "copies")
+    photo = tmp_path / "public/products/a.webp"
+    photo.parent.mkdir(parents=True)
+    photo.write_bytes(b"photo")
+    assert u.save() == 1 and u.save() == 0
+    photo.unlink()
+    stored["uploads/../../outside"] = b"bad"
+    assert u.restore() == 1 and photo.read_bytes() == b"photo" and not (tmp_path.parent.parent / "outside").exists()

@@ -13,6 +13,7 @@ import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from .. import uploads_backup
 from ..config import config
 from ..db import SessionLocal
 from ..models import (
@@ -227,6 +228,7 @@ def cleanup() -> int:
 
 
 JOBS = {  # name: (function, seconds between runs)
+    "uploads_backup": (uploads_backup.save, 21600),
     "deliver": (deliver, 10), "expire_orders": (expire_orders, 60), "reconcile_payments": (reconcile_payments, 300), "reconcile_refunds": (reconcile_refunds, 900), "back_in_stock": (back_in_stock, 300),
     "poll_tracking": (poll_tracking, 1800), "abandoned_carts": (abandoned_carts, 3600), "low_stock_digest": (low_stock_digest, 21600), "cleanup": (cleanup, 86400),
 }

@@ -60,6 +60,13 @@ class Config(BaseSettings):
     s3_region: str = "auto"
     s3_public_url: str | None = None
 
+    uploads_backup_bucket: str | None = None  # a private bucket for copies of uploaded files, when storage_backend is local
+    uploads_backup_endpoint: str | None = None
+    uploads_backup_key_id: str | None = None
+    uploads_backup_secret: str | None = None
+    uploads_backup_region: str = "auto"
+    uploads_backup_style: str = "virtual"  # virtual | path
+
     n8n_webhook_url: str | None = None
     n8n_webhook_secret: str | None = None
 
