@@ -211,6 +211,8 @@ def detail(db: Session, p: Product) -> dict[str, Any]:
         "replacements": some(links["replacement"]), "seo_title": p.seo_title, "seo_description": p.seo_description,
         "updated_at": p.updated_at,
     })
+    if p.kind == "kit":  # a kit has no price or stock of its own, so its one variant repeats what the parts add up to
+        data["variants"][0].update({k: data[k] for k in ("price", "regular_price", "stock")})
     return data
 
 

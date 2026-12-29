@@ -179,13 +179,13 @@ def points_balance(db: Session, user_id: int) -> int:
 def split_tax(tax: Decimal, seller_state: str, place_of_supply: str) -> dict[str, Decimal]:
     if seller_state != place_of_supply:
         return {"cgst": ZERO, "sgst": ZERO, "igst": tax}
-    half = (tax / 2).quantize(Decimal("0.01"), ROUND_DOWN)
-    return {"cgst": tax - half, "sgst": half, "igst": ZERO}
+    return {"cgst": tax / 2, "sgst": tax / 2, "igst": ZERO}
 
 
 def included_tax(amount: Decimal, rate: Decimal) -> tuple[Decimal, Decimal]:
-    taxable = rupees(amount * 100 / (100 + rate))
-    return taxable, amount - taxable
+    """(taxable value, tax) inside a GST-inclusive amount. The tax is always an even number of paise, so CGST equals SGST."""
+    tax = 2 * rupees(amount * rate / (2 * (100 + rate)))
+    return amount - tax, tax
 
 
 def compute(db: Session, lines: list[Line], *, user: User | None = None, email: str | None = None,

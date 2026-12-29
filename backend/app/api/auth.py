@@ -276,7 +276,7 @@ def totp_setup(user: CurrentUser, db: Db) -> dict[str, str]:
         raise ApiError(409, "already_enabled", "Two-factor sign-in is already on.")
     user.totp_secret = pyotp.random_base32()
     db.commit()
-    return {"secret": user.totp_secret, "uri": pyotp.TOTP(user.totp_secret).provisioning_uri(user.email, store_settings.get(db, "branding")["name"])}
+    return {"secret": user.totp_secret, "uri": pyotp.TOTP(user.totp_secret).provisioning_uri(name=user.email, issuer_name=store_settings.get(db, "branding")["name"])}
 
 
 @router.post("/2fa/enable", dependencies=[Depends(sec.rate_limit("totp", 10, 600))])

@@ -450,21 +450,26 @@ def import_products(db: Db, file: Annotated[UploadFile, File()], apply: bool = F
     perms = user.permission_codes
     tree = {c.slug: c for c in db.scalars(select(Category))}
     from ..models import TaxClass
-    taxes = {f"{t.rate:g}": t for t in db.scalars(select(TaxClass))}
+    taxes = {t.rate: t for t in db.scalars(select(TaxClass))}
     wh = db.get(Warehouse, warehouse_id) if warehouse_id else db.scalar(select(Warehouse).where(Warehouse.is_active).order_by(Warehouse.priority.desc()))
     found = {v.sku.lower(): v for v in db.scalars(select(ProductVariant).where(func.lower(ProductVariant.sku).in_([r["sku"].lower() for r in rows])))}
-    errors, changes, created, touched = [], [], 0, {}
+    errors, changes, created, touched, seen = [], [], 0, {}, set()
     for n, r in enumerate(rows, 2):
         sku = r["sku"]
         try:
+            if sku.lower() in seen:
+                raise ValueError("this SKU is in the file twice")
+            seen.add(sku.lower())
             def num(k: str, row: dict = r) -> Decimal | None:
                 return Decimal(row[k].replace(",", "").replace("₹", "")) if row.get(k) else None
             v = found.get(sku.lower())
             if not v:
                 cat, price = tree.get(r.get("category", "")), num("price")
-                tax = taxes.get(f"{num('gst_rate'):g}") if r.get("gst_rate") else None
+                tax = taxes.get(num("gst_rate")) if r.get("gst_rate") else None
                 if not (sku and r.get("name") and cat and price is not None and tax):
                     raise ValueError("new SKU needs name, category (slug), price and a gst_rate that exists in GST rates")
+                if price < 0 or (num("sale_price") or 0) > price:
+                    raise ValueError("sale price is above the regular price")
                 created += 1
                 changes.append({"sku": sku, "field": "new product", "from": "", "to": r["name"]})
                 if apply:

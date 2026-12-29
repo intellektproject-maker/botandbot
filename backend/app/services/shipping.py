@@ -128,6 +128,7 @@ def options(db: Session, products: list[tuple[Product, int]], pincode: str, stat
 STATUS_RULES = [  # first match wins
     (r"rto.*(deliver|acknow)", "rto_delivered"), (r"\brto\b|return to origin", "rto"), (r"undeliver|ndr|failed", "ndr"),
     (r"out for delivery", "out_for_delivery"), (r"\bdelivered\b", "delivered"), (r"cancel", "cancelled"), (r"lost|damaged|destroyed", "lost"),
+    (r"^(shipped|picked up|dispatched)$", "shipped"),
     (r"in transit|reached|shipped|picked up|dispatched|connected", "in_transit"), (r"pickup|manifest|awb|new|ready", "created"),
 ]
 RANK = {"created": 0, "shipped": 1, "in_transit": 2, "ndr": 3, "out_for_delivery": 3, "rto": 4, "delivered": 5, "rto_delivered": 5, "lost": 5, "cancelled": 5}

@@ -33,6 +33,11 @@ def gstin_valid(value: str) -> bool:
     return _GST_CHARS[(36 - total % 36) % 36] == value[14]
 
 
+def pct(rate: Decimal | str | int) -> str:
+    """18.00 -> 18, 2.50 -> 2.5. A plain format would keep the trailing zeros of a Decimal."""
+    return f"{Decimal(rate).normalize():f}"
+
+
 def _gstin(v: str) -> str:
     v = v.strip().upper()
     if v and not gstin_valid(v):

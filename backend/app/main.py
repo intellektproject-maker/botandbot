@@ -8,11 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DataError, OperationalError
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -46,7 +47,7 @@ def setup_logging() -> None:
 
 
 def error_body(code: str, message: str, details: Any = None, request_id: str = "") -> dict[str, Any]:
-    return {"error": {"code": code, "message": message, "details": details, "request_id": request_id}}
+    return jsonable_encoder({"error": {"code": code, "message": message, "details": details, "request_id": request_id}})
 
 
 class Guard:
@@ -132,6 +133,11 @@ def create_app() -> FastAPI:
     async def db_down(request: Request, e: OperationalError):
         log.error("Database error", exc_info=e, extra={"extra_fields": {"request_id": rid(request)}})
         return JSONResponse(error_body("unavailable", "The store is briefly unavailable. Please try again.", None, rid(request)), 503, {"Retry-After": "5"})
+
+    @app.exception_handler(DataError)
+    async def bad_data(request: Request, e: DataError):
+        """Input PostgreSQL cannot store, such as a NUL character or a number that is out of range."""
+        return JSONResponse(error_body("invalid", "One of those values is not valid.", None, rid(request)), 422)
 
     @app.exception_handler(Exception)
     async def crash(request: Request, e: Exception):

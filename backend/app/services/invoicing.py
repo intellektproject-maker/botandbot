@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..india import STATES, financial_year, inr, rupees
+from ..india import STATES, financial_year, inr, pct, rupees
 from ..models import CreditNote, Invoice, Order, OrderItem, Refund, ReturnItem, utcnow
 from . import store_settings
 from .numbers import next_number
@@ -107,7 +107,7 @@ def issue_credit_note(db: Session, order: Order, refund: Refund) -> CreditNote |
             amount = left if n == len(rates) - 1 else min(rupees(total * share), left)
             left -= amount
             taxable, tax = included_tax(amount, Decimal(rate))
-            lines.append({"name": f"Value adjustment at {Decimal(rate):g}% GST", "sku": "", "hsn": "", "qty": 1, "discount": "0.00",
+            lines.append({"name": f"Value adjustment at {pct(rate)}% GST", "sku": "", "hsn": "", "qty": 1, "discount": "0.00",
                           "unit_price": str(amount), "rate": rate, "taxable": str(taxable),
                           **{k: str(v) for k, v in split_tax(tax, home, place).items()}, "total": str(amount)})
     t = _totals(lines)
@@ -202,7 +202,7 @@ def _tax_pdf(doc: Invoice | CreditNote, credit: bool) -> bytes:
         taxes = [ln["igst"]] if inter else [ln["cgst"], ln["sgst"]]
         rows.append([[_p(ln["name"]), _p(ln["sku"], SMALL)] if ln["sku"] else _p(ln["name"]), _p(ln["hsn"] or "-"), _p(ln["qty"], RIGHT),
                      *[_p(inr(Decimal(ln[k]), ""), RIGHT) for k in ("unit_price", "discount", "taxable")],
-                     _p(f"{Decimal(ln['rate']):g}", RIGHT), *[_p(inr(Decimal(x), ""), RIGHT) for x in taxes],
+                     _p(pct(ln["rate"]), RIGHT), *[_p(inr(Decimal(x), ""), RIGHT) for x in taxes],
                      _p(inr(Decimal(ln["total"]), ""), RIGHT)])
     story.append(_table(rows, [52, 15, 10, 19, 17, 21, 12, 16, 18] if inter
                         else [43, 15, 9, 18, 16, 20, 11, 15, 15, 18], 2))

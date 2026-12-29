@@ -4,11 +4,12 @@ import json
 from datetime import timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile
 from sqlalchemy import func, select
 
 from ..config import config
 from ..errors import ApiError, not_found
+from ..integrations import storage
 from ..integrations.shipping import parse_activity
 from ..models import (
     Cart,
@@ -437,9 +438,19 @@ def quotation_pdf(number: str, user: MaybeUser, db: Db, token: Annotated[str, Qu
     return pdf(quotation_document(db, q), q.number)
 
 
+@router.post("/quotations/{number}/purchase-order", tags=["quotations"], dependencies=[Depends(rate_limit("quote-po", 10, 3600))])
+def upload_purchase_order(number: str, user: MaybeUser, db: Db, file: Annotated[UploadFile, File()], token: Annotated[str, Query(max_length=100)] = "") -> dict[str, bool]:
+    q = find_quotation(db, number, user, token)
+    if q.status not in ("sent", "accepted"):
+        raise ApiError(409, "not_ready", "Wait for our quotation, then attach your purchase order.")
+    q.po_file = storage.save_pdf(file.file.read(8 * 1024 * 1024 + 1), "purchase-orders", private=True)
+    db.commit()
+    return {"has_po": True}
+
+
 def quotation_document(db: Any, q: Quotation) -> bytes:
-    from ..india import inr
-    rows = [[f"{i.variant.label}\n{i.variant.sku}", i.variant.product.hsn_code or "-", str(i.qty), inr(i.unit_price or 0, ""), f"{i.variant.product.tax_class.rate:g}", inr((i.unit_price or 0) * i.qty, "")] for i in q.items]
+    from ..india import inr, pct
+    rows = [[f"{i.variant.label}\n{i.variant.sku}", i.variant.product.hsn_code or "-", str(i.qty), inr(i.unit_price or 0, ""), pct(i.variant.product.tax_class.rate), inr((i.unit_price or 0) * i.qty, "")] for i in q.items]
     total = sum((i.unit_price or 0) * i.qty for i in q.items) + q.shipping_charge
     if q.shipping_charge:
         rows.append(["Shipping", "", "1", inr(q.shipping_charge, ""), "", inr(q.shipping_charge, "")])
