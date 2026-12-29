@@ -18,11 +18,66 @@ from ..india import inr
 from ..integrations import shipping as carriers
 from ..integrations import storage
 from ..integrations.shipping import Parcel, ShippingError
-from ..models import (AIDraft, AuditLog, Campaign, Category, CreditNote, InventoryLevel, InventoryTransaction, Invoice, KitItem, NewsletterSubscriber, Notification, Order, Payment, PaymentEvent, Permission, PriceTier, Product,
-                      ProductDocument, ProductImage, ProductLink, ProductSpec, ProductVariant, ProjectTemplate, ProjectTemplateItem, PurchaseOrder, PurchaseOrderItem, Question, Quotation, QuotationItem, Refund, ReturnRequest, Review, Role, Shipment, SpecDefinition,
-                      Supplier, SupportTicket, Tag, TicketMessage, User, UserSession, Warehouse, collection_products, utcnow)
+from ..models import (
+    AIDraft,
+    AuditLog,
+    Campaign,
+    Category,
+    CreditNote,
+    InventoryLevel,
+    InventoryTransaction,
+    Invoice,
+    KitItem,
+    NewsletterSubscriber,
+    Notification,
+    Order,
+    Payment,
+    PaymentEvent,
+    Permission,
+    PriceTier,
+    Product,
+    ProductDocument,
+    ProductImage,
+    ProductLink,
+    ProductSpec,
+    ProductVariant,
+    ProjectTemplate,
+    ProjectTemplateItem,
+    PurchaseOrder,
+    PurchaseOrderItem,
+    Question,
+    Quotation,
+    QuotationItem,
+    Refund,
+    ReturnRequest,
+    Review,
+    Role,
+    Shipment,
+    SpecDefinition,
+    Supplier,
+    SupportTicket,
+    Tag,
+    TicketMessage,
+    User,
+    UserSession,
+    Warehouse,
+    collection_products,
+    utcnow,
+)
 from ..security.core import PERMISSIONS, audit, hash_password, new_token, require, require_staff, sign
-from ..services import catalog, clean, inventory, invoicing, notify, orders, payments, reports, search, shipping, store_settings
+from ..services import (
+    catalog,
+    clean,
+    inventory,
+    invoicing,
+    notify,
+    orders,
+    payments,
+    reports,
+    search,
+    shipping,
+    store_settings,
+)
 from .auth import issue_token, new_user
 from .buying import order_json, pdf, quotation_document, quotation_json, ticket_json
 from .deps import Db, Page, paginate

@@ -8,8 +8,17 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from ..india import rupees
-from ..models import (Category, InventoryLevel, KitItem, Product, ProductLink, ProductVariant, Promotion, Warehouse,
-                      utcnow)
+from ..models import (
+    Category,
+    InventoryLevel,
+    KitItem,
+    Product,
+    ProductLink,
+    ProductVariant,
+    Promotion,
+    Warehouse,
+    utcnow,
+)
 
 PRODUCT_LOAD = (selectinload(Product.specs), selectinload(Product.documents), selectinload(Product.tags),
                 selectinload(Product.kit_items).joinedload(KitItem.variant))

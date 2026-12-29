@@ -3,6 +3,7 @@ import io
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
 
 from reportlab.lib import colors
@@ -15,7 +16,6 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from xml.sax.saxutils import escape
 
 from ..india import STATES, financial_year, inr, rupees
 from ..models import CreditNote, Invoice, Order, OrderItem, Refund, ReturnItem, utcnow

@@ -10,12 +10,41 @@ from sqlalchemy import func, select
 from ..config import config
 from ..errors import ApiError, not_found
 from ..integrations.shipping import parse_activity
-from ..models import (Cart, CartItem, CreditNote, Invoice, LoyaltyTransaction, Order, Payment, Refund, ReturnRequest, Shipment, TicketMessage, SupportTicket, Quotation,
-                      QuotationItem, utcnow)
+from ..models import (
+    Cart,
+    CartItem,
+    CreditNote,
+    Invoice,
+    LoyaltyTransaction,
+    Order,
+    Payment,
+    Quotation,
+    QuotationItem,
+    Refund,
+    ReturnRequest,
+    Shipment,
+    SupportTicket,
+    TicketMessage,
+    utcnow,
+)
 from ..security.core import new_token, rate_limit, sha256
 from ..services import carts, checkout, invoicing, notify, orders, payments, pricing, shipping, store_settings
 from .deps import CurrentUser, Db, MaybeUser, Page, paginate
-from .schemas import (CartAdd, CartBulk, CartUpdate, CheckoutIn, CouponIn, MessageIn, QuotationIn, QuoteAccept, QuoteIn, ReasonIn, ReturnIn, TicketIn, VerifyIn)
+from .schemas import (
+    CartAdd,
+    CartBulk,
+    CartUpdate,
+    CheckoutIn,
+    CouponIn,
+    MessageIn,
+    QuotationIn,
+    QuoteAccept,
+    QuoteIn,
+    ReasonIn,
+    ReturnIn,
+    TicketIn,
+    VerifyIn,
+)
 
 router = APIRouter()
 

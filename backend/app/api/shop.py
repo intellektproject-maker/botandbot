@@ -13,8 +13,26 @@ from ..config import config
 from ..errors import ApiError, not_found
 from ..india import STATES, Pincode
 from ..integrations import storage
-from ..models import (Banner, BlogPost, Brand, Category, Collection, ContentPage, Faq, NewsletterSubscriber, Order, OrderItem, Product, ProductVariant,
-                      ProjectTemplate, Question, Review, StockAlert, WishlistItem, utcnow)
+from ..models import (
+    Banner,
+    BlogPost,
+    Brand,
+    Category,
+    Collection,
+    ContentPage,
+    Faq,
+    NewsletterSubscriber,
+    Order,
+    OrderItem,
+    Product,
+    ProductVariant,
+    ProjectTemplate,
+    Question,
+    Review,
+    StockAlert,
+    WishlistItem,
+    utcnow,
+)
 from ..security.core import rate_limit
 from ..services import catalog, search, shipping, store_settings
 from .deps import CurrentUser, Db, MaybeUser, Page, paginate

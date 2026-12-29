@@ -3,7 +3,7 @@ To move to pgvector later, add an embedding column to knowledge_chunks and swap 
 import re
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, literal_column, or_, select
 from sqlalchemy.orm import Session
 
 from ..models import KnowledgeChunk, KnowledgeDoc, Product
@@ -26,8 +26,8 @@ def index(db: Session, doc: KnowledgeDoc) -> None:
 
 
 def _chunk(doc: KnowledgeDoc, n: int, text: str) -> KnowledgeChunk:
-    return KnowledgeChunk(position=n, content=text, search_vector=func.setweight(func.to_tsvector("english", doc.title), "A").op("||")(
-        func.setweight(func.to_tsvector("english", text), "B")))
+    return KnowledgeChunk(position=n, content=text, search_vector=func.setweight(func.to_tsvector("english", doc.title), literal_column("'A'::\"char\"")).op("||")(
+        func.setweight(func.to_tsvector("english", text), literal_column("'B'::\"char\""))))
 
 
 def retrieve(db: Session, query: str, product_id: int | None = None, limit: int = 4) -> list[dict[str, Any]]:

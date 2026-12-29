@@ -10,7 +10,23 @@ from sqlalchemy.dialects.postgresql import DATE
 from sqlalchemy.orm import Session
 
 from ..india import STATES
-from ..models import (Category, CreditNote, InventoryLevel, InventoryTransaction, Invoice, Order, OrderItem, Payment, Product, ProductVariant, Refund, SearchLog, User, Warehouse, utcnow)
+from ..models import (
+    Category,
+    CreditNote,
+    InventoryLevel,
+    InventoryTransaction,
+    Invoice,
+    Order,
+    OrderItem,
+    Payment,
+    Product,
+    ProductVariant,
+    Refund,
+    SearchLog,
+    User,
+    Warehouse,
+    utcnow,
+)
 from .invoicing import IST
 
 SOLD = Order.status.not_in(["pending_payment", "payment_failed", "cancelled"])

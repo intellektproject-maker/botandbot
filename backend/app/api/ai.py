@@ -7,7 +7,7 @@ from ..ai import assistant, projects
 from ..errors import ApiError, not_found
 from ..india import inr
 from ..models import AIConversation, AIMessage, SavedProject, utcnow
-from ..security.core import SECURE, client_ip, limiter, new_token, rate_limit, sha256
+from ..security.core import client_ip, limiter, new_token, rate_limit, sha256
 from ..services import carts, catalog, invoicing, store_settings
 from .deps import CurrentUser, Db, MaybeUser
 from .schemas import BomPdf, ChatIn, ProjectIn, SaveProject

@@ -11,8 +11,29 @@ from sqlalchemy.exc import DataError, IntegrityError
 
 from ..ai import knowledge
 from ..errors import ApiError, not_found
-from ..models import (Banner, BlogPost, Brand, Category, Collection, ContentPage, Coupon, Faq, KnowledgeDoc, ProjectTemplate, Promotion, SearchSynonym, ShippingRestriction, ShippingRule, SpecDefinition,
-                      Supplier, Tag, TaxClass, User, Warehouse, utcnow)
+from ..models import (
+    Banner,
+    BlogPost,
+    Brand,
+    Category,
+    Collection,
+    ContentPage,
+    Coupon,
+    Faq,
+    KnowledgeDoc,
+    ProjectTemplate,
+    Promotion,
+    SearchSynonym,
+    ShippingRestriction,
+    ShippingRule,
+    SpecDefinition,
+    Supplier,
+    Tag,
+    TaxClass,
+    User,
+    Warehouse,
+    utcnow,
+)
 from ..security.core import audit, require_staff
 from ..services import clean
 from .deps import Db, Page, paginate

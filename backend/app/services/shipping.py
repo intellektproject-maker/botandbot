@@ -12,8 +12,19 @@ from ..errors import ApiError
 from ..india import rupees
 from ..integrations import shipping as carriers
 from ..integrations.shipping import Parcel, Rate, ShippingError, TrackPoint
-from ..models import (Order, OrderItem, Product, ProductVariant, ReturnRequest, Shipment, ShippingRestriction, ShippingRule,
-                      TrackingEvent, Warehouse, utcnow)
+from ..models import (
+    Order,
+    OrderItem,
+    Product,
+    ProductVariant,
+    ReturnRequest,
+    Shipment,
+    ShippingRestriction,
+    ShippingRule,
+    TrackingEvent,
+    Warehouse,
+    utcnow,
+)
 from . import inventory, notify, orders, store_settings
 
 # First two PIN digits by state. Used only to catch a mismatched state, because the state decides CGST/SGST or IGST.

@@ -4,11 +4,22 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Float, String, and_, case, cast, exists, func, literal, or_, select
+from sqlalchemy import Float, String, and_, case, cast, exists, func, literal, literal_column, or_, select
 from sqlalchemy.orm import Session
 
-from ..models import (Brand, Category, InventoryLevel, Product, ProductSpec, ProductVariant, SearchLog, SearchSynonym,
-                      SpecDefinition, Warehouse, product_tags)
+from ..models import (
+    Brand,
+    Category,
+    InventoryLevel,
+    Product,
+    ProductSpec,
+    ProductVariant,
+    SearchLog,
+    SearchSynonym,
+    SpecDefinition,
+    Warehouse,
+    product_tags,
+)
 from . import catalog
 
 STOP = set("a an and are at best buy can cheap component components detect do find for from get good have i in india is "
@@ -101,7 +112,7 @@ def reindex(db: Session, product: Product) -> None:
     product.search_text = f"{a} {b}".lower()[:1500]
 
     def vec(text: str, weight: str):
-        return func.setweight(func.to_tsvector("english", func.unaccent(text)), weight)
+        return func.setweight(func.to_tsvector("english", func.unaccent(text)), literal_column(f"'{weight}'::\"char\""))
     product.search_vector = (vec(a, "A").op("||")(vec(b, "B")).op("||")(vec(f"{product.short_description} {specs}", "C"))
                              .op("||")(vec(f"{plain} {product.compatibility}", "D")))
     db.flush()

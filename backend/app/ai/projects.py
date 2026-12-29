@@ -56,7 +56,7 @@ def build(db: Session, *, name: str, requirements: str, budget: Decimal | None, 
         overview, connections, resources = t.overview or t.summary, list(t.connections), list(t.resources)
         rows = [(i.variant, i.qty, i.reason, i.is_optional) for i in t.items if i.variant.is_active and i.variant.product.status == "active"]
         if controller:
-            for n, (v, q, why, opt) in enumerate(rows):
+            for n, (v, q, _why, opt) in enumerate(rows):
                 if (v.product.electrical or {}).get("role") == "controller":
                     if new := _controller_swap(db, controller, v):
                         rows[n] = (new, q, f"Your preferred controller, in place of {v.product.name}", opt)
