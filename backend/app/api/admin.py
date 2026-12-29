@@ -228,9 +228,18 @@ class ProductIn(BaseModel):
     links: list[LinkIn] = Field(default_factory=list, max_length=60)
 
 
-def product_row(p: Product, stock: dict[int, int], costs: bool) -> dict[str, Any]:
+def kit_prices(db: Any, items: list[Product]) -> dict[int, Decimal]:
+    """What each kit costs with its required parts. Kits have no price of their own."""
+    parts = {p.id: catalog.kit_components(p) for p in items if p.kind == "kit"}
+    if not parts:
+        return {}
+    variants, pricer = catalog.load_variants(db, (v for c in parts.values() for v, _ in c)), catalog.Pricer(db)
+    return {p.id: catalog.kit_unit_price(p, parts[p.id], variants, pricer) for p in items if p.id in parts}
+
+
+def product_row(p: Product, stock: dict[int, int], costs: bool, kits: dict[int, Decimal]) -> dict[str, Any]:
     v = p.variants[0] if p.variants else None
-    return {"id": p.id, "name": p.name, "slug": p.slug, "kind": p.kind, "status": p.status, "category": p.category.name, "brand": p.brand.name if p.brand else "", "sku": v.sku if v else "", "variants": len(p.variants), "price": v.price if v else 0,
+    return {"id": p.id, "name": p.name, "slug": p.slug, "kind": p.kind, "status": p.status, "category": p.category.name, "brand": p.brand.name if p.brand else "", "sku": v.sku if v else "", "variants": len(p.variants), "price": kits.get(p.id, v.price if v else 0),
             "sale_price": v.sale_price if v else None, "stock": sum(stock.get(x.id, 0) for x in p.variants) if p.kind == "simple" else None, "low": any(stock.get(x.id, 0) <= x.low_stock_threshold for x in p.variants) if p.kind == "simple" else False,
             "image": p.images[0].url if p.images else None, "art": p.art or p.category.art, "is_demo": p.is_demo, "updated_at": p.updated_at, **({"cost_price": v.cost_price if v else None} if costs else {})}
 
@@ -251,7 +260,8 @@ def products(db: Db, q: str = "", status: str = "", category_id: int | None = No
         stmt = stmt.where(Product.category_id.in_(catalog.descendants(catalog.category_tree(db), category_id)))
     out = paginate(db, stmt, page, 30, lambda p: p)
     stock = catalog.stock_map(db, [v.id for p in out["items"] for v in p.variants])
-    out["items"] = [product_row(p, stock, "costs.view" in user.permission_codes) for p in out["items"]]
+    kits = kit_prices(db, out["items"])
+    out["items"] = [product_row(p, stock, "costs.view" in user.permission_codes, kits) for p in out["items"]]
     return out
 
 

@@ -63,7 +63,7 @@ export function Dashboard() {
       {q.error && <Notice tone="bad">{q.error}</Notice>}
       {!d ? !q.error && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[1, 2, 3, 4].map((x) => <Skeleton key={x} className="h-28" />)}<Skeleton className="h-80 sm:col-span-2 lg:col-span-4" /></div> : (
         <div className={cn("space-y-4 transition-opacity", q.loading && "opacity-60")} aria-busy={q.loading}>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Tile lead name="Sales" value={inr(d.sales)} note={`${inr(d.today_sales)} today`} /><Tile lead name="Orders" value={d.orders.toLocaleString("en-IN")} note={`${inr(d.average_order)} on average`} />
             <Tile lead name="Money received" value={inr(d.received)} note={`${inr(d.refunds)} refunded`} /><Tile lead name="New customers" value={d.new_customers.toLocaleString("en-IN")} note={`${d.delivered} delivered, ${d.shipped} on the way`} />
           </div>

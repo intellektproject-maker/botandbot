@@ -124,7 +124,7 @@ def issue_credit_note(db: Session, order: Order, refund: Refund) -> CreditNote |
 
 
 # --- PDF -----------------------------------------------------------------------------------------------------------
-INK, MUTED, LINE = colors.HexColor("#0a1633"), colors.HexColor("#5b6785"), colors.HexColor("#d5dced")
+INK, MUTED, LINE = colors.HexColor("#0b1424"), colors.HexColor("#5a6473"), colors.HexColor("#dfe3e9")
 BODY = ParagraphStyle("body", fontName="Doc", fontSize=8, leading=11, textColor=INK)
 SMALL = ParagraphStyle("small", parent=BODY, fontSize=7, leading=9.5, textColor=MUTED)
 RIGHT = ParagraphStyle("right", parent=BODY, alignment=TA_RIGHT)

@@ -50,11 +50,11 @@ def render_email(db: Session, n: Notification) -> str:
     e = html.escape
     paragraphs = "".join(f"<p style='margin:0 0 14px'>{e(p)}</p>" for p in n.body.split("\n\n") if p.strip())
     button = (f"<p style='margin:22px 0'><a href='{e(n.link)}' style='background:{e(brand['color_primary'])};color:#fff;"
-              f"padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600'>Open</a></p>" if n.link else "")
-    return (f"<div style='font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#0a1633;max-width:560px;"
+              f"padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600'>Open</a></p>" if n.link else "")
+    return (f"<div style='font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#0b1424;max-width:560px;"
             f"margin:auto;padding:24px'><p style='font-size:20px;font-weight:700;margin:0 0 20px'>{e(brand['name'])}</p>"
             f"<h1 style='font-size:20px;margin:0 0 14px'>{e(n.subject)}</h1>{paragraphs}{button}"
-            f"<p style='color:#5b6785;font-size:12px;margin-top:28px'>{e(seller['legal_name'])}<br>{e(seller['address'])}</p></div>")
+            f"<p style='color:#5a6473;font-size:12px;margin-top:28px'>{e(seller['legal_name'])}<br>{e(seller['address'])}</p></div>")
 
 
 def schedule_retry(n: Notification, error: str) -> None:

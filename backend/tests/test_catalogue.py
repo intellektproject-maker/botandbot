@@ -130,3 +130,10 @@ def test_stock_alert_is_sent_once(shopper, product, db):
 def test_bom_match(shopper):
     d = shopper.api("POST", "/bom/match", json={"text": "2 x BO gear motor\nHC-SR04, 3\nunobtainium flux capacitor 9"})
     assert "HC-SR04" in str(d)
+
+
+def test_admin_product_list_shows_what_a_kit_costs(shopper, staff):
+    rows = staff().api("GET", "/admin/products", params={"kind": "kit"})["items"]
+    assert rows
+    for r in rows[:3]:
+        assert Decimal(r["price"]) == Decimal(shopper.api("GET", f"/products/{r['slug']}")["price"]) > 0
