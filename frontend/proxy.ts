@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 const API = (process.env.API_URL || "http://localhost:8000").replace(/\/$/, "");
 const HOPS = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);
 const MEDIA = process.env.MEDIA_HOST ? ` https://${process.env.MEDIA_HOST}` : "";
+const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
+const WWW = SITE && `www.${new URL(SITE).host}`; // both names reach the store, search engines and cookies should see one
 const dev = process.env.NODE_ENV === "development";
 
 /** The visitor address our own load balancer appended. Anything further left is written by the client. */
@@ -13,6 +15,7 @@ function visitor(req: NextRequest) {
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (WWW && req.headers.get("host") === WWW && ["GET", "HEAD"].includes(req.method)) return new NextResponse(null, { status: 308, headers: { Location: SITE + pathname + search } });
   const headers = new Headers(req.headers);
 
   // The browser only ever talks to this site. API and media calls are passed on, so cookies stay first-party.
@@ -34,7 +37,7 @@ export function proxy(req: NextRequest) {
     "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
     "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
-    ...(process.env.SITE_URL?.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
+    ...(SITE.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
   headers.set("x-nonce", nonce);
   headers.set("content-security-policy", csp);
@@ -43,7 +46,7 @@ export function proxy(req: NextRequest) {
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  if (process.env.SITE_URL?.startsWith("https://")) res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  if (SITE.startsWith("https://")) res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (/^\/(account|checkout|admin|order|quotations|login|reset-password)/.test(pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
 }

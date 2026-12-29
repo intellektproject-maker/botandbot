@@ -126,7 +126,7 @@ def setup(db: Db, user: User = Depends(require_staff)) -> dict[str, Any]:
         {"name": "AI", "state": providers.provider_name() or "missing", "ok": bool(providers.provider_name()), "detail": "Without a key, the assistant answers from project templates and search."},
         {"name": "WhatsApp", "state": "set" if config.whatsapp_token else "missing", "ok": bool(config.whatsapp_token), "detail": "Optional. Needs approved templates."},
         {"name": "Google sign-in", "state": "set" if config.google_client_id else "missing", "ok": bool(config.google_client_id), "detail": "Optional."},
-        {"name": "File storage", "state": config.storage_backend, "ok": config.storage_backend == "s3", "detail": "Local disk is fine for testing. Use S3 or R2 in production."}],
+        {"name": "File storage", "state": config.storage_backend, "ok": config.storage_backend == "s3" or bool(config.uploads_backup_bucket), "detail": "Pictures are on the server's disk and copied to a private bucket every six hours." if config.storage_backend == "local" and config.uploads_backup_bucket else "Pictures are in a storage bucket." if config.storage_backend == "s3" else "Pictures are only on the server's disk. Add a bucket for copies."}],
         "tasks": [{"label": "Add your GSTIN, so invoices are valid tax invoices", "done": bool(s["seller"]["gstin"]), "link": "/admin/settings"},
                   {"label": "Confirm HSN codes and GST rates with your accountant", "done": False, "link": "/admin/r/tax-classes"},
                   {"label": "Approve the policy pages", "done": not db.scalar(select(func.count()).select_from(ContentPage).where(ContentPage.needs_review)), "link": "/admin/r/pages"},
