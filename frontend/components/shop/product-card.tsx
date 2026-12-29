@@ -42,7 +42,7 @@ export function ProductCard({ p, priority, shelf }: { p: Card; priority?: boolea
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         <p className="truncate font-mono text-xs text-muted">{p.sku}</p>
-        <h3 className="mt-1 line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-medium leading-snug tracking-normal [font-stretch:normal]"><Link href={`/products/${p.slug}`} className="hover:text-link">{p.name}</Link></h3>
+        <h3 className="mt-1 line-clamp-2 min-h-[2.75em] font-sans text-[15px] font-medium leading-snug tracking-normal"><Link href={`/products/${p.slug}`} className="hover:text-link">{p.name}</Link></h3>
         <p className="mt-1.5 min-h-5 truncate text-[13px] text-muted" title={p.key_specs.map((s) => `${s.label}: ${s.value}`).join(", ")}>{p.key_specs.map((s) => s.value).join("  ·  ")}</p>
         <p className="mt-1 flex min-h-5 flex-wrap items-center gap-x-3 text-[13px]"><span className={cn("inline-flex items-center gap-1.5 font-medium", !p.in_stock ? "text-muted" : p.low_stock ? "text-warn" : "text-ok")}><span aria-hidden className="size-1.5 rounded-full bg-current" />{!p.in_stock ? t("outOfStock") : p.low_stock ? `Only ${p.stock} left` : t("inStock")}</span>{p.rating_count > 0 && <Stars value={p.rating} count={p.rating_count} />}</p>
         <div className="mt-auto pt-2.5">
@@ -66,7 +66,7 @@ export function ProductRow({ p }: { p: Card }) {
       <Link href={`/products/${p.slug}`} tabIndex={-1} aria-hidden className="shrink-0"><Picture image={p.image} alt="" art={p.art} zoom className="size-28 rounded-md sm:size-36" sizes="144px" /></Link>
       <div className="grid min-w-0 flex-1 content-center gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1fr)_200px]">
         <div className="min-w-0">
-          <p className="font-mono text-xs text-muted">{p.sku}</p><h3 className="mt-0.5 font-sans text-[17px] font-medium leading-snug tracking-normal [font-stretch:normal]"><Link href={`/products/${p.slug}`} className="hover:text-link">{p.name}</Link></h3>
+          <p className="font-mono text-xs text-muted">{p.sku}</p><h3 className="mt-0.5 font-sans text-[17px] font-medium leading-snug tracking-normal"><Link href={`/products/${p.slug}`} className="hover:text-link">{p.name}</Link></h3>
           <p className="mt-1 line-clamp-2 text-sm text-muted">{p.short_description}</p>
           {p.key_specs.length > 0 && <dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 text-sm">{p.key_specs.map((s) => <div key={s.label} className="flex gap-1.5"><dt className="text-muted">{s.label}</dt><dd className="font-medium">{s.value}</dd></div>)}</dl>}
         </div>

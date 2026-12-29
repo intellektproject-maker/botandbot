@@ -6,11 +6,13 @@ import { studio } from "@/components/art";
 import { cn, inr } from "@/lib/format";
 import { useShop } from "./provider";
 
+/** For the picture a page opens with. */
+export const EAGER = { loading: "eager", fetchPriority: "high" } as const;
 /** A photo when there is one, otherwise the studio picture of that kind of part. Both sit on the same quiet tile. */
 export function Picture({ image, alt, art, className, sizes = "(min-width:1024px) 280px, 45vw", priority, zoom }: { image: string | null; alt: string; art: string; className?: string; sizes?: string; priority?: boolean; zoom?: boolean }) {
   return (
     <span data-fly className={cn("relative block overflow-hidden rounded-md bg-tile", className)}>
-      <Image src={image || studio(art)} alt={alt} fill sizes={sizes} priority={priority} className={cn("object-contain", image ? "p-[5%] mix-blend-multiply dark:mix-blend-normal" : "p-[4%]", zoom && "shot")} />
+      <Image src={image || studio(art)} alt={alt} fill sizes={sizes} {...(priority && EAGER)} className={cn("object-contain", image ? "p-[5%] mix-blend-multiply dark:mix-blend-normal" : "p-[4%]", zoom && "shot")} />
     </span>
   );
 }

@@ -70,6 +70,7 @@ export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fi
             </m.ul>
           )}
         </AnimatePresence>
+        <h2 className="sr-only">Products</h2>
         <div className={cn("transition-opacity duration-200", pending && "opacity-45")} aria-busy={pending}>
           {data.items.length ? (rows ? <ul className="space-y-3">{data.items.map((p) => <li key={p.id}><ProductRow p={p} /></li>)}</ul> : <Grid className="lg:grid-cols-3 xl:grid-cols-4">{data.items.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 4} />)}</Grid>)
             : <Empty title="No products match" art={<Robot pose="search" stand="ultrasonic" />} action={<>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}<Button asChild variant="outline"><Link href="/assistant">Ask the assistant</Link></Button><Button asChild variant="outline"><Link href="/request-quote">Request this part</Link></Button></>}>{emptyText ?? "Try fewer filters or a more general word."}</Empty>}

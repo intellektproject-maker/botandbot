@@ -1,11 +1,14 @@
-import "@fontsource-variable/archivo/wdth.css";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { cookies, headers } from "next/headers";
 import { Toaster } from "sonner";
 import { getStore, SITE } from "@/lib/server";
 import "./globals.css";
+
+// Made by scripts/fonts.py. The rupee and ohm signs are in small files of their own, in globals.css.
+const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--f-inter", display: "swap" });
+const archivo = localFont({ src: "./fonts/archivo.woff2", weight: "500 750", variable: "--f-archivo", display: "swap" });
+const mono = localFont({ src: "./fonts/mono.woff2", weight: "400 600", variable: "--f-mono", display: "swap", preload: false });
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getStore();
@@ -25,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const lang = c.get("lang")?.value ?? "en", nonce = h.get("x-nonce") ?? undefined, b = s.branding;
   const vars = { "--brand": hex(b.color_primary, "#1452f0"), "--navy": hex(b.color_ink, "#0b1424"), "--accent": hex(b.color_accent, "#0fa3c4") } as React.CSSProperties;
   return (
-    <html lang={s.localisation.languages.includes(lang) ? lang : "en"} style={vars} suppressHydrationWarning>
+    <html lang={s.localisation.languages.includes(lang) ? lang : "en"} style={vars} className={`${inter.variable} ${archivo.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         {/* Applies the saved theme before the first paint, so the page does not flash. */}
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}` }} />

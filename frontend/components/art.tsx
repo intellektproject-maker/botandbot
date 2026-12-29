@@ -8,7 +8,7 @@ const known = new Set(ART_KEYS);
 export const studio = (name: string) => `/studio/${known.has(name) ? name : "relay"}.webp`;
 
 export function ProductArt({ name, className, title, sizes = "160px", priority }: { name: string; className?: string; title?: string; sizes?: string; priority?: boolean }) {
-  return <span className={cn("relative block size-full", className)}><Image src={studio(name)} alt={title ?? ""} fill sizes={sizes} priority={priority} className="object-contain" /></span>;
+  return <span className={cn("relative block size-full", className)}><Image src={studio(name)} alt={title ?? ""} fill sizes={sizes} {...(priority && { loading: "eager", fetchPriority: "high" } as const)} className="object-contain" /></span>;
 }
 
 /** The mark: two linked robot joints that read as a "b". */

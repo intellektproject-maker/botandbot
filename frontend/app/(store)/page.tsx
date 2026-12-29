@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, PackageCheck, ReceiptIndianRupee, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { studio } from "@/components/art";
 import { PostTile } from "@/components/content/article";
 import { Hero } from "@/components/home/hero";
@@ -96,5 +97,5 @@ export default async function HomePage() {
       <section className="wrap reveal py-8 sm:py-10"><Heading title="Guides from the workbench" href="/guides" cta="All guides" /><ul className="grid gap-3 sm:gap-4 md:grid-cols-3">{home.posts.map((p) => <li key={p.slug}><PostTile p={p} /></li>)}</ul></section>
     ),
   };
-  return <>{s.home.sections.map((k) => <div key={k}>{blocks[k]}</div>)}<RecentlyViewed /></>;
+  return <>{s.home.sections.map((k) => <div key={k}><Suspense>{blocks[k]}</Suspense></div>)}<Suspense><RecentlyViewed /></Suspense></>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buttonStyles } from "@/components/ui/button";
@@ -23,13 +23,20 @@ function Film({ src, on }: { src: string; on: boolean }) {
   return want ? <video ref={ref} src={src} muted loop playsInline autoPlay preload="auto" aria-hidden tabIndex={-1} onPlaying={() => setSeen(true)} className={cn("absolute inset-0 size-full object-cover object-right transition-opacity duration-700", !seen && "opacity-0")} /> : null;
 }
 
-function Slide({ b, on, first, playing }: { b: Banner; on: boolean; first: boolean; playing: boolean }) {
+/** One download for each screen: the tall picture on phones, the wide one everywhere else. */
+function Photo({ b, first }: { b: Banner; first: boolean }) {
+  const wide = b.image_url ?? b.mobile_image_url, tall = b.mobile_image_url ?? wide;
+  if (!wide || !tall) return null;
+  const { props: w } = getImageProps({ src: wide, alt: "", fill: true, sizes: "(min-width:1400px) 1368px, 100vw", quality: 82 }), { props: t } = getImageProps({ src: tall, alt: "", fill: true, sizes: "100vw", ...(first ? { loading: "eager", fetchPriority: "high" } as const : {}) });
+  return <picture><source media="(min-width:640px)" srcSet={w.srcSet} sizes={w.sizes} /><img {...t} alt="" className={cn("object-cover sm:object-right", b.mobile_image_url ? "object-bottom" : "object-right")} /></picture>;
+}
+
+function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first: boolean; warm: boolean; playing: boolean }) {
   const dark = b.theme === "dark";
   return (
     <div role="group" aria-roledescription="slide" aria-label={b.title} aria-hidden={!on} inert={!on} className={cn("absolute inset-0 transition-opacity duration-700", on ? "z-10 opacity-100" : "opacity-0", dark ? "bg-navy text-white" : "bg-tile text-[#0b1220]")}>
       <div className={cn("absolute inset-0", on && "motion-safe:animate-drift")}>
-        {b.image_url && <Image src={b.image_url} alt="" fill priority={first} loading={first ? undefined : "lazy"} sizes="(min-width:1400px) 1368px, 100vw" quality={82} className={cn("object-cover object-right", b.mobile_image_url && "hidden sm:block")} />}
-        {b.mobile_image_url && <Image src={b.mobile_image_url} alt="" fill priority={first} loading={first ? undefined : "lazy"} sizes="100vw" className="object-cover object-bottom sm:hidden" />}
+        {(first || warm) && <Photo b={b} first={first} />}
         {b.video_url && <Film src={b.video_url} on={on && playing} />}
       </div>
       {/* Keeps the words readable on busy pictures, on the side where they sit. */}
@@ -58,9 +65,10 @@ function Promo({ b }: { b: Banner }) {
 /** Banners come from the admin. The slider stops when you point at it, focus it, press pause, or prefer less motion. */
 export function Hero({ banners }: { banners: Banner[] }) {
   const slides = banners.filter((b) => b.placement === "hero"), promos = banners.filter((b) => b.placement === "promo").slice(0, 2), n = slides.length;
-  const [at, setAt] = useState(0), [auto, setAuto] = useState(true), [hold, setHold] = useState(false), start = useRef<number | null>(null);
+  const [at, setAt] = useState(0), [warm, setWarm] = useState(false), [auto, setAuto] = useState(true), [hold, setHold] = useState(false), start = useRef<number | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (calm()) setAuto(false); }, []);
+  useEffect(() => { const id = setTimeout(() => setWarm(true), 2500); return () => clearTimeout(id); }, []); // the other pictures wait until the first one is up
   const go = (d: number) => setAt((i) => (i + d + n) % n), run = auto && !hold && n > 1;
   useEffect(() => { if (!run) return; const id = setTimeout(() => setAt((i) => (i + 1) % n), EVERY); return () => clearTimeout(id); }, [run, at, n]);
   if (!n) return null;
@@ -70,7 +78,7 @@ export function Hero({ banners }: { banners: Banner[] }) {
       <div aria-roledescription="carousel" className="relative h-[520px] overflow-hidden rounded-lg bg-tile sm:h-[430px] lg:h-[clamp(440px,37vw,540px)]"
         onPointerEnter={(e) => e.pointerType === "mouse" && setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}
         onPointerDown={(e) => { start.current = e.pointerType === "mouse" ? null : e.clientX; }} onPointerUp={(e) => { if (start.current !== null) { const d = e.clientX - start.current; if (Math.abs(d) > 44) go(d < 0 ? 1 : -1); } start.current = null; }} style={{ touchAction: "pan-y" }}>
-        {slides.map((b, i) => <Slide key={i} b={b} on={i === at} first={i === 0} playing={auto} />)}
+        {slides.map((b, i) => <Slide key={i} b={b} on={i === at} first={i === 0} warm={warm || i === at} playing={auto} />)}
         {n > 1 && (
           <div className="absolute inset-x-4 bottom-4 z-20 flex items-center gap-2 sm:inset-x-10 sm:bottom-6 lg:inset-x-14">
             <div className="flex flex-1 gap-1.5 sm:max-w-44">{slides.map((b, i) => <button key={i} type="button" onClick={() => setAt(i)} aria-label={`Show ${b.title}`} aria-current={i === at} className="group/dot flex h-9 flex-1 items-center"><span className={cn("relative h-[3px] w-full overflow-hidden rounded-full transition-[height] group-hover/dot:h-[5px]", dark ? "bg-white/25" : "bg-black/15")}>{i === at && <span key={`${at}${run}`} className={cn("absolute inset-0 origin-left", dark ? "bg-white" : "bg-[#0b1220]")} style={run ? { animation: `fill ${EVERY}ms linear` } : undefined} />}</span></button>)}</div>

@@ -24,7 +24,7 @@ export default async function Page(props: Props) {
           <p className="num mt-5">{p.required.length > 0 && <><b className="text-2xl">{inr(p.cost)}</b>{" "}</>}<span className="text-muted">{p.complete ? `for ${plural(p.part_count, "part")}, incl. GST` : p.required.length ? `for the ${p.required.length} of ${p.part_count} parts we sell today, incl. GST` : `${plural(p.part_count, "part")}, listed below`}</span></p>
           <div className="mt-6 flex flex-wrap gap-3"><Button asChild><a href="#parts">See the parts</a></Button>{p.required.length > 0 && <Button asChild variant="outline"><Link href={`/project-builder?template=${p.slug}`}>Change this build</Link></Button>}</div>
         </div>
-        <div className="relative order-first aspect-[4/3] bg-tile md:order-none"><Image src={p.image || studio(p.art)} alt="" fill priority sizes="(min-width:768px) 680px, 100vw" className="object-cover" /></div>
+        <div className="relative order-first aspect-[4/3] bg-tile md:order-none"><Image src={p.image || studio(p.art)} alt="" fill loading="eager" fetchPriority="high" sizes="(min-width:768px) 680px, 100vw" className="object-cover" /></div>
       </header>
       <p className="mt-8 max-w-3xl whitespace-pre-line text-lg">{p.overview}</p>
       <div id="parts" className="mt-10 grid items-start gap-12 lg:grid-cols-[1.15fr_1fr]"><PartsPicker title={p.title} required={p.required} optional={p.optional} missing={p.missing} inputs={{ template: p.slug }} /><div className="space-y-10"><Checks items={p.checks} /><Wiring items={p.connections} /><Resources items={p.resources} /></div></div>
