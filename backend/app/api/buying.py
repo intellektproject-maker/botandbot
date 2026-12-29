@@ -270,8 +270,11 @@ def order_json(db: Any, o: Order, full: bool = True) -> dict[str, Any]:
 
 
 @router.get("/orders", tags=["orders"])
-def my_orders(user: CurrentUser, db: Db, page: Page = 1) -> dict[str, Any]:
-    return paginate(db, select(Order).where(Order.user_id == user.id).order_by(Order.id.desc()), page, 10, lambda o: order_json(db, o, False))
+def my_orders(user: CurrentUser, db: Db, page: Page = 1, returns: bool = False) -> dict[str, Any]:
+    stmt = select(Order).where(Order.user_id == user.id).order_by(Order.id.desc())
+    if returns:
+        stmt = stmt.where(select(ReturnRequest.id).where(ReturnRequest.order_id == Order.id).exists() | select(Refund.id).where(Refund.order_id == Order.id).exists())
+    return paginate(db, stmt, page, 10, lambda o: order_json(db, o, False))
 
 
 @router.get("/orders/{number}", tags=["orders"])

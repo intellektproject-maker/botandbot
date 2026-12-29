@@ -1,26 +1,26 @@
 """Data every store needs, demo or not: roles, categories, GST rates, specification fields, synonyms, shipping rules."""
 
 CATEGORIES = [  # name, art, blurb, [(subcategory, art)]
-    ("Development boards", "board", "The brains of the build: microcontrollers, single-board computers and what plugs into them.",
-     [("Arduino", "board"), ("ESP32", "chip"), ("ESP8266", "chip"), ("Raspberry Pi", "board"), ("STM32", "chip"), ("RP2040", "chip"), ("Microcontrollers", "chip"), ("Development board accessories", "wire")]),
-    ("Sensors", "sensor", "Let your project see, feel and measure the world around it.",
-     [("Temperature sensors", "sensor"), ("Humidity sensors", "leaf"), ("Ultrasonic sensors", "eye"), ("IR sensors", "sensor"), ("LiDAR sensors", "eye"), ("Gas sensors", "cloud"), ("IMU sensors", "chip"), ("Pressure sensors", "sensor"), ("RFID and NFC", "card"),
-      ("Current and voltage sensors", "chip"), ("Motion sensors", "eye"), ("Soil moisture sensors", "leaf")]),
+    ("Development boards", "uno", "The brains of the build: microcontrollers, single-board computers and what plugs into them.",
+     [("Arduino", "uno"), ("ESP32", "esp32"), ("ESP8266", "esp32"), ("Raspberry Pi", "pi"), ("STM32", "bluepill"), ("RP2040", "pico"), ("Microcontrollers", "dip28"), ("Development board accessories", "acrylic")]),
+    ("Sensors", "ultrasonic", "Let your project see, feel and measure the world around it.",
+     [("Temperature sensors", "probe"), ("Humidity sensors", "dht22"), ("Ultrasonic sensors", "ultrasonic"), ("IR sensors", "ir"), ("LiDAR sensors", "lidar"), ("Gas sensors", "gas"), ("IMU sensors", "imu"), ("Pressure sensors", "bme"), ("RFID and NFC", "rfid"),
+      ("Current and voltage sensors", "current"), ("Motion sensors", "pir"), ("Soil moisture sensors", "soil")]),
     ("Robotics", "robot", "Motors, drivers, wheels and frames that turn code into movement.",
-     [("DC motors", "motor"), ("Servo motors", "motor"), ("Stepper motors", "motor"), ("BLDC motors", "motor"), ("Motor drivers", "module"), ("Robot chassis", "robot"), ("Wheels", "wheel"), ("Encoders", "wheel"), ("Robotic arms", "arm"), ("Grippers", "arm"),
-      ("AMR and AGV components", "robot"), ("Mechanical accessories", "tool")]),
-    ("Electronics", "resistor", "The everyday parts drawer, from resistors to displays.",
-     [("Resistors", "resistor"), ("Capacitors", "resistor"), ("Diodes", "resistor"), ("Transistors", "chip"), ("MOSFETs", "chip"), ("Integrated circuits", "chip"), ("Relays", "module"), ("Switches", "module"), ("LEDs", "display"), ("Buzzers", "mic"), ("Connectors", "wire"), ("PCBs", "board"),
-      ("Breadboards", "board"), ("Jumper wires", "wire"), ("Display modules", "display")]),
-    ("Communication modules", "cloud", "Wi-Fi, Bluetooth, LoRa, GPS and wired buses for projects that talk.",
-     [("Wi-Fi", "cloud"), ("Bluetooth", "module"), ("LoRa", "module"), ("GSM", "module"), ("GPS", "module"), ("Zigbee", "module"), ("Wireless RF", "module"), ("RS485", "module"), ("CAN bus", "module")]),
-    ("Power and batteries", "battery", "Cells, chargers, converters and supplies to keep it all running.",
-     [("Batteries", "battery"), ("Battery management systems", "module"), ("Battery chargers", "battery"), ("DC-DC converters", "module"), ("Power supplies", "battery"), ("Voltage regulators", "chip"), ("Solar panels", "solar"), ("Adapters", "battery")]),
-    ("Tools and accessories", "tool", "Bench tools for building, measuring and fixing.",
-     [("Soldering stations", "tool"), ("Multimeters", "display"), ("Screwdrivers", "tool"), ("Wire cutters", "tool"), ("Crimping tools", "tool"), ("Electronic testing instruments", "display"), ("3D printing accessories", "wheel")]),
-    ("Educational kits", "kit", "Everything for one project in one box, for homes, schools and colleges.",
-     [("Arduino starter kits", "kit"), ("ESP32 starter kits", "kit"), ("Robotics starter kits", "robot"), ("IoT kits", "home"), ("Science project kits", "kit"), ("STEM kits", "kit"), ("AI robotics kits", "camera"), ("School laboratory kits", "kit"), ("College engineering kits", "arm"),
-      ("Industrial automation kits", "module"), ("Custom project kits", "kit")]),
+     [("DC motors", "gearmotor"), ("Servo motors", "servo"), ("Stepper motors", "stepper"), ("BLDC motors", "bldc"), ("Motor drivers", "driver"), ("Robot chassis", "chassis"), ("Wheels", "wheel"), ("Encoders", "knob"), ("Robotic arms", "arm"), ("Grippers", "gripper"),
+      ("AMR and AGV components", "amr"), ("Mechanical accessories", "standoffs")]),
+    ("Electronics", "breadboard", "The everyday parts drawer, from resistors to displays.",
+     [("Resistors", "resistors"), ("Capacitors", "capacitors"), ("Diodes", "diodes"), ("Transistors", "transistor"), ("MOSFETs", "mosfet"), ("Integrated circuits", "dips"), ("Relays", "relay"), ("Switches", "buttons"), ("LEDs", "leds"), ("Buzzers", "buzzer"), ("Connectors", "jst"), ("PCBs", "protoboard"),
+      ("Breadboards", "breadboard"), ("Jumper wires", "jumpers"), ("Display modules", "oled")]),
+    ("Communication modules", "lora", "Wi-Fi, Bluetooth, LoRa, GPS and wired buses for projects that talk.",
+     [("Wi-Fi", "esp01"), ("Bluetooth", "bluetooth"), ("LoRa", "lora"), ("GSM", "gsm"), ("GPS", "gps"), ("Zigbee", "zigbee"), ("Wireless RF", "nrf"), ("RS485", "rs485"), ("CAN bus", "can")]),
+    ("Power and batteries", "lipo", "Cells, chargers, converters and supplies to keep it all running.",
+     [("Batteries", "pack"), ("Battery management systems", "bms"), ("Battery chargers", "charger"), ("DC-DC converters", "buck"), ("Power supplies", "psu"), ("Voltage regulators", "mosfet"), ("Solar panels", "solar"), ("Adapters", "adapter-usb")]),
+    ("Tools and accessories", "multimeter", "Bench tools for building, measuring and fixing.",
+     [("Soldering stations", "iron"), ("Multimeters", "multimeter"), ("Screwdrivers", "screwdriver"), ("Wire cutters", "stripper"), ("Crimping tools", "crimper"), ("Electronic testing instruments", "analyser"), ("3D printing accessories", "spool")]),
+    ("Educational kits", "kit-arduino", "Everything for one project in one box, for homes, schools and colleges.",
+     [("Arduino starter kits", "kit-arduino"), ("ESP32 starter kits", "kit-iot"), ("Robotics starter kits", "robot-line"), ("IoT kits", "rfid-kit"), ("Science project kits", "kit-irrigation"), ("STEM kits", "robot"), ("AI robotics kits", "kit-ai"), ("School laboratory kits", "kit-lab"), ("College engineering kits", "arm-kit"),
+      ("Industrial automation kits", "kit-industrial"), ("Custom project kits", "robot-custom")]),
 ]
 
 TAX = [("GST 18%", 18, "Most electronics. Confirm each HSN code with your accountant."), ("GST 5%", 5, "Solar cells and panels, among others. Confirm with your accountant."), ("GST 0%", 0, "Exempt goods only. Confirm with your accountant."), ("GST 40%", 40, "Listed luxury and sin goods. Rarely used here. Confirm with your accountant.")]
@@ -50,4 +50,13 @@ RESTRICTIONS = [
     {"shipping_class": "lithium", "state_codes": ["35", "31"], "message": "Lithium batteries cannot be delivered to island addresses, because parcels there travel by air."},
     {"shipping_class": "hazardous", "state_codes": ["35", "31"], "message": "Lead-acid batteries cannot be delivered to island addresses."},
     {"shipping_class": "hazardous", "message": "Lead-acid batteries are prepaid only.", "block_cod_only": True},
+]
+
+# Studio pictures made for this store. Replace them in the admin under Banners when your own photos are ready.
+BANNERS = [
+    dict(placement="hero", title="Build machines that work", subtitle="Development boards, sensors, motors and complete kits, with the data you need to choose the right part.", image_url="/studio/scenes/hero-1.webp", mobile_image_url="/studio/scenes/hero-1-mobile.webp", video_url="/studio/scenes/hero-1.mp4", theme="dark", link_url="/products", link_label="Shop all parts"),
+    dict(placement="hero", title="The right board for every project", subtitle="Compare Arduino, ESP32, Raspberry Pi and STM32 boards by pins, memory and voltage.", image_url="/studio/scenes/hero-2.webp", mobile_image_url="/studio/scenes/hero-2-mobile.webp", theme="light", link_url="/category/development-boards", link_label="Shop boards"),
+    dict(placement="hero", title="Labs and classrooms, equipped", subtitle="Kits for schools and colleges, with bulk prices, purchase orders and GST invoices.", image_url="/studio/scenes/hero-3.webp", mobile_image_url="/studio/scenes/hero-3-mobile.webp", theme="light", link_url="/bulk-orders", link_label="Get a bulk quote"),
+    dict(placement="promo", title="Motors and drives", subtitle="Servo, stepper and BLDC", image_url="/studio/scenes/promo-1.webp", theme="dark", link_url="/category/robotics", link_label="Shop motors"),
+    dict(placement="promo", title="Batteries and power", subtitle="Cells, packs, chargers and converters", image_url="/studio/scenes/promo-2.webp", theme="light", link_url="/category/power-and-batteries", link_label="Shop power"),
 ]

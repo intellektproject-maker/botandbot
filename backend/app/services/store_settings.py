@@ -11,7 +11,7 @@ from ..models import Setting
 DEFAULTS: dict[str, dict[str, Any]] = {
     "branding": {
         "name": "Botandbot", "tagline": "Build. Innovate. Create.", "logo_url": "", "logo_dark_url": "",
-        "favicon_url": "", "color_primary": "#1f5eff", "color_ink": "#0a1633", "color_accent": "#0fb5c9",
+        "favicon_url": "", "color_primary": "#1452f0", "color_ink": "#0b1424", "color_accent": "#0fa3c4",
     },
     "contact": {
         "email": "intellektgenie@gmail.com", "phone": "+91 95000 72201", "phone_alt": "+91 96770 20049",
@@ -40,8 +40,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
            "greeting": "Tell me what you want to build, and I'll find parts that work together.", "extra_guidance": ""},
     "home": {"sections": ["hero", "categories", "best_sellers", "projects", "deals", "kits", "new_arrivals", "brands",
                           "guides"],
-             "hero_title": "Every robot starts as a pile of parts.",
-             "hero_subtitle": "Boards, sensors, motors and kits for makers, labs and factories across India."},
+             # Pictures of the two wide panels on the home page. Upload your own in the admin.
+             "builder_image": "/studio/scenes/section-builder.webp", "bulk_image": "/studio/scenes/section-bulk.webp"},
     "seo": {"default_description": "Buy robotics kits, development boards, sensors, motors and electronic components "
                                    "online in India.",
             "google_site_verification": "", "ga_measurement_id": "", "merchant_feed_enabled": True},

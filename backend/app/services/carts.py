@@ -122,7 +122,7 @@ def view(db: Session, cart: Cart | None, user: User | None) -> dict[str, Any]:
         comps = configs.get(i.id, [])
         free = catalog.kit_stock(comps, stock) if is_kit else max(0, stock.get(v.id, 0))
         unit = catalog.kit_unit_price(p, comps, parts, pricer) if is_kit else pricer.unit(v, i.qty)[0]
-        regular = sum(parts[c].price * q for c, q in comps) if is_kit else v.price
+        regular = sum(pricer.unit(parts[c])[0] * q for c, q in comps) if is_kit else v.price
         problem = None
         if p.status != "active" or not v.is_active:
             problem = "No longer available. Remove it to continue."

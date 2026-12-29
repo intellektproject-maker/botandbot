@@ -73,10 +73,11 @@ def store(db: Db) -> dict[str, Any]:
 def home(db: Db) -> dict[str, Any]:
     def shelf(**kw: Any) -> list[dict]:
         return search.search(db, per_page=10, log_for=False, facets=False, **kw)["items"]
-    banners = db.scalars(select(Banner).where(Banner.placement == "home", *_live(Banner)).order_by(Banner.position))
+    banners = [{k: getattr(b, k) for k in ("placement", "title", "subtitle", "image_url", "mobile_image_url", "video_url", "theme", "link_url", "link_label")}
+               for b in db.scalars(select(Banner).where(Banner.placement.in_(("hero", "promo")), *_live(Banner)).order_by(Banner.position, Banner.id))]
     templates = db.scalars(select(ProjectTemplate).where(ProjectTemplate.is_published, ProjectTemplate.is_featured).limit(6))
     posts = db.scalars(select(BlogPost).where(BlogPost.is_published).order_by(BlogPost.published_at.desc()).limit(3))
-    return {"banners": [{k: getattr(b, k) for k in ("title", "subtitle", "image_url", "link_url", "link_label")} for b in banners],
+    return {"banners": banners,
             "best_sellers": shelf(sort="popularity", kind="simple"), "new_arrivals": shelf(sort="newest"), "deals": shelf(on_offer=True, sort="popularity", kind="simple"),
             "kits": shelf(kind="kit", sort="popularity"), "projects": [projects.template_json(db, t) for t in templates], "brands": brands(db), "posts": [post_card(p) for p in posts]}
 

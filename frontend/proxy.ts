@@ -1,0 +1,50 @@
+import { NextRequest, NextResponse } from "next/server";
+
+const API = (process.env.API_URL || "http://localhost:8000").replace(/\/$/, "");
+const HOPS = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);
+const MEDIA = process.env.MEDIA_HOST ? ` https://${process.env.MEDIA_HOST}` : "";
+const dev = process.env.NODE_ENV === "development";
+
+/** The visitor address our own load balancer appended. Anything further left is written by the client. */
+function visitor(req: NextRequest) {
+  const hops = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return hops.length >= HOPS && HOPS > 0 ? hops[hops.length - HOPS] : "";
+}
+
+export function proxy(req: NextRequest) {
+  const { pathname, search } = req.nextUrl;
+  const headers = new Headers(req.headers);
+
+  // The browser only ever talks to this site. API and media calls are passed on, so cookies stay first-party.
+  if (pathname.startsWith("/api/v1/") || pathname.startsWith("/media/")) {
+    const ip = visitor(req);
+    if (ip) headers.set("x-forwarded-for", ip);
+    else headers.delete("x-forwarded-for");
+    return NextResponse.rewrite(new URL(API + pathname + search), { request: { headers } });
+  }
+
+  const nonce = btoa(crypto.randomUUID());
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'", // inline style attributes drive the animations
+    `img-src 'self' data: blob: https://*.razorpay.com https://www.google-analytics.com https://i.ytimg.com${MEDIA}`,
+    "font-src 'self' data:",
+    "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+    ...(process.env.SITE_URL?.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+  headers.set("x-nonce", nonce);
+  headers.set("content-security-policy", csp);
+  const res = NextResponse.next({ request: { headers } });
+  res.headers.set("Content-Security-Policy", csp);
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (process.env.SITE_URL?.startsWith("https://")) res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  if (/^\/(account|checkout|admin|order|quotations|login|reset-password)/.test(pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpg|svg|webp|avif|woff2|txt|xml|webmanifest)$).*)", "/api/v1/:path*", "/media/:path*"] };

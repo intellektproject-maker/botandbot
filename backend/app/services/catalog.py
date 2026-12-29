@@ -123,7 +123,7 @@ def card(p: Product, pricer: Pricer, stock: dict[int, int]) -> dict[str, Any]:
         v, comps = live[0], kit_components(p)
         variants = {i.variant_id: i.variant for i in p.kit_items}
         price, promo = kit_unit_price(p, comps, variants, pricer), None
-        regular = rupees(sum((variants[i].price * q for i, q in comps), Decimal(0)))
+        regular = rupees(sum((pricer.unit(variants[i])[0] * q for i, q in comps), Decimal(0)))  # the parts bought one by one today
         available = kit_stock(comps, stock)
     else:
         v = min(live, key=lambda x: (stock.get(x.id, 0) <= 0, pricer.unit(x)[0]))

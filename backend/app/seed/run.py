@@ -44,7 +44,7 @@ from ..models import (
 from ..security.core import PERMISSIONS, ROLES, hash_password, new_token
 from ..services import inventory, store_settings
 from ..services.clean import slugify
-from .base import CATEGORIES, RESTRICTIONS, SHIPPING_RULES, SPECS, SYNONYMS, TAX
+from .base import BANNERS, CATEGORIES, RESTRICTIONS, SHIPPING_RULES, SPECS, SYNONYMS, TAX
 from .catalogue import KITS, LINKS, PRODUCTS
 from .content import FAQS, KNOWLEDGE, PAGES, POSTS, PROJECTS
 
@@ -61,7 +61,7 @@ def base(db) -> None:
         db.add(role)
     if not db.scalar(select(func.count()).select_from(Category)):
         for n, (name, art, blurb, subs) in enumerate(CATEGORIES):
-            top = Category(name=name, slug=slugify(name), art=art, description=blurb, position=n)
+            top = Category(name=name, slug=slugify(name), art=art, image_url=f"/studio/scenes/cat-{slugify(name)}.webp", description=blurb, position=n)
             db.add(top)
             db.flush()
             db.add_all([Category(name=s, slug=slugify(s), art=a, parent_id=top.id, position=i) for i, (s, a) in enumerate(subs)])
@@ -123,7 +123,7 @@ def demo(db) -> None:
     for a, b, kind in LINKS:
         db.add(ProductLink(product_id=made[a].product_id, target_id=made[b].product_id, kind=kind))
     for t in PROJECTS:
-        db.add(ProjectTemplate(**{k: t[k] for k in ("slug", "title", "summary", "overview", "skill_level", "controller", "build_hours", "art", "keywords")}, is_featured=t["featured"], connections=[{"from": a, "to": b, "note": c} for a, b, c in t["connections"]],
+        db.add(ProjectTemplate(**{k: t[k] for k in ("slug", "title", "summary", "overview", "skill_level", "controller", "build_hours", "art", "keywords")}, image_url=f"/studio/scenes/project-{t['slug']}.webp", is_featured=t["featured"], connections=[{"from": a, "to": b, "note": c} for a, b, c in t["connections"]],
                                items=[ProjectTemplateItem(variant_id=made[s].id, qty=q, reason=why, is_optional=bool(opt), position=i) for i, (s, q, why, opt) in enumerate(t["parts"])]))
     for i, post in enumerate(POSTS):
         db.add(BlogPost(**post, author="Botandbot team", is_published=True, published_at=now - timedelta(days=i * 6)))
@@ -135,7 +135,8 @@ def demo(db) -> None:
     db.add_all([Coupon(code="WELCOME10", description="10% off your first order", kind="percent", value=10, max_discount=150, min_order=499, first_order_only=True, per_customer_limit=1), Coupon(code="SHIPFREE", description="Free delivery", kind="free_shipping", value=0, min_order=299, per_customer_limit=3),
                 Coupon(code="SENSOR50", description="₹50 off sensors", kind="fixed", value=50, min_order=399, category_id=cats["sensors"].id),
                 Promotion(name="Demo sensor sale", label="Sensor sale", kind="percent", value=10, category_id=cats["sensors"].id, starts_at=now - timedelta(days=1), ends_at=now + timedelta(days=60)),
-                Banner(placement="announcement", title="Free delivery on orders above ₹999", link_url="/shipping-policy", position=0), Banner(placement="announcement", title="Schools and colleges: ask us for a bulk quotation", link_url="/quote", position=1)])
+                Banner(placement="announcement", title="Free delivery on orders above ₹999", link_url="/shipping-policy", position=0), Banner(placement="announcement", title="Schools and colleges: ask us for a bulk quotation", link_url="/bulk-orders", position=1),
+                *[Banner(position=i, **b) for i, b in enumerate(BANNERS)]])
     store_settings.save(db, "demo", {"is_demo_catalogue": True})
     db.commit()
     print(f"Added {len(PRODUCTS)} demo products, {len(KITS)} kits and {len(PROJECTS)} project templates.")

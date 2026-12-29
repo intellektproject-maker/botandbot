@@ -1,0 +1,80 @@
+"use client";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { buttonStyles } from "@/components/ui/button";
+import { cn } from "@/lib/format";
+import type { Banner } from "@/lib/types";
+
+const EVERY = 7000;
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** The film behind a banner loads after the page settles, on wide screens only, and never with data saving or reduced motion. */
+function Film({ src, on }: { src: string; on: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null), [want, setWant] = useState(false), [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const save = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (calm() || save || innerWidth < 768) return;
+    const id = setTimeout(() => setWant(true), 900);
+    return () => clearTimeout(id);
+  }, []);
+  useEffect(() => { const v = ref.current; if (!v) return; if (on) v.play().catch(() => {}); else v.pause(); }, [on, want]);
+  return want ? <video ref={ref} src={src} muted loop playsInline autoPlay preload="auto" aria-hidden tabIndex={-1} onPlaying={() => setSeen(true)} className={cn("absolute inset-0 size-full object-cover object-right transition-opacity duration-700", !seen && "opacity-0")} /> : null;
+}
+
+function Slide({ b, on, first, playing }: { b: Banner; on: boolean; first: boolean; playing: boolean }) {
+  const dark = b.theme === "dark";
+  return (
+    <div role="group" aria-roledescription="slide" aria-label={b.title} aria-hidden={!on} inert={!on} className={cn("absolute inset-0 transition-opacity duration-700", on ? "z-10 opacity-100" : "opacity-0", dark ? "bg-navy text-white" : "bg-tile text-[#0b1220]")}>
+      {b.image_url && <Image src={b.image_url} alt="" fill priority={first} loading={first ? undefined : "lazy"} sizes="(min-width:1024px) 940px, 100vw" className={cn("object-cover object-right", b.mobile_image_url && "hidden sm:block")} />}
+      {b.mobile_image_url && <Image src={b.mobile_image_url} alt="" fill priority={first} loading={first ? undefined : "lazy"} sizes="100vw" className="object-cover object-bottom sm:hidden" />}
+      {b.video_url && <Film src={b.video_url} on={on && playing} />}
+      <div className="relative flex h-full max-w-[540px] flex-col p-6 pt-8 sm:justify-center sm:p-10 lg:p-12">
+        <div key={String(on)} className={cn("max-w-[17rem] sm:max-w-[22rem] lg:max-w-[23rem]", on && "[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.09s] [&>*:nth-child(3)]:[animation-delay:.18s]")}>
+          <h2 className="text-[clamp(1.9rem,1.2rem+2.5vw,3.1rem)] font-bold leading-[1.06] tracking-[-.02em]">{b.title}</h2>
+          {b.subtitle && <p className={cn("mt-3 text-[15px] leading-relaxed sm:text-base", dark ? "text-white/80" : "text-[#3d4757]")}>{b.subtitle}</p>}
+          {b.link_url && <Link href={b.link_url} className={buttonStyles({ variant: dark ? "primary" : "ink", className: "mt-6" })}>{b.link_label || "See more"}<ArrowRight className="size-4" aria-hidden /></Link>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Promo({ b }: { b: Banner }) {
+  const dark = b.theme === "dark";
+  return (
+    <Link href={b.link_url || "/offers"} className={cn("card group relative block h-[150px] sm:h-[210px] lg:h-auto lg:min-h-[190px] overflow-hidden rounded-lg", dark ? "bg-navy text-white" : "bg-tile text-[#0b1220]")}>
+      {b.image_url && <Image src={b.image_url} alt="" fill sizes="(min-width:1024px) 440px, 50vw" className="shot object-cover object-right" />}
+      <span className="relative flex h-full max-w-[56%] flex-col p-4 sm:p-6"><span className="display text-lg leading-tight sm:text-[22px]">{b.title}</span>{b.subtitle && <span className={cn("mt-1 hidden text-sm sm:block", dark ? "text-white/75" : "text-[#3d4757]")}>{b.subtitle}</span>}<span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold">{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></span>
+    </Link>
+  );
+}
+
+/** Banners come from the admin. The slider stops when you point at it, focus it, press pause, or prefer less motion. */
+export function Hero({ banners }: { banners: Banner[] }) {
+  const slides = banners.filter((b) => b.placement === "hero"), promos = banners.filter((b) => b.placement === "promo").slice(0, 2), n = slides.length;
+  const [at, setAt] = useState(0), [auto, setAuto] = useState(true), [hold, setHold] = useState(false), start = useRef<number | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (calm()) setAuto(false); }, []);
+  const go = (d: number) => setAt((i) => (i + d + n) % n), run = auto && !hold && n > 1;
+  useEffect(() => { if (!run) return; const id = setTimeout(() => setAt((i) => (i + 1) % n), EVERY); return () => clearTimeout(id); }, [run, at, n]);
+  if (!n) return null;
+  const dark = slides[at].theme === "dark", ctl = cn("grid size-9 place-items-center rounded-md border backdrop-blur transition", dark ? "border-white/25 bg-white/10 text-white hover:bg-white/20" : "border-black/12 bg-white/70 text-[#0b1220] hover:bg-white");
+  return (
+    <section aria-label="Featured" className="wrap grid gap-3 pt-3 sm:gap-4 sm:pt-4 lg:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
+      <div aria-roledescription="carousel" className="relative h-[480px] overflow-hidden rounded-lg bg-tile sm:h-[420px] lg:h-[452px]"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}
+        onPointerDown={(e) => { start.current = e.pointerType === "mouse" ? null : e.clientX; }} onPointerUp={(e) => { if (start.current !== null) { const d = e.clientX - start.current; if (Math.abs(d) > 44) go(d < 0 ? 1 : -1); } start.current = null; }} style={{ touchAction: "pan-y" }}>
+        {slides.map((b, i) => <Slide key={i} b={b} on={i === at} first={i === 0} playing={auto} />)}
+        {n > 1 && (
+          <div className="absolute inset-x-4 bottom-4 z-20 flex items-center gap-2 sm:inset-x-10 sm:bottom-6 lg:inset-x-12">
+            <div className="flex flex-1 gap-1.5 sm:max-w-44">{slides.map((b, i) => <button key={i} type="button" onClick={() => setAt(i)} aria-label={`Show ${b.title}`} aria-current={i === at} className="group/dot flex h-9 flex-1 items-center"><span className={cn("relative h-[3px] w-full overflow-hidden rounded-full transition-[height] group-hover/dot:h-[5px]", dark ? "bg-white/25" : "bg-black/15")}>{i === at && <span key={`${at}${run}`} className={cn("absolute inset-0 origin-left", dark ? "bg-white" : "bg-[#0b1220]")} style={run ? { animation: `fill ${EVERY}ms linear` } : undefined} />}</span></button>)}</div>
+            <span className="ml-auto flex gap-1.5"><button type="button" onClick={() => setAuto((v) => !v)} aria-label={auto ? "Pause the banners" : "Play the banners"} className={ctl}>{auto ? <Pause className="size-4" /> : <Play className="size-4" />}</button><button type="button" onClick={() => go(-1)} aria-label="Previous banner" className={cn(ctl, "hidden sm:grid")}><ChevronLeft className="size-4.5" /></button><button type="button" onClick={() => go(1)} aria-label="Next banner" className={cn(ctl, "hidden sm:grid")}><ChevronRight className="size-4.5" /></button></span>
+          </div>
+        )}
+      </div>
+      {promos.length > 0 && <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1">{promos.map((b) => <Promo key={b.title} b={b} />)}</div>}
+    </section>
+  );
+}

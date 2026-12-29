@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import Float, String, and_, case, cast, exists, func, literal, literal_column, or_, select
 from sqlalchemy.orm import Session
 
+from ..india import rupees
 from ..models import (
     Brand,
     Category,
@@ -258,7 +259,7 @@ def _facets(db: Session, where: list, price) -> dict[str, Any]:
             entry["values"].append({"value": value, "count": count})
     return {"brands": [{"slug": s, "name": n, "count": c} for s, n, c in brands],
             "categories": [{"slug": s, "name": n, "count": c} for s, n, c in cats],
-            "price": {"min": lo or 0, "max": hi or 0}, "voltage": column(Product.voltage), "current": column(Product.current),
+            "price": {"min": rupees(lo or 0), "max": rupees(hi or 0)}, "voltage": column(Product.voltage), "current": column(Product.current),
             "specs": list(spec.values())}
 
 

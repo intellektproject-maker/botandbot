@@ -4,9 +4,10 @@ Revision ID: e30fb2c09ebf
 Revises: 
 """
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
 from alembic import op
-from sqlalchemy.dialects import postgresql
-from sqlalchemy.dialects import postgresql
+
 revision = 'e30fb2c09ebf'
 down_revision = None
 branch_labels = None

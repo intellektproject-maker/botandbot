@@ -14,7 +14,7 @@ from .providers import AIError
 def template_json(db: Session, t: ProjectTemplate, full: bool = False) -> dict[str, Any]:
     need = [(i.variant, i.qty, i.reason) for i in t.items if not i.is_optional and i.variant.is_active and i.variant.product.status == "active"]
     bom = assistant.build_bom(db, need, t.title)
-    out = {"slug": t.slug, "title": t.title, "summary": t.summary, "skill_level": t.skill_level, "controller": t.controller, "build_hours": t.build_hours, "art": t.art,
+    out = {"slug": t.slug, "title": t.title, "summary": t.summary, "skill_level": t.skill_level, "controller": t.controller, "build_hours": t.build_hours, "art": t.art, "image": t.image_url,
            "is_featured": t.is_featured, "cost": bom["total"], "part_count": len(bom["items"]), "all_in_stock": bom["all_in_stock"]}
     if full:
         extra = [(i.variant, i.qty, i.reason) for i in t.items if i.is_optional and i.variant.is_active and i.variant.product.status == "active"]

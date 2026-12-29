@@ -14,3 +14,4 @@ __pycache__/
 test-results/
 playwright-report/
 *.tsbuildinfo
+frontend/AGENTS.md

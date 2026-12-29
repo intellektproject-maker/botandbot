@@ -104,10 +104,13 @@ class Setting(Base):
 
 class Banner(Row, Base):
     __tablename__ = "banners"
-    placement: Mapped[str] = mapped_column(String(20), default="home")  # home | announcement
+    placement: Mapped[str] = mapped_column(String(20), default="hero")  # hero | promo | announcement
     title: Mapped[str] = mapped_column(String(160))
     subtitle: Mapped[str] = mapped_column(String(300), default="")
     image_url: Mapped[str | None] = mapped_column(String(500))
+    mobile_image_url: Mapped[str | None] = mapped_column(String(500))
+    video_url: Mapped[str | None] = mapped_column(String(500))
+    theme: Mapped[str] = mapped_column(String(8), default="dark", server_default="dark")
     link_url: Mapped[str] = mapped_column(String(300), default="")
     link_label: Mapped[str] = mapped_column(String(40), default="")
     position: Mapped[int] = mapped_column(default=0)
@@ -161,6 +164,7 @@ class ProjectTemplate(Row, Base):
     connections: Mapped[list[Any]] = mapped_column(default=list, server_default=text("'[]'::jsonb"))
     resources: Mapped[list[Any]] = mapped_column(default=list, server_default=text("'[]'::jsonb"))
     art: Mapped[str] = mapped_column(String(30), default="robot")
+    image_url: Mapped[str | None] = mapped_column(String(500))
     is_featured: Mapped[bool] = mapped_column(default=False)
     is_published: Mapped[bool] = mapped_column(default=True)
     items: Mapped[list["ProjectTemplateItem"]] = relationship(cascade="all, delete-orphan",

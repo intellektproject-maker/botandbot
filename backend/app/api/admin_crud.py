@@ -41,7 +41,14 @@ from .deps import Db, Page, paginate
 router = APIRouter(prefix="/admin/r", tags=["admin"])
 
 R = dict[str, Any]
-ART = ["board", "chip", "sensor", "motor", "wheel", "battery", "module", "display", "resistor", "tool", "kit", "arm", "robot", "wire", "solar", "home", "leaf", "cloud", "camera", "mic", "card", "eye"]
+# Stand-in studio pictures in frontend/public/studio. A product shows one of these until it has its own photo.
+ART = """uno mega pi protoboard nano esp32 pico bluepill imu current ina rs485 can stepstick dips dip28
+mosfet transistor dht11 dht22 bme gas esp01 oled lcd multimeter analyser ultrasonic tfluna lidar pir acrylic
+kit-arduino kit-iot kit-lab kit-industrial kit-irrigation kit-ai soil pump leds buzzer driver driver-small driver-high relay buttons bluetooth
+zigbee nrf lora gsm gps bms charger buck boost gearmotor n20 motor-encoder servo servo-metal stepper byj
+bldc resistors capacitors diodes chassis chassis-4wd amr robot robot-line robot-custom probe ir line solar standoffs iron
+iron-pen screwdriver stripper crimper wheel mecanum wheel-rubber knob speed spool jst jumpers breadboard arm arm-kit gripper
+cell pack lipo sla holder charger-wall psu adapter-usb adapter camera rfid rfid-kit""".split()
 STATES_FIELD = {"kind": "states"}
 RESOURCES: dict[str, R] = {
     "categories": {"model": Category, "perm": "products.manage", "label": "Categories", "list": ["name", "slug", "parent_id", "position", "is_active"], "order": [Category.parent_id.nulls_first(), Category.position],
@@ -64,14 +71,14 @@ RESOURCES: dict[str, R] = {
                        "min_weight_g": {}, "max_weight_g": {}, "base_rate": {}, "per_extra_500g": {}, "cod_allowed": {}, "est_days_min": {}, "est_days_max": {}, "priority": {}, "is_active": {}}},
     "shipping-restrictions": {"model": ShippingRestriction, "perm": "settings.manage", "label": "Shipping restrictions", "list": ["shipping_class", "message", "block_cod_only", "is_active"], "fields": {"shipping_class": {"options": ["lithium", "hazardous", "standard"]}, "state_codes": STATES_FIELD,
                               "pincode_prefixes": {"kind": "list"}, "message": {}, "block_cod_only": {}, "is_active": {}}},
-    "banners": {"model": Banner, "perm": "marketing.manage", "label": "Banners and announcements", "list": ["title", "placement", "position", "is_active"], "fields": {"placement": {"options": ["home", "announcement"]}, "title": {}, "subtitle": {}, "image_url": {"kind": "image"}, "link_url": {}, "link_label": {}, "position": {}, "starts_at": {}, "ends_at": {}, "is_active": {}}},
+    "banners": {"model": Banner, "perm": "marketing.manage", "label": "Banners and announcements", "list": ["title", "placement", "position", "is_active"], "fields": {"placement": {"options": ["hero", "promo", "announcement"], "help": "Hero: the large home page slider. Promo: the two tiles beside it. Announcement: the bar at the top."}, "title": {}, "subtitle": {}, "image_url": {"kind": "image", "help": "Hero 2400 x 1000, promo 1200 x 900. Leave the left half quiet for the heading."}, "mobile_image_url": {"kind": "image", "help": "1080 x 1350, for phones. Without it, phones show the wide picture."}, "video_url": {"kind": "text", "help": "A short silent MP4 that plays behind the heading. The picture shows first."}, "theme": {"options": ["dark", "light"], "help": "Dark puts white text on the picture. Light puts dark text on it."}, "link_url": {}, "link_label": {}, "position": {}, "starts_at": {}, "ends_at": {}, "is_active": {}}},
     "pages": {"model": ContentPage, "perm": "content.manage", "label": "Pages and policies", "list": ["title", "slug", "needs_review", "is_published"], "fields": {"title": {}, "slug": {}, "body": {"kind": "html"}, "seo_description": {"kind": "textarea"}, "needs_review": {"help": "Untick once the business has approved this text"}, "is_published": {}}},
     "posts": {"model": BlogPost, "perm": "content.manage", "label": "Blogs and tutorials", "list": ["title", "kind", "is_published", "published_at"], "fields": {"title": {}, "slug": {}, "kind": {"options": ["blog", "tutorial", "guide"]}, "excerpt": {"kind": "textarea"}, "body": {"kind": "html"}, "cover_url": {"kind": "image"}, "author": {}, "is_published": {}, "published_at": {}}},
     "faqs": {"model": Faq, "perm": "content.manage", "label": "FAQs", "list": ["question", "category", "position", "is_published"], "fields": {"question": {}, "answer": {"kind": "textarea"}, "category": {}, "position": {}, "is_published": {}}},
     "knowledge": {"model": KnowledgeDoc, "perm": "content.manage", "label": "AI knowledge", "list": ["title", "kind", "is_approved"], "fields": {"title": {}, "kind": {"options": ["tutorial", "datasheet", "manual", "policy"]}, "product_id": {"ref": "products"}, "source_url": {}, "body": {"kind": "textarea"},
                   "is_approved": {"help": "The assistant reads approved documents only"}}},
     "projects": {"model": ProjectTemplate, "perm": "content.manage", "label": "Project templates", "list": ["title", "skill_level", "controller", "is_featured", "is_published"], "fields": {"title": {}, "slug": {}, "summary": {"kind": "textarea"}, "overview": {"kind": "textarea"}, "skill_level": {"options": ["beginner", "intermediate", "advanced"]},
-                 "controller": {}, "build_hours": {}, "keywords": {"kind": "list"}, "connections": {"kind": "json", "help": 'Rows such as {"from": "ESP32 GPIO 5", "to": "L298N IN1", "note": ""}'}, "resources": {"kind": "json", "help": 'Rows such as {"title": "", "url": ""}'}, "art": {"options": ART}, "is_featured": {}, "is_published": {}}},
+                 "controller": {}, "build_hours": {}, "keywords": {"kind": "list"}, "connections": {"kind": "json", "help": 'Rows such as {"from": "ESP32 GPIO 5", "to": "L298N IN1", "note": ""}'}, "resources": {"kind": "json", "help": 'Rows such as {"title": "", "url": ""}'}, "image_url": {"kind": "image", "help": "1600 x 1200"}, "art": {"options": ART}, "is_featured": {}, "is_published": {}}},
 }
 
 
