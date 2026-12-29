@@ -8,6 +8,13 @@ from sqlalchemy.orm import Session
 
 from ..models import Setting
 
+# The owner's pictures for the store design. Social apps and email readers need JPG, everything else is WebP.
+ARTWORK = {**{k: f"/studio/scenes/{k}.webp" for k in (
+    *(f"robot-{x}" for x in ("avatar", "hello", "cart", "parcel", "search", "shelf", "unplugged", "repair")),
+    *(f"wide-{x}" for x in ("development-boards", "sensors", "robotics", "electronics", "communication-modules", "power-and-batteries", "tools-and-accessories", "educational-kits")),
+    *(f"page-{x}" for x in ("products", "kits", "offers", "new-arrivals", "best-sellers", "sign-in")), "buyer-school", "buyer-college", "buyer-company")},
+    "share": "/studio/scenes/share.jpg", "mail-header": "/studio/scenes/mail-header.jpg"}
+
 DEFAULTS: dict[str, dict[str, Any]] = {
     "branding": {
         "name": "Botandbot", "tagline": "Build. Innovate. Create.", "logo_url": "", "logo_dark_url": "",
@@ -43,7 +50,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
              # Pictures of the wide panels. Change them in the admin under Pictures.
              "builder_image": "/studio/scenes/section-builder.webp", "bulk_image": "/studio/scenes/section-bulk.webp", "about_image": "/studio/scenes/section-about.webp"},
     # Pictures that have no other home: page headers, the store robot, wide category banners. Keys are in picture_slots.
-    "artwork": {"pictures": {}},
+    "artwork": {"pictures": ARTWORK},
     "seo": {"default_description": "Buy robotics kits, development boards, sensors, motors and electronic components "
                                    "online in India.",
             "google_site_verification": "", "ga_measurement_id": "", "merchant_feed_enabled": True},

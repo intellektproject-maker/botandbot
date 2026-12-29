@@ -3,6 +3,8 @@ import io
 
 from PIL import Image
 
+from app.services import store_settings
+
 
 def _photo():
     buf = io.BytesIO()
@@ -50,10 +52,18 @@ def test_artwork_reaches_the_store_and_can_be_taken_away(staff, shopper):
     url = _upload(s)
     for key in ("robot-cart", "wide-sensors", "page-kits"):
         assert s.api("PUT", f"/admin/pictures/{key}", json={"url": url})["own"] is True
-    assert set(shopper.api("GET", "/store")["artwork"]["pictures"]) == {"robot-cart", "wide-sensors", "page-kits"}
+    shown = shopper.api("GET", "/store")["artwork"]["pictures"]
+    assert {shown[k] for k in ("robot-cart", "wide-sensors", "page-kits")} == {url} and shown["robot-hello"].startswith("/studio/")
     for key in ("robot-cart", "wide-sensors", "page-kits"):
         s.api("PUT", f"/admin/pictures/{key}", json={"url": ""})
-    assert shopper.api("GET", "/store")["artwork"]["pictures"] == {}
+    assert shopper.api("GET", "/store")["artwork"]["pictures"] == store_settings.ARTWORK  # back to the pictures that ship with the store
+
+
+def test_every_picture_that_ships_with_the_store_is_there():
+    from pathlib import Path
+    public = Path(__file__).parents[2] / "frontend/public"
+    missing = [u for u in store_settings.ARTWORK.values() if not (public / u.lstrip("/")).is_file()]
+    assert not missing
 
 
 def test_films_go_to_film_places_only(staff, shopper):

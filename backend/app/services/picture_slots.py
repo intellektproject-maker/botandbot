@@ -138,7 +138,7 @@ STUDIO = {*(f"hero-{n}{x}" for n in (1, 2, 3) for x in ("", "-mobile")), "promo-
 
 def studio(key: str) -> str:
     """The stand-in picture that ships with the store, for when an uploaded one is removed."""
-    return f"/studio/scenes/{key}.webp" if key in STUDIO else ""
+    return store_settings.ARTWORK.get(key) or (f"/studio/scenes/{key}.webp" if key in STUDIO else "")
 
 
 def groups(db: Session) -> list[tuple[str, str, list[Slot]]]:

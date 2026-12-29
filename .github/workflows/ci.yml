@@ -84,9 +84,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker compose build
+      - run: docker build -f docker/backup.Dockerfile -t store-backup .
       - name: The store starts and answers
         run: |
           docker compose up -d --wait
           curl -sf localhost:3000/healthz
           docker compose run --rm api python -m app.seed --demo
           docker compose run --rm backup
+      - name: A backup goes to a bucket and comes back (rclone's own server stands in for the bucket)
+        run: |
+          net=$(docker compose ps -q db | xargs docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')
+          docker run -d --name bucket --network "$net" --entrypoint sh store-backup -c "mkdir -p /tmp/b/backups && exec rclone serve s3 --addr :9000 --auth-key test-key,test-secret /tmp/b"
+          run() { docker run --rm --network "$net" -e PGHOST=db -e PGUSER=shop -e PGDATABASE=shop -e PGPASSWORD=local-only-password -e BUCKET=backups -e RCLONE_CONFIG_STORE_TYPE=s3 -e RCLONE_CONFIG_STORE_PROVIDER=Rclone \
+            -e RCLONE_CONFIG_STORE_ENDPOINT=http://bucket:9000 -e RCLONE_CONFIG_STORE_ACCESS_KEY_ID=test-key -e RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY=test-secret -e CONFIRM=yes store-backup "$@"; }
+          count() { docker compose exec -T db psql -U shop -d shop -tAc "select count(*) from products"; }
+          before=$(count); at=$(run save | sed -n 's/^Saved //p'); run list
+          docker compose exec -T db psql -U shop -d shop -c "truncate products cascade"
+          run restore "$at"; test "$before" = "$(count)" && test "$before" -gt 0
