@@ -13,7 +13,7 @@ import { useLoad } from "./use-load";
 
 export function Tickets() {
   const q = useLoad<Ticket[]>("/support/tickets");
-  return <><Title action={<Button asChild><Link href="/support">Ask for help</Link></Button>}>Support tickets</Title><Load q={q}>{(d) => d.length ? <div className="space-y-4">{d.map((t) => <One key={t.id} t={t} put={(x) => q.setData(d.map((o) => (o.id === x.id ? x : o)))} />)}</div> : <Empty title="No tickets" art={<ProductArt name="robot" />}>Questions you send us while signed in are kept here.</Empty>}</Load></>;
+  return <><Title action={<Button asChild><Link href="/support">Ask for help</Link></Button>}>Support tickets</Title><Load q={q}>{(d) => d.length ? <div className="space-y-4">{d.map((t) => <One key={t.id} t={t} put={(x) => q.setData(d.map((o) => (o.id === x.id ? x : o)))} />)}</div> : <Empty title="No tickets" art={<span className="block size-36"><ProductArt name="robot" /></span>}>Questions you send us while signed in are kept here.</Empty>}</Load></>;
 }
 function One({ t, put }: { t: Ticket; put: (t: Ticket) => void }) {
   const { busy, run } = useAction();

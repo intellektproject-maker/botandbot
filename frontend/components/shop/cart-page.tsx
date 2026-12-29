@@ -2,7 +2,6 @@
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ProductArt } from "@/components/art";
 import { Crumbs, Empty, Notice, Skeleton } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence } from "@/components/ui/motion";
@@ -15,6 +14,7 @@ import { CartRow, FreeDelivery, useLine } from "./cart-sheet";
 import { useShop } from "./provider";
 import { Shelf } from "./shelf";
 import { Coupon, TotalsList } from "./totals";
+import { Robot } from "@/components/shop/robot";
 
 export function CartPage() {
   const { cart, t } = useShop(), ops = useLine();
@@ -28,7 +28,7 @@ export function CartPage() {
     <div className="wrap pb-10">
       <Crumbs items={[{ name: t("cart") }]} />
       <h1 className="text-3xl sm:text-4xl">Your cart</h1>
-      {cart.items.length === 0 ? <><Empty title={t("emptyCart")} art={<ProductArt name="robot" />} action={<><Button asChild><Link href="/products">Browse parts</Link></Button><Button asChild variant="outline"><Link href="/projects">Start from a project</Link></Button></>}>Search for a part, or start from a project and get the whole list.</Empty>{saved}</> : (
+      {cart.items.length === 0 ? <><Empty title={t("emptyCart")} art={<Robot pose="cart" stand="robot" />} action={<><Button asChild><Link href="/products">Browse parts</Link></Button><Button asChild variant="outline"><Link href="/projects">Start from a project</Link></Button></>}>Search for a part, or start from a project and get the whole list.</Empty>{saved}</> : (
         <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
           <div><FreeDelivery cart={cart} /><ul className="panel mt-4 divide-y px-4 sm:px-6"><AnimatePresence initial={false}>{cart.items.map((l) => <CartRow key={l.id} l={l} ops={ops} roomy />)}</AnimatePresence></ul>{saved}</div>
           <aside className="panel p-5 sm:p-6 lg:sticky lg:top-36" aria-label="Order summary"><h2 className="mb-4 text-xl">Order summary</h2>

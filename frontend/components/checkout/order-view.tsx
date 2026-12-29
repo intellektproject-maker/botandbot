@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ProductArt } from "@/components/art";
 import { Picture } from "@/components/shop/bits";
+import { Robot } from "@/components/shop/robot";
 import { useAction, useShop } from "@/components/shop/provider";
 import { Badge, Empty, Notice, Skeleton, type Tone } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ function Hero({ o, result, onPay, busy }: { o: Order; result: string | null; onP
     );
   }
   if (result && ["confirmed", "processing"].includes(o.status)) return (
-    <div className="relative overflow-hidden rounded-lg bg-navy p-6 text-white sm:p-10"><Tick /><h1 className="mt-3 text-3xl sm:text-4xl">Thank you, {o.customer_name.split(" ")[0]}</h1><p className="mt-2 max-w-xl text-white/95">Your order is confirmed. {o.payment_method === "cod" ? `Please keep ${inr(o.grand_total)} ready for the courier. ` : "We have received your payment. "}We sent the details to {o.email}.</p></div>
+    <div className="relative overflow-hidden rounded-lg bg-navy p-6 text-white sm:p-10"><Tick /><h1 className="mt-3 text-3xl sm:text-4xl">Thank you, {o.customer_name.split(" ")[0]}</h1><p className="mt-2 max-w-xl text-white/95">Your order is confirmed. {o.payment_method === "cod" ? `Please keep ${inr(o.grand_total)} ready for the courier. ` : "We have received your payment. "}We sent the details to {o.email}.</p><div className="absolute bottom-0 right-6 hidden lg:block"><Robot pose="parcel" /></div></div>
   );
   return null;
 }
@@ -68,7 +69,7 @@ export function OrderView({ number, account }: { number: string; account?: boole
   const waiting = o?.can_pay && result === "pending";
   useEffect(() => { if (!waiting) return; let n = 0; const id = setInterval(() => { if (++n > 40) clearInterval(id); else void load(); }, 4000); return () => clearInterval(id); }, [waiting, load]);
 
-  if (missing === "404") return <Empty title="We could not open this order" art={<ProductArt name="rfid" />} action={<><Button asChild><Link href={`/track?order=${encodeURIComponent(number)}`}>Track with your email</Link></Button><Button asChild variant="outline"><Link href={`/login?next=/order/${encodeURIComponent(number)}`}>Sign in</Link></Button></>}>For your privacy, full order details open only in the browser you ordered from, or after you sign in.</Empty>;
+  if (missing === "404") return <Empty title="We could not open this order" art={<span className="block size-36"><ProductArt name="rfid" /></span>} action={<><Button asChild><Link href={`/track?order=${encodeURIComponent(number)}`}>Track with your email</Link></Button><Button asChild variant="outline"><Link href={`/login?next=/order/${encodeURIComponent(number)}`}>Sign in</Link></Button></>}>For your privacy, full order details open only in the browser you ordered from, or after you sign in.</Empty>;
   if (missing) return <Notice tone="bad">{missing}</Notice>;
   if (!o) return <div className="space-y-5"><Skeleton className="h-40" /><Skeleton className="h-72" /></div>;
   const retry = () => run(async () => {

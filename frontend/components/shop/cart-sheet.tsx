@@ -3,7 +3,6 @@ import { Bookmark, Trash2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ProductArt } from "@/components/art";
 import { Badge, Empty, Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, m } from "@/components/ui/motion";
@@ -14,6 +13,7 @@ import { cn, inr } from "@/lib/format";
 import type { Cart, CartLine } from "@/lib/types";
 import { Picture, Qty } from "./bits";
 import { useShop } from "./provider";
+import { Robot } from "@/components/shop/robot";
 
 /** How far the cart is from free delivery. */
 export function FreeDelivery({ cart }: { cart: Cart }) {
@@ -60,7 +60,7 @@ export function CartSheet() {
   return (
     <Overlay open={cartOpen} onOpenChange={setCartOpen} title={`${t("cart")}${cart?.count ? ` (${cart.count})` : ""}`} side="right">
       {!cart || cart.items.length === 0 ? (
-        <Empty title={t("emptyCart")} art={<ProductArt name="robot" />} action={<><Button asChild><Link href="/products" onClick={close}>Browse parts</Link></Button><Button asChild variant="outline"><Link href="/projects" onClick={close}>Start from a project</Link></Button></>}>Search for a part, or start from a project and get the whole list.</Empty>
+        <Empty title={t("emptyCart")} art={<Robot pose="cart" stand="robot" />} action={<><Button asChild><Link href="/products" onClick={close}>Browse parts</Link></Button><Button asChild variant="outline"><Link href="/projects" onClick={close}>Start from a project</Link></Button></>}>Search for a part, or start from a project and get the whole list.</Empty>
       ) : (
         <div className="flex min-h-full flex-col">
           <FreeDelivery cart={cart} />

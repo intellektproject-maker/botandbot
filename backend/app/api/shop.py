@@ -247,7 +247,7 @@ def category(slug: str, db: Db) -> dict[str, Any]:
         raise not_found("That category")
     return {"name": c.name, "slug": c.slug, "description": c.description, "art": c.art, "image": c.image_url, "seo_title": c.seo_title, "seo_description": c.seo_description,
             "breadcrumb": [{"name": x.name, "slug": x.slug} for x in catalog.ancestors(tree, c.id)],
-            "children": [{"name": x.name, "slug": x.slug, "art": x.art} for x in sorted(tree.values(), key=lambda x: x.position) if x.parent_id == c.id and x.is_active]}
+            "children": [{"name": x.name, "slug": x.slug, "art": x.art, "image": x.image_url} for x in sorted(tree.values(), key=lambda x: x.position) if x.parent_id == c.id and x.is_active]}
 
 
 @router.get("/collections/{slug}")

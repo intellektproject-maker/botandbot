@@ -29,6 +29,7 @@ export function proxy(req: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'", // inline style attributes drive the animations
     `img-src 'self' data: blob: https://*.razorpay.com https://www.google-analytics.com https://i.ytimg.com${MEDIA}`,
+    `media-src 'self'${MEDIA}`,
     "font-src 'self' data:",
     "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
     "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com",

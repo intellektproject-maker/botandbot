@@ -57,6 +57,15 @@ def save_pdf(data: bytes, folder: str, private: bool = False) -> str:
     return _put(f"{folder}/{secrets.token_hex(12)}.pdf", data, "application/pdf", private)
 
 
+def save_film(data: bytes, folder: str) -> str:
+    """A short silent loop for the home banner. Only MP4, because every browser plays it."""
+    if len(data) > 12 * 1024 * 1024:
+        raise ApiError(413, "too_large", "Films can be up to 12 MB. Aim for less than 4 MB so that the page stays fast.")
+    if data[4:8] != b"ftyp":
+        raise ApiError(415, "bad_film", "Upload an MP4 film.")
+    return _put(f"{folder}/{secrets.token_hex(12)}.mp4", data, "video/mp4")
+
+
 def read_private(ref: str) -> bytes:
     key = ref.removeprefix("private:")
     if config.storage_backend == "s3":

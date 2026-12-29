@@ -67,6 +67,56 @@ SECTIONS = {
     "favicon": ("branding", "favicon_url", "Browser tab icon", (512, 512), "Only the symbol from the logo, centred on a solid deep blue square, readable at 16 pixels, no text."),
 }
 
+FILM = ("Animate this picture into a seamless 8 second loop. Locked camera. {move} The background light drifts very slowly. Start and end on the same frame. No new objects, no text, no cuts, no camera shake, silent. "
+        "1920 x 800 or wider, 24 frames per second, MP4 with H.264, under 4 MB.")
+MOVES = ["The robot arm lowers the circuit board by a few centimetres, turns its wrist slightly and returns.", "A soft band of daylight slides across the boards, and the small display lights up and dims.", "One wheel of the robot turns slowly, and dust moves in the window light."]
+
+# --- pictures that live in the artwork setting ---------------------------------------------------------------------
+HEADER = "Wide photograph, 2:1, main subject in the middle, calm edges that can be cropped, soft studio light from the upper left, neutral colours with one electric blue accent, realistic materials, photorealistic, {size}, no text, no logos, no people. Subject: "
+HEADERS = {
+    "products": ("All products", "tidy open trays of circuit boards, sensors, motors, wheels and cables on a white workbench, seen from a low angle"),
+    "kits": ("Robot kits", "three assembled robots side by side on a light grey surface: a two-wheel robot, a four-wheel robot and a small desktop robot arm"),
+    "offers": ("Offers", "a neat stack of plain cartons beside a motor, a battery pack and a controller board on a deep navy surface, with a thin electric blue light line behind them"),
+    "new-arrivals": ("New arrivals", "a plain carton that has just been opened, with a new black circuit board on top of clean paper packing"),
+    "best-sellers": ("Best sellers", "a blue microcontroller board, an ultrasonic sensor, a servo and a motor driver, placed in one straight row on a light grey stone surface"),
+}
+CATEGORY_WIDE = "the items stand in a loose row with space between them: "
+ROBOT = ("Character: the Botandbot store robot, the same in every picture. A compact 40 centimetre service robot that looks like a real product from an industrial design studio, not a toy and not a cartoon. Rounded rectangular head with a dark glass visor and two short soft blue light bars as eyes, "
+         "matte white shell, graphite joints, one thin electric blue ring at the neck, two slim arms with two-finger grippers, a low base with two rubber wheels. Realistic 3D product render, soft studio light from the upper left, one soft contact shadow, whole robot in the frame with a 10 percent margin, transparent background, {size} PNG, no text, no logos. Pose: ")
+ROBOT_POSES = {
+    "robot-avatar": ("Assistant picture in the chat", (512, 512), "head and shoulders only, facing the camera, head tilted by a few degrees, plain light grey background instead of transparent"),
+    "robot-hello": ("Assistant page", (1200, 1200), "three-quarter view, one gripper raised in a small greeting"),
+    "robot-cart": ("Empty cart", (1200, 1200), "holds an empty grey parts tray with both grippers and looks into it"),
+    "robot-parcel": ("No orders yet, and order confirmed", (1200, 1200), "carries a plain closed cardboard box in front of its chest"),
+    "robot-search": ("Nothing found", (1200, 1200), "looks at a small circuit board through a round magnifying glass"),
+    "robot-shelf": ("Empty wishlist and saved projects", (1200, 1200), "places a small motor into an almost empty wall shelf"),
+    "robot-unplugged": ("Page not found", (1200, 1200), "holds the two ends of an unplugged cable, one in each gripper"),
+    "robot-repair": ("Something went wrong", (1200, 1200), "works on an open panel on its own arm with a small screwdriver"),
+}
+BUYERS = {
+    "buyer-school": ("Schools", "a tidy school electronics lab with six identical kits set out on long tables, chairs pushed in, morning light"),
+    "buyer-college": ("Colleges and research labs", "a college robotics lab with a mobile robot on the floor, a robot arm on a bench and a measuring instrument beside it"),
+    "buyer-company": ("Companies and makers of products", "a small production bench with a row of finished circuit boards, a parts rack without labels and a soldering station"),
+}
+
+
+def artwork_slots(roots: list[Category]) -> list[tuple[str, str, list[tuple[str, str, tuple[int, int], str]]]]:
+    wide = HEADER.format(size="1600 x 800")
+    return [
+        ("Store robot", "One character for quiet moments: the assistant, an empty cart, a page that does not exist. Make the first one, then give it to the generator as the reference for all others.",
+         [(k, name, size, ROBOT.format(size=f"{size[0]} x {size[1]}") + pose + ".") for k, (name, size, pose) in ROBOT_POSES.items()]),
+        ("Category banners", "The wide picture at the top of each category page. Without one, the page crops the category picture.",
+         [(f"wide-{c.slug}", f"{c.name}, page banner", (1600, 800), wide + CATEGORY_WIDE + CATEGORY_SUBJECT.get(c.slug, f"typical items from the “{c.name}” section of an electronics store") + ".") for c in roots]),
+        ("Page headers", "Shown beside the title of these pages.",
+         [*((f"page-{k}", name, (1600, 800), wide + subject + ".") for k, (name, subject) in HEADERS.items()),
+          ("page-sign-in", "Sign in and create account", (1200, 1400), "Vertical photograph of a quiet electronics workbench in the evening: a finished small robot under a desk lamp, organised tools on a dark wall, a deep navy shadow in the lower third for a short text, photorealistic, 1200 x 1400, no text, no logos, no people.")]),
+        ("Who you supply", "Three cards on the bulk orders page. The cards appear when all three pictures are there.",
+         [(k, name, (1200, 900), PROJECT.format(size="1200 x 900").replace("a finished electronics project on a clean engineering workbench", "a real working space").replace("Project: ", "Place: ") + subject + ".") for k, (name, subject) in BUYERS.items()]),
+        ("Sharing and email", "What people see before they open the store.",
+         [("share", "Link preview in WhatsApp and social apps", (1200, 630), HERO[0].format(place="The arm stands in the right 45 percent. The left half is dark and empty.") + " 1200 x 630."),
+          ("mail-header", "Top of every email", (1200, 300), "Very wide, low photograph of a row of small electronic parts on a light grey surface: a board, a sensor, a motor and a wheel, large even gaps, soft light, photorealistic, 1200 x 300, no text, no logos.")]),
+    ]
+
 
 @dataclass
 class Slot:
@@ -79,7 +129,7 @@ class Slot:
     put: Callable[[str], None] = field(repr=False)
 
     def json(self, perms: set[str]) -> dict[str, Any]:
-        return {"key": self.key, "name": self.name, "file": f"{self.key}.{'png' if self.key.startswith(('logo', 'favicon')) else 'jpg'}", "width": self.size[0], "height": self.size[1], "prompt": self.prompt, "url": self.url,
+        return {"key": self.key, "name": self.name, "file": f"{self.key}.{'mp4' if self.key.endswith('-film') else 'png' if self.key.startswith(('logo', 'favicon', 'robot-')) else 'jpg'}", "kind": "film" if self.key.endswith("-film") else "picture", "width": self.size[0], "height": self.size[1], "prompt": self.prompt, "url": self.url,
                 "own": bool(self.url) and not self.url.startswith("/studio/"), "can_edit": self.perm in perms}
 
 
@@ -112,11 +162,17 @@ def groups(db: Session) -> list[tuple[str, str, list[Slot]]]:
             text = HERO[(n - 1) % len(HERO)]
             # The film belongs to the picture it was made from, so a new picture replaces both.
             heroes += [Slot(f"hero-{n}", b.title, (2400, 1000), text.format(place=WIDE), "marketing.manage", b.image_url or "", setter(b, "image_url", "video_url")),
-                       Slot(f"hero-{n}-mobile", f"{b.title}, on phones", (1080, 1350), text.format(place=TALL), "marketing.manage", b.mobile_image_url or "", setter(b, "mobile_image_url"))]
+                       Slot(f"hero-{n}-mobile", f"{b.title}, on phones", (1080, 1350), text.format(place=TALL), "marketing.manage", b.mobile_image_url or "", setter(b, "mobile_image_url")),
+                       Slot(f"hero-{n}-film", f"{b.title}, film", (1920, 800), FILM.format(move=MOVES[(n - 1) % len(MOVES)]), "marketing.manage", b.video_url or "", setter(b, "video_url"))]
         else:
             promos.append(Slot(f"promo-{n}", b.title, (1200, 900), PROMO[(n - 1) % len(PROMO)], "marketing.manage", b.image_url or "", setter(b, "image_url")))
-    cats = [Slot(f"cat-{c.slug}", c.name, (1200, 900), CATEGORY + CATEGORY_SUBJECT.get(c.slug, f"a tidy group of typical items from the “{c.name}” section of an electronics store") + ".", "products.manage", c.image_url or "", setter(c, "image_url"))
-            for c in db.scalars(select(Category).where(Category.parent_id.is_(None), Category.is_active).order_by(Category.position, Category.id))]
+    every = list(db.scalars(select(Category).where(Category.is_active).order_by(Category.position, Category.id)))
+    roots = [c for c in every if c.parent_id is None]
+
+    def cat(c: Category, size: tuple[int, int], prompt: str) -> Slot:
+        return Slot(f"cat-{c.slug}", c.name, size, prompt, "products.manage", c.image_url or "", setter(c, "image_url"))
+    cats = [cat(c, (1200, 900), CATEGORY + CATEGORY_SUBJECT.get(c.slug, f"a tidy group of typical items from the “{c.name}” section of an electronics store") + ".") for c in roots]
+    subs = [cat(c, (800, 640), CATEGORY.replace("1200 x 900", "800 x 640").replace("group centred", "one or two items, centred") + f"one or two typical products from the “{c.name}” section of an electronics store.") for r in roots for c in every if c.parent_id == r.id]
     projects = [Slot(f"project-{p.slug}", p.title, (1600, 1200), PROJECT.format(size="1600 x 1200") + PROJECT_SUBJECT.get(p.slug, f"{p.title}. {p.summary}").rstrip(".") + ".", "content.manage", p.image_url or "", setter(p, "image_url"))
                 for p in db.scalars(select(ProjectTemplate).order_by(ProjectTemplate.id))]
     posts = []
@@ -125,9 +181,18 @@ def groups(db: Session) -> list[tuple[str, str, list[Slot]]]:
         posts.append(Slot(key, post.title, (1600, 900), PROJECT.format(size="1600 x 900") + subject + ".", "content.manage", post.cover_url or "", setter(post, "cover_url")))
     saved = store_settings.all_settings(db)
     sections = [Slot(k, name, size, prompt, "settings.manage", saved[g].get(f, ""), setting(g, f)) for k, (g, f, name, size, prompt) in SECTIONS.items()]
+    pictures: dict[str, str] = saved["artwork"]["pictures"]
+
+    def art(key: str) -> Callable[[str], None]:
+        def put(url: str) -> None:
+            now = store_settings.get(db, "artwork")["pictures"]
+            store_settings.save(db, "artwork", {"pictures": {**{k: v for k, v in now.items() if k != key}, **({key: url} if url else {})}})
+        return put
+    extra = [(title, note, [Slot(k, name, size, prompt, "settings.manage", pictures.get(k, ""), art(k)) for k, name, size, prompt in rows]) for title, note, rows in artwork_slots(roots)]
     brands = [Slot(f"brand-{b.slug}", b.name, (400, 200), "Use the official logo that your supplier or the brand gives to its sellers. Do not generate one.", "products.manage", b.logo_url or "", setter(b, "logo_url")) for b in db.scalars(select(Brand).where(Brand.is_active).order_by(Brand.name))]
-    return [("Home banners", "Leave the left half quiet, because the heading goes there.", heroes), ("Promotion tiles", "Two tiles under the best sellers.", promos), ("Categories", "Use one background and one camera angle for all of them.", cats),
-            ("Projects", "Shown on project cards and at the top of each project page.", projects), ("Sections, logo and icon", "Wide panels on the home page, and your brand.", [s for s in sections if not s.key.startswith(("logo", "favicon"))] + [s for s in sections if s.key.startswith(("logo", "favicon"))]),
+    return [("Home banners", "Leave the left half quiet, because the heading goes there. A film is optional and plays over its picture on computers.", heroes), ("Promotion tiles", "Two tiles under the best sellers.", promos), ("Categories", "Use one background and one camera angle for all of them.", cats),
+            ("Projects", "Shown on project cards and at the top of each project page.", projects), ("Sections, logo and icon", "Wide panels on the home page, and your brand.", [s for s in sections if not s.key.startswith(("logo", "favicon"))] + [s for s in sections if s.key.startswith(("logo", "favicon"))]), *extra,
+            ("Sub-categories", "Small tiles at the top of a category page. The store uses its own drawings until you add pictures.", subs),
             ("Guides and blog posts", "The cover of each article.", posts), ("Brand logos", "Only logos you are allowed to use.", brands)]
 
 

@@ -17,7 +17,7 @@ export function Notice({ tone = "neutral", children, className }: { tone?: "neut
 export function Empty({ title, children, action, art }: { title: string; children?: React.ReactNode; action?: React.ReactNode; art?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-4 py-14 text-center">
-      {art && <div className="mb-5 size-36">{art}</div>}
+      {art && <div className="mb-5">{art}</div>}
       <h2 className="text-xl">{title}</h2>
       {children && <div className="mt-2 max-w-md text-muted">{children}</div>}
       {action && <div className="mt-6 flex flex-wrap justify-center gap-3">{action}</div>}

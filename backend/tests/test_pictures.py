@@ -43,3 +43,26 @@ def test_pictures_respect_roles_and_refuse_odd_addresses(staff, shopper):
     staff("Support").api("PUT", "/admin/pictures/hero-1", 403, json={"url": ""})
     assert shopper.api("GET", "/admin/pictures", None).get("error")
     staff().api("PUT", "/admin/pictures/hero-1", 422, json={"url": "javascript:alert(1)"})
+
+
+def test_artwork_reaches_the_store_and_can_be_taken_away(staff, shopper):
+    s = staff()
+    url = _upload(s)
+    for key in ("robot-cart", "wide-sensors", "page-kits"):
+        assert s.api("PUT", f"/admin/pictures/{key}", json={"url": url})["own"] is True
+    assert set(shopper.api("GET", "/store")["artwork"]["pictures"]) == {"robot-cart", "wide-sensors", "page-kits"}
+    for key in ("robot-cart", "wide-sensors", "page-kits"):
+        s.api("PUT", f"/admin/pictures/{key}", json={"url": ""})
+    assert shopper.api("GET", "/store")["artwork"]["pictures"] == {}
+
+
+def test_films_go_to_film_places_only(staff, shopper):
+    s = staff()
+    s.api("POST", "/admin/uploads/film", 415, files={"file": ("hero-1-film.mp4", b"not a film at all", "video/mp4")})
+    film = s.api("POST", "/admin/uploads/film", files={"file": ("hero-1-film.mp4", b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 64, "video/mp4")})["url"]
+    assert film.endswith(".mp4")
+    s.api("PUT", "/admin/pictures/hero-1", 422, json={"url": film})
+    s.api("PUT", "/admin/pictures/hero-1-film", 422, json={"url": _upload(s)})
+    s.api("PUT", "/admin/pictures/hero-1-film", json={"url": film})
+    assert next(b for b in shopper.api("GET", "/home")["banners"] if b["placement"] == "hero")["video_url"] == film
+    s.api("PUT", "/admin/pictures/hero-1-film", json={"url": ""})

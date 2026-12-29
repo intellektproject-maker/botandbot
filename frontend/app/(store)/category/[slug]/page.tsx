@@ -8,7 +8,7 @@ import type { Search } from "@/lib/listing";
 import { get, getStore, SITE } from "@/lib/server";
 import type { Crumb } from "@/lib/types";
 
-type Category = { name: string; slug: string; description: string; art: string; seo_title: string; seo_description: string; breadcrumb: Crumb[]; children: (Crumb & { art: string })[] };
+type Category = { name: string; slug: string; description: string; art: string; seo_title: string; seo_description: string; breadcrumb: Crumb[]; children: (Crumb & { art: string; image: string | null })[] };
 type Props = { params: Promise<{ slug: string }>; searchParams: Search };
 const load = (slug: string) => get<Category>(`/categories/${encodeURIComponent(slug)}`, 60);
 
@@ -24,10 +24,10 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <>
       <script suppressHydrationWarning type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
-      <ListingPage picture={picture} title={c.name} sub={c.description} searchParams={searchParams} fixed={{ category: c.slug }} crumbs={crumbs} emptyText="We have not added products here yet. Ask us for the part you need.">
+      <ListingPage header={`wide-${c.slug}`} picture={picture} title={c.name} sub={c.description} searchParams={searchParams} fixed={{ category: c.slug }} crumbs={crumbs} emptyText="We have not added products here yet. Ask us for the part you need.">
         {c.children.length > 0 && (
           <ul className="no-bar -mx-4 mb-8 flex gap-3 overflow-x-auto px-4 pb-1">
-            {c.children.map((x) => <li key={x.slug} className="w-32 shrink-0 sm:w-36"><Link href={`/category/${x.slug}`} className="card group panel flex h-full flex-col overflow-hidden transition hover:border-ink/25 hover:shadow-lift"><span className="relative block aspect-[5/4] overflow-hidden bg-tile"><Image src={studio(x.art)} alt="" fill sizes="150px" className="shot object-contain p-1" /></span><span className="px-2.5 py-2 text-sm font-medium leading-snug group-hover:text-link">{x.name}</span></Link></li>)}
+            {c.children.map((x) => <li key={x.slug} className="w-32 shrink-0 sm:w-36"><Link href={`/category/${x.slug}`} className="card group panel flex h-full flex-col overflow-hidden transition hover:border-ink/25 hover:shadow-lift"><span className="relative block aspect-[5/4] overflow-hidden bg-tile"><Image src={x.image || studio(x.art)} alt="" fill sizes="150px" className={x.image ? "shot object-cover" : "shot object-contain p-1"} /></span><span className="px-2.5 py-2 text-sm font-medium leading-snug group-hover:text-link">{x.name}</span></Link></li>)}
           </ul>
         )}
       </ListingPage>

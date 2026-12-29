@@ -1,13 +1,15 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { getStore } from "@/lib/server";
+import { getStore, SITE } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Robotics and electronics store";
 export default async function Image() {
+  const own = (await getStore()).artwork.pictures.share;
+  if (own) return Response.redirect(new URL(own, SITE), 307);
   const [{ branding: b }, photo] = await Promise.all([getStore(), readFile(path.join(process.cwd(), "public/studio/share.jpg"), "base64")]);
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", background: "#0b1424", color: "white" }}>

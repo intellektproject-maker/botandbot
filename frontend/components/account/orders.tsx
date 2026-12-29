@@ -3,7 +3,6 @@ import { ChevronRight, FileDown } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ProductArt } from "@/components/art";
 import { orderTone } from "@/components/checkout/order-view";
 import { Picture } from "@/components/shop/bits";
 import { Pager } from "@/components/shop/pager";
@@ -14,8 +13,9 @@ import { cn, day, inr, plural } from "@/lib/format";
 import type { OrderSummary, Page } from "@/lib/types";
 import { Load, Title } from "./load";
 import { useLoad } from "./use-load";
+import { Robot } from "@/components/shop/robot";
 
-const None = ({ title }: { title: string }) => <Empty title={title} art={<ProductArt name="kit-arduino" />} action={<Button asChild><Link href="/products">Browse parts</Link></Button>} />;
+const None = ({ title }: { title: string }) => <Empty title={title} art={<Robot pose="parcel" stand="kit-arduino" />} action={<Button asChild><Link href="/products">Browse parts</Link></Button>} />;
 
 /** Up to three product pictures, laid over each other. */
 export function Thumbs({ items }: { items: OrderSummary["preview"] }) {

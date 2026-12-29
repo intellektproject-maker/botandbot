@@ -3,7 +3,6 @@ import { Copy, FileText, Gift, Heart, Package } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { ProductArt } from "@/components/art";
 import { PartList } from "@/components/projects/parts";
 import { useAction, useShop } from "@/components/shop/provider";
 import { OrderLine } from "@/components/checkout/order-view";
@@ -15,6 +14,7 @@ import type { Bom, OrderSummary, Page, Quotation } from "@/lib/types";
 import { Load, Title } from "./load";
 import { OrderRows, Thumbs } from "./orders";
 import { useLoad } from "./use-load";
+import { Robot } from "@/components/shop/robot";
 
 const MOVING = ["confirmed", "processing", "packed", "ready", "shipped", "in_transit", "out_for_delivery"];
 
@@ -30,7 +30,7 @@ export function Overview() {
     <>
       <Title action={me.is_staff ? <Button asChild variant="dark"><Link href="/admin">Open store admin</Link></Button> : undefined}>Hello, {me.name.split(" ")[0]}</Title>
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">{tiles.map((t) => <li key={t.href}><Link href={t.href} className="panel group block h-full p-4 transition hover:border-ink/30 hover:shadow-lift sm:p-5"><span className="flex items-center gap-2.5 text-sm text-muted"><t.icon className="size-4.5 shrink-0 text-link" aria-hidden />{t.name}</span>{t.value === null ? <Skeleton className="mt-3 h-7 w-12" /> : <b className="num mt-2 block text-2xl">{t.value}</b>}</Link></li>)}</ul>
-      <Load q={q}>{(d) => !d.items.length ? <div className="panel mt-5"><Empty title="No orders yet" art={<ProductArt name="kit-arduino" />} action={<><Button asChild><Link href="/projects">Find a project to build</Link></Button><Button asChild variant="outline"><Link href="/products">Browse parts</Link></Button></>}>Your orders, invoices and delivery updates will be here.</Empty></div> : (
+      <Load q={q}>{(d) => !d.items.length ? <div className="panel mt-5"><Empty title="No orders yet" art={<Robot pose="parcel" stand="kit-arduino" />} action={<><Button asChild><Link href="/projects">Find a project to build</Link></Button><Button asChild variant="outline"><Link href="/products">Browse parts</Link></Button></>}>Your orders, invoices and delivery updates will be here.</Empty></div> : (
         <>
           {now && (
             <section className="panel mt-5 overflow-hidden" aria-label="Your latest order">
@@ -54,7 +54,7 @@ export function Rewards() {
 type Saved = Bom & { id: number; name: string; created_at: string; missing: number };
 export function SavedProjects() {
   const q = useLoad<Saved[]>("/ai/saved-projects"), { addMany } = useShop(), { run, busy } = useAction();
-  return <><Title action={<Button asChild><Link href="/project-builder">New project</Link></Button>}>Saved projects</Title><Load q={q}>{(d) => d.length ? <div className="space-y-4">{d.map((p) => <details key={p.id} className="panel"><summary className="flex cursor-pointer flex-wrap items-center gap-3 p-5"><b className="flex-1">{p.name}</b><span className="text-sm text-muted">{plural(p.items.length, "part")}</span><b className="num">{inr(p.total)}</b></summary><div className="border-t p-5">{p.missing > 0 && <p className="mb-3 text-warn">{plural(p.missing, "part")} from this list {p.missing === 1 ? "is" : "are"} no longer sold.</p>}<PartList items={p.items} /><div className="mt-4 flex flex-wrap gap-3"><Button size="sm" busy={busy} onClick={() => run(() => addMany(p.items.filter((i) => i.in_stock).map((i) => ({ variant_id: i.variant_id, qty: i.qty }))))}>Add available parts to cart</Button><Button size="sm" variant="outline" onClick={async () => { await run(() => api("DELETE", `/ai/saved-projects/${p.id}`)); q.reload(); }}>Delete</Button></div></div></details>)}</div> : <Empty title="No saved projects" art={<ProductArt name="robot" />} action={<Button asChild><Link href="/project-builder">Plan a project</Link></Button>}>Save a parts list from the project builder to come back to it.</Empty>}</Load></>;
+  return <><Title action={<Button asChild><Link href="/project-builder">New project</Link></Button>}>Saved projects</Title><Load q={q}>{(d) => d.length ? <div className="space-y-4">{d.map((p) => <details key={p.id} className="panel"><summary className="flex cursor-pointer flex-wrap items-center gap-3 p-5"><b className="flex-1">{p.name}</b><span className="text-sm text-muted">{plural(p.items.length, "part")}</span><b className="num">{inr(p.total)}</b></summary><div className="border-t p-5">{p.missing > 0 && <p className="mb-3 text-warn">{plural(p.missing, "part")} from this list {p.missing === 1 ? "is" : "are"} no longer sold.</p>}<PartList items={p.items} /><div className="mt-4 flex flex-wrap gap-3"><Button size="sm" busy={busy} onClick={() => run(() => addMany(p.items.filter((i) => i.in_stock).map((i) => ({ variant_id: i.variant_id, qty: i.qty }))))}>Add available parts to cart</Button><Button size="sm" variant="outline" onClick={async () => { await run(() => api("DELETE", `/ai/saved-projects/${p.id}`)); q.reload(); }}>Delete</Button></div></div></details>)}</div> : <Empty title="No saved projects" art={<Robot pose="shelf" stand="robot" />} action={<Button asChild><Link href="/project-builder">Plan a project</Link></Button>}>Save a parts list from the project builder to come back to it.</Empty>}</Load></>;
 }
 
 export function Quotations() {

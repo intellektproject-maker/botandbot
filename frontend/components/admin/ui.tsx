@@ -96,6 +96,14 @@ export function Confirm({ label, title, children, yes, danger, onYes, disabled, 
   );
 }
 
+export const isFilm = (f: File) => f.type === "video/mp4" || /\.mp4$/i.test(f.name);
+/** Uploads a picture, or a film for the home banner. */
+export async function uploadMedia(file: File) {
+  if (!isFilm(file)) return uploadImage(file);
+  if (file.size > 12 * 1024 * 1024) throw new Error(`${file.name} is over 12 MB. Export it smaller, best under 4 MB.`);
+  const form = new FormData(); form.append("file", file);
+  return (await api<{ url: string }>("POST", "/admin/uploads/film", { form })).url;
+}
 export async function uploadImage(file: File) {
   if (file.size > 8 * 1024 * 1024) throw new Error(`${file.name} is over 8 MB. Save it as JPG or WebP, or make it smaller.`);
   const form = new FormData(); form.append("file", file);

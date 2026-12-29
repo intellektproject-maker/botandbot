@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Slider } from "radix-ui";
 import { useEffect, useState, useTransition } from "react";
-import { ProductArt } from "@/components/art";
 import { Empty } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, m } from "@/components/ui/motion";
@@ -12,6 +11,7 @@ import { Overlay } from "@/components/ui/overlay";
 import { cn, inr, plural } from "@/lib/format";
 import type { Listing } from "@/lib/types";
 import { Grid, ProductCard, ProductRow } from "./product-card";
+import { Robot } from "@/components/shop/robot";
 
 const SORTS = [["relevance", "Best match"], ["popularity", "Most bought"], ["newest", "Newest"], ["price_asc", "Price, low to high"], ["price_desc", "Price, high to low"], ["rating", "Best rated"]];
 
@@ -71,7 +71,7 @@ export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fi
         </AnimatePresence>
         <div className={cn("transition-opacity duration-200", pending && "opacity-45")} aria-busy={pending}>
           {data.items.length ? (rows ? <ul className="space-y-3">{data.items.map((p) => <li key={p.id}><ProductRow p={p} /></li>)}</ul> : <Grid className="lg:grid-cols-3 xl:grid-cols-4">{data.items.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 4} />)}</Grid>)
-            : <Empty title="No products match" art={<ProductArt name="ultrasonic" />} action={<>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}<Button asChild variant="outline"><Link href="/assistant">Ask the assistant</Link></Button><Button asChild variant="outline"><Link href="/request-quote">Request this part</Link></Button></>}>{emptyText ?? "Try fewer filters or a more general word."}</Empty>}
+            : <Empty title="No products match" art={<Robot pose="search" stand="ultrasonic" />} action={<>{active.length > 0 && <Button onClick={clear}>Clear filters</Button>}<Button asChild variant="outline"><Link href="/assistant">Ask the assistant</Link></Button><Button asChild variant="outline"><Link href="/request-quote">Request this part</Link></Button></>}>{emptyText ?? "Try fewer filters or a more general word."}</Empty>}
         </div>
         {data.pages > 1 && (
           <nav aria-label="Pages" className="mt-12 flex items-center justify-center gap-2">

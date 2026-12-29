@@ -1,11 +1,12 @@
 import Image from "next/image";
+import { getStore } from "@/lib/server";
 import { Suspense } from "react";
 import { Crumbs, Heading } from "@/components/ui/bits";
 import { listing, type Search } from "@/lib/listing";
 import { ListingView } from "./listing";
 
-export async function ListingPage({ title, sub, searchParams, fixed, crumbs, emptyText, picture, children }: { picture?: string | null; title: string; sub?: string; searchParams: Search; fixed: Record<string, string>; crumbs?: { name: string; href?: string }[]; emptyText?: string; children?: React.ReactNode }) {
-  const data = await listing(searchParams, fixed);
+export async function ListingPage({ title, sub, searchParams, fixed, crumbs, emptyText, picture: given, header, children }: { picture?: string | null; header?: string; title: string; sub?: string; searchParams: Search; fixed: Record<string, string>; crumbs?: { name: string; href?: string }[]; emptyText?: string; children?: React.ReactNode }) {
+  const [data, store] = await Promise.all([listing(searchParams, fixed), getStore()]), picture = (header && store.artwork.pictures[header]) || given;
   return (
     <div className="wrap pb-10">
       <Crumbs items={crumbs ?? [{ name: title }]} />

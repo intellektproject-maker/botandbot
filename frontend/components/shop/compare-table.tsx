@@ -17,7 +17,7 @@ export function CompareTable() {
   const { compare, toggleCompare, add } = useShop(), [data, setData] = useState<{ key: string; products: Row[]; spec_labels: string[] } | null>(null), [ready, setReady] = useState(false), [only, setOnly] = useState(false), key = compare.join(",");
   useEffect(() => { const id = setTimeout(() => setReady(true), 150); return () => clearTimeout(id); }, []);
   useEffect(() => { if (key) api<{ products: Row[]; spec_labels: string[] }>("GET", `/products/compare?ids=${key}`).then((r) => setData({ ...r, key })).catch(() => {}); }, [key]);
-  if (!key) return ready ? <Empty title="Nothing to compare yet" art={<ProductArt name="ultrasonic" />} action={<Button asChild><Link href="/products">Browse products</Link></Button>}>Choose Compare on any product to add it here.</Empty> : <Skeleton className="h-64" />;
+  if (!key) return ready ? <Empty title="Nothing to compare yet" art={<span className="block size-36"><ProductArt name="ultrasonic" /></span>} action={<Button asChild><Link href="/products">Browse products</Link></Button>}>Choose Compare on any product to add it here.</Empty> : <Skeleton className="h-64" />;
   if (!data) return <Skeleton className="h-96" />;
   const ps = data.products.filter((p) => compare.includes(p.id)), many = ps.length > 1, cheapest = many ? Math.min(...ps.map((p) => Number(p.price))) : -1;
   const groups: [string, [string, (p: Row) => string][]][] = [

@@ -12,7 +12,8 @@ import { safeNext } from "@/lib/format";
 import type { Me } from "@/lib/types";
 
 function Frame({ title, sub, children }: { title: string; sub?: React.ReactNode; children: React.ReactNode }) {
-  return <div className="wrap max-w-6xl py-8 lg:py-12"><div className="panel grid overflow-hidden lg:grid-cols-2"><div className="relative hidden min-h-[560px] overflow-hidden bg-navy lg:block"><Image src="/studio/scenes/section-builder.webp" alt="" fill sizes="560px" className="object-cover" /><p className="display absolute inset-x-0 bottom-0 bg-linear-to-t from-[#070d19] to-transparent p-8 pt-24 text-2xl text-white">Addresses, invoices, reward points and saved projects in one place.</p></div><div className="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10 sm:px-6"><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-2 text-muted">{sub}</p>}<div className="mt-6 space-y-5">{children}</div></div></div></div>;
+  const { store } = useShop();
+  return <div className="wrap max-w-6xl py-8 lg:py-12"><div className="panel grid overflow-hidden lg:grid-cols-2"><div className="relative hidden min-h-[560px] overflow-hidden bg-navy lg:block"><Image src={store.artwork.pictures["page-sign-in"] || store.home.builder_image} alt="" fill sizes="560px" className="object-cover" /><p className="display absolute inset-x-0 bottom-0 bg-linear-to-t from-[#070d19] to-transparent p-8 pt-24 text-2xl text-white">Addresses, invoices, reward points and saved projects in one place.</p></div><div className="mx-auto flex w-full max-w-md flex-col justify-center px-5 py-10 sm:px-6"><h1 className="text-3xl">{title}</h1>{sub && <p className="mt-2 text-muted">{sub}</p>}<div className="mt-6 space-y-5">{children}</div></div></div></div>;
 }
 const Google = ({ next }: { next: string }) => {
   const { googleEnabled } = useShop();

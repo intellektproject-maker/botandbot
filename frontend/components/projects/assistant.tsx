@@ -1,10 +1,12 @@
 "use client";
 import { ArrowUp, Cable, Cpu, IndianRupee, ListChecks, RotateCcw, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/art";
 import { useAction, useShop } from "@/components/shop/provider";
+import { Robot } from "@/components/shop/robot";
 import { Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -33,6 +35,7 @@ export function Assistant() {
     <div className="flex min-h-[62dvh] flex-col">
       <div className="flex-1 space-y-6 pb-6" role="log" aria-live="polite" aria-label="Conversation">
         <Bubble><p>{store.assistant.greeting}</p>{store.assistant.mode === "catalogue" && <p className="mt-2 text-sm text-muted">I answer from our catalogue and tested projects.</p>}</Bubble>
+        {!list.length && <Robot pose="hello" />}
         {!list.length && <ul className="grid gap-3 sm:grid-cols-2 sm:pl-13">{ASK.map((a, i) => <li key={a.q} className="animate-rise" style={{ animationDelay: `${80 + i * 60}ms` }}><button type="button" onClick={() => send(a.q)} className="panel group flex h-full w-full items-start gap-3.5 p-4 text-left transition hover:border-ink/30 hover:shadow-lift"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-tile text-link transition-colors group-hover:bg-brand group-hover:text-white"><a.icon className="size-5" strokeWidth={1.8} aria-hidden /></span><span><span className="block text-sm text-muted">{a.name}</span><span className="mt-0.5 block font-medium leading-snug">{a.q}</span></span></button></li>)}</ul>}
         {list.map((m, i) => m.me ? <p key={i} className="ml-auto w-fit max-w-[85%] animate-rise whitespace-pre-line rounded-lg rounded-br-sm bg-brand px-4 py-3 text-white">{m.text}</p> : (
           <Bubble key={i}><p className="whitespace-pre-line">{m.text.replace(/\*\*/g, "")}</p>
@@ -52,4 +55,4 @@ export function Assistant() {
     </div>
   );
 }
-const Bubble = ({ children }: { children: React.ReactNode }) => <div className="flex animate-rise gap-3"><span aria-hidden className={cn("mt-1 grid size-10 shrink-0 place-items-center rounded-md border bg-bg")}><Mark /></span><div className="min-w-0 max-w-[90%] rounded-lg rounded-tl-sm bg-surface px-4 py-3">{children}</div></div>;
+const Bubble = ({ children }: { children: React.ReactNode }) => { const face = useShop().store.artwork.pictures["robot-avatar"]; return <div className="flex animate-rise gap-3"><span aria-hidden className={cn("mt-1 grid size-10 shrink-0 place-items-center rounded-md border bg-bg")}>{face ? <Image src={face} alt="" width={80} height={80} className="size-full rounded-[inherit] object-cover" /> : <Mark />}</span><div className="min-w-0 max-w-[90%] rounded-lg rounded-tl-sm bg-surface px-4 py-3">{children}</div></div>; };

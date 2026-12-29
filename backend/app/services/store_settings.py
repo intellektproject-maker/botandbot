@@ -42,6 +42,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
                           "guides"],
              # Pictures of the wide panels. Change them in the admin under Pictures.
              "builder_image": "/studio/scenes/section-builder.webp", "bulk_image": "/studio/scenes/section-bulk.webp", "about_image": "/studio/scenes/section-about.webp"},
+    # Pictures that have no other home: page headers, the store robot, wide category banners. Keys are in picture_slots.
+    "artwork": {"pictures": {}},
     "seo": {"default_description": "Buy robotics kits, development boards, sensors, motors and electronic components "
                                    "online in India.",
             "google_site_verification": "", "ga_measurement_id": "", "merchant_feed_enabled": True},
@@ -50,7 +52,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "localisation": {"languages": ["en"]},
     "demo": {"is_demo_catalogue": False},
 }
-PUBLIC_GROUPS = ("branding", "contact", "social", "home", "seo", "localisation", "demo")
+PUBLIC_GROUPS = ("branding", "contact", "social", "home", "artwork", "seo", "localisation", "demo")
 
 _cache: tuple[float, dict[str, dict]] | None = None
 _TTL = 15.0

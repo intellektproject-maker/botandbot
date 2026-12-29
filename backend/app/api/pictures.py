@@ -43,6 +43,8 @@ def place(key: str, body: PictureIn, db: Db, user: User = Depends(require_staff)
     slot = picture_slots.find(db, key)
     if slot.perm not in user.permission_codes:
         raise ApiError(403, "forbidden", "Your role does not allow changing this picture.")
+    if body.url and body.url.lower().endswith(".mp4") != key.endswith("-film"):
+        raise ApiError(422, "wrong_kind", "This place takes a film." if key.endswith("-film") else "This place takes a picture.", {"field": "url"})
     url = body.url or picture_slots.studio(key)
     slot.put(url)
     audit(db, user, "picture.place", "picture", key, {"url": url})

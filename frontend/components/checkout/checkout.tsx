@@ -17,6 +17,7 @@ import type { Address, Cart, Delivery, Placed, Totals } from "@/lib/types";
 import { AddressFields, AddressLines, blank, complete, local } from "./address-form";
 import { orderToken, pay } from "./pay";
 import { TrackLine } from "./track-line";
+import { Robot } from "@/components/shop/robot";
 
 type Quote = { totals: Totals; shipping: Delivery };
 const STEPS = ["Address", "Delivery", "Payment"];
@@ -42,8 +43,8 @@ export function Checkout() {
   }, [run, ship.pincode, ship.state_code, mail, method, payBy, points]);
 
   if (!cart || me === undefined) return <div className="wrap max-w-6xl py-10"><Skeleton className="h-16" /><Skeleton className="mt-8 h-96" /></div>;
-  if (!cart.items.length && !placing) return <Empty title="Your cart is empty" art={<ProductArt name="robot" />} action={<Button asChild><Link href="/products">Browse parts</Link></Button>} />;
-  if (!me && !store.checkout.guest_checkout) return <Empty title="Sign in to check out" art={<ProductArt name="rfid" />} action={<><Button asChild><Link href="/login?next=/checkout">Sign in</Link></Button><Button asChild variant="outline"><Link href="/register?next=/checkout">Create an account</Link></Button></>} />;
+  if (!cart.items.length && !placing) return <Empty title="Your cart is empty" art={<Robot pose="cart" stand="robot" />} action={<Button asChild><Link href="/products">Browse parts</Link></Button>} />;
+  if (!me && !store.checkout.guest_checkout) return <Empty title="Sign in to check out" art={<span className="block size-36"><ProductArt name="rfid" /></span>} action={<><Button asChild><Link href="/login?next=/checkout">Sign in</Link></Button><Button asChild variant="outline"><Link href="/register?next=/checkout">Create an account</Link></Button></>} />;
 
   const go = (n: number) => { setStep(n); setError(null); requestAnimationFrame(() => { top.current?.scrollIntoView({ block: "start" }); top.current?.querySelector<HTMLElement>(`[data-step="${n}"] h2`)?.focus(); }); };
   const toDelivery = async (e: React.FormEvent) => {

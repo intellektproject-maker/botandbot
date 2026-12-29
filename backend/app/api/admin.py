@@ -441,6 +441,8 @@ def upload(kind: str, file: Annotated[UploadFile, File()], user: User = Depends(
         return {"url": storage.save_image(data, "catalogue", 2560)}
     if kind == "pdf":
         return {"url": storage.save_pdf(data, "documents")}
+    if kind == "film":
+        return {"url": storage.save_film(data, "films")}
     raise not_found("That upload type")
 
 

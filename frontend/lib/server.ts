@@ -14,4 +14,5 @@ export async function get<T>(path: string, revalidate = 20): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const getStore = cache(() => get<Store>("/store", 20));
+// The empty artwork covers a page that was cached just before an update of the API.
+export const getStore = cache(async () => { const s = await get<Store>("/store", 20); return s.artwork ? s : { ...s, artwork: { pictures: {} } }; });
