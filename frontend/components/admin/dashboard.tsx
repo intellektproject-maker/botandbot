@@ -40,13 +40,13 @@ export function RangePicker({ start, end, set }: { start: string; end: string; s
 }
 
 function Tile({ name, value, note, lead }: { name: string; value: string; note?: string; lead?: boolean }) {
-  return <div className="panel p-4"><p className="text-sm text-muted">{name}</p><p className={cn("num mt-1 font-semibold tracking-tight", lead ? "text-[30px] leading-9" : "text-[23px] leading-9")}>{value}</p>{note && <p className="text-sm text-muted">{note}</p>}</div>;
+  return <div className="panel p-4"><p className="text-sm text-muted">{name}</p><p className={cn("num mt-1 font-semibold tracking-tight", lead ? "text-[1.875rem] leading-9" : "text-[1.4375rem] leading-9")}>{value}</p>{note && <p className="text-sm text-muted">{note}</p>}</div>;
 }
 /** Ranked amounts: one hue, value at the end, the name in text ink. */
 function Bars({ rows, empty }: { rows: { name: string; value: number; note?: string }[]; empty: string }) {
   if (!rows.length) return <p className="py-8 text-center text-muted">{empty}</p>;
   const top = Math.max(...rows.map((r) => r.value), 1);
-  return <ul className="space-y-3">{rows.map((r) => <li key={r.name} title={r.note}><div className="flex items-baseline justify-between gap-3 text-[15px]"><span className="truncate">{r.name}</span><span className="num font-medium">{inr(r.value)}</span></div><div className="mt-1 h-2"><div className="h-full rounded-r-sm bg-[var(--chart)]" style={{ width: `${Math.max(0.5, (r.value / top) * 100)}%` }} /></div></li>)}</ul>;
+  return <ul className="space-y-3">{rows.map((r) => <li key={r.name} title={r.note}><div className="flex items-baseline justify-between gap-3 text-[length:var(--body)]"><span className="truncate">{r.name}</span><span className="num font-medium">{inr(r.value)}</span></div><div className="mt-1 h-2"><div className="h-full rounded-r-sm bg-[var(--chart)]" style={{ width: `${Math.max(0.5, (r.value / top) * 100)}%` }} /></div></li>)}</ul>;
 }
 
 export function Dashboard() {

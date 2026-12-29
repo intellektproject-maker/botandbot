@@ -21,7 +21,7 @@ export function Track({ number }: { number: string }) {
           {error && <Notice tone="bad">{error.message}</Notice>}
           <Button type="submit" size="lg" busy={busy} className="w-full sm:w-auto">Track order</Button>
         </form>
-        <ul className="space-y-4 border-t bg-surface p-5 text-[15px] sm:p-8 md:border-l md:border-t-0">
+        <ul className="space-y-4 border-t bg-surface p-5 text-[length:var(--body)] sm:p-8 md:border-l md:border-t-0">
           {[["Have an account?", <Link key="a" href="/account/orders" className="link">See all your orders</Link>, UserRound], ["Cannot find the number?", <Link key="b" href="/support" className="link">Ask us to look it up</Link>, Headset], ["Something wrong with a parcel?", <Link key="c" href="/cancellation-refund-policy" className="link">Read about returns and refunds</Link>, RotateCcw]].map(([q, a, Icon], i) => { const I = Icon as typeof UserRound; return <li key={i} className="flex gap-3.5"><span className="grid size-10 shrink-0 place-items-center rounded-md border bg-bg text-link"><I className="size-5" strokeWidth={1.8} aria-hidden /></span><span><b className="block">{q as string}</b>{a as React.ReactNode}</span></li>; })}
         </ul>
       </div>

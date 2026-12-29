@@ -12,7 +12,7 @@ export const Skeleton = ({ className }: { className?: string }) => <div aria-hid
 
 export function Notice({ tone = "neutral", children, className }: { tone?: "neutral" | "ok" | "warn" | "bad"; children: React.ReactNode; className?: string }) {
   const Icon = tone === "ok" ? CircleCheck : tone === "neutral" ? Info : CircleAlert;
-  return <div role={tone === "bad" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-md px-4 py-3 text-[15px]", tones[tone], className)}><Icon className="mt-0.5 size-5 shrink-0" aria-hidden /><div className="min-w-0">{children}</div></div>;
+  return <div role={tone === "bad" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-md px-4 py-3 text-[length:var(--body)]", tones[tone], className)}><Icon className="mt-0.5 size-5 shrink-0" aria-hidden /><div className="min-w-0">{children}</div></div>;
 }
 export function Empty({ title, children, action, art, as: Tag = "h2" }: { as?: "h1" | "h2"; title: string; children?: React.ReactNode; action?: React.ReactNode; art?: React.ReactNode }) {
   return (
@@ -41,7 +41,7 @@ export function Crumbs({ items }: { items: { name: string; href?: string }[] }) 
 export function Heading({ title, sub, href, cta = "View all", as: Tag = "h2" }: { title: string; sub?: string; href?: string; cta?: string; as?: "h1" | "h2" }) {
   return (
     <div className="mb-5 flex items-end justify-between gap-6">
-      <div><Tag className={Tag === "h1" ? "text-[26px] sm:text-[34px]" : "text-[22px] sm:text-[26px]"}>{title}</Tag>{sub && <p className="mt-1.5 max-w-2xl text-muted">{sub}</p>}</div>
+      <div><Tag className={Tag === "h1" ? "text-[1.625rem] sm:text-[2.125rem]" : "text-[1.375rem] sm:text-[1.625rem]"}>{title}</Tag>{sub && <p className="mt-1.5 max-w-2xl text-muted">{sub}</p>}</div>
       {href && <Link href={href} className="link shrink-0 pb-1">{cta}</Link>}
     </div>
   );

@@ -31,7 +31,7 @@ export function Shelf({ title, sub, href, items }: { title: string; sub?: string
   if (!items.length) return null;
   return (
     <section className="reveal py-8 sm:py-10"><div className="wrap">
-      <Strip items={items} name={title} head={<><div className="min-w-0 flex-1"><h2 className="text-[22px] sm:text-[26px]">{title}</h2>{sub && <p className="mt-1.5 max-w-2xl text-muted">{sub}</p>}</div>{href && <Link href={href} className="link shrink-0 pb-1">View all</Link>}</>} />
+      <Strip items={items} name={title} head={<><div className="min-w-0 flex-1"><h2 className="text-[1.375rem] sm:text-[1.625rem]">{title}</h2>{sub && <p className="mt-1.5 max-w-2xl text-muted">{sub}</p>}</div>{href && <Link href={href} className="link shrink-0 pb-1">View all</Link>}</>} />
     </div></section>
   );
 }
@@ -48,7 +48,7 @@ export function TabbedShelf({ tabs }: { tabs: { title: string; href: string; ite
       <Tabs.Root value={slug(tab.title)} onValueChange={setAt}>
         <div className="mb-5 flex items-end gap-4 border-b">
           <Tabs.List aria-label="Choose a list" className="no-bar -mb-px flex min-w-0 flex-1 gap-5 overflow-x-auto sm:gap-8">
-            {live.map((x) => <Tabs.Trigger key={x.title} value={slug(x.title)} className="display relative shrink-0 pb-3 pt-1 text-lg text-muted transition-colors hover:text-ink data-[state=active]:text-ink sm:text-[24px]">{x.title}{x.title === tab.title && <m.span layoutId="shelf-line" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 480, damping: 40 }} aria-hidden />}</Tabs.Trigger>)}
+            {live.map((x) => <Tabs.Trigger key={x.title} value={slug(x.title)} className="display relative shrink-0 pb-3 pt-1 text-lg text-muted transition-colors hover:text-ink data-[state=active]:text-ink sm:text-[1.5rem]">{x.title}{x.title === tab.title && <m.span layoutId="shelf-line" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 480, damping: 40 }} aria-hidden />}</Tabs.Trigger>)}
           </Tabs.List>
           <Link href={tab.href} className="link shrink-0 pb-3.5">View all</Link>
         </div>

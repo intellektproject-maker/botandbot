@@ -38,7 +38,7 @@ export function Login() {
         <Input label="Password" name="password" type="password" required autoComplete="current-password" />
         {needs && <Input label="Code from your authenticator app" name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={8} />}
         {error && !error.field && <Notice tone={error.code === "mfa_required" ? "neutral" : "bad"}>{error.message}</Notice>}
-        <Button type="submit" block size="lg" busy={busy}>Sign in</Button><Link href="/forgot-password" className="link inline-block min-h-6">Forgot your password?</Link>
+        <Button type="submit" block size="lg" busy={busy}>Sign in</Button><Link href="/forgot-password" className="link inline-block min-h-[24px]">Forgot your password?</Link>
       </form>
     </Frame>
   );

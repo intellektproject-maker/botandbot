@@ -119,7 +119,7 @@ export function RowsField({ label, keys, value, set }: { label: string; keys: st
   const rows = value ?? [];
   return (
     <fieldset className="min-w-0"><legend className="mb-1.5 text-sm font-semibold">{label}</legend><div className="space-y-2">
-      {rows.map((r, i) => <div key={i} className="flex items-center gap-2">{keys.map((k) => <input key={k} aria-label={`${titleCase(k)}, row ${i + 1}`} placeholder={titleCase(k)} value={r[k] ?? ""} onChange={(e) => set(rows.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)))} className="h-10 min-w-0 flex-1 rounded-md border bg-bg px-3 text-[15px] outline-none focus:border-link" />)}<RemoveButton label={`Remove row ${i + 1}`} onClick={() => set(rows.filter((_, n) => n !== i))} /></div>)}
+      {rows.map((r, i) => <div key={i} className="flex items-center gap-2">{keys.map((k) => <input key={k} aria-label={`${titleCase(k)}, row ${i + 1}`} placeholder={titleCase(k)} value={r[k] ?? ""} onChange={(e) => set(rows.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)))} className="h-10 min-w-0 flex-1 rounded-md border bg-bg px-3 text-[length:var(--body)] outline-none focus:border-link" />)}<RemoveButton label={`Remove row ${i + 1}`} onClick={() => set(rows.filter((_, n) => n !== i))} /></div>)}
       <Button size="sm" variant="outline" onClick={() => set([...rows, Object.fromEntries(keys.map((k) => [k, ""]))])}><Plus className="size-4" aria-hidden />Add a row</Button></div></fieldset>
   );
 }

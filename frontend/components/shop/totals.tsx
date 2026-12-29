@@ -20,7 +20,7 @@ export function TotalsList({ t, delivery }: { t: Totals; delivery?: "known" | "l
       {Number(t.cod_fee) > 0 && line("Cash on delivery fee", inr(t.cod_fee))}
       <div className="mt-2 flex items-baseline justify-between border-t pt-3"><dt className="font-bold">Total</dt><dd className="text-2xl font-bold"><Rupees value={t.grand_total} /></dd></div>
       <div className="mt-1 text-sm text-muted">
-        <details><summary className="link min-h-6">Includes {inr(t.tax)} GST</summary>
+        <details><summary className="link min-h-[24px]">Includes {inr(t.tax)} GST</summary>
           <div className="mt-1 space-y-0.5">{b.interstate ? <p className="num flex justify-between"><span>IGST</span><span>{inr(b.igst)}</span></p> : <><p className="num flex justify-between"><span>CGST</span><span>{inr(b.cgst)}</span></p><p className="num flex justify-between"><span>{b.sgst_label}</span><span>{inr(b.sgst)}</span></p></>}{b.rates.map((r) => <p key={r.rate} className="num flex justify-between"><span>{pct(r.rate)}% on {inr(r.taxable)}</span><span>{inr(r.tax)}</span></p>)}</div></details>
         {Number(t.savings) > 0 && <p className="mt-1 text-ok">You save {inr(t.savings)} on regular prices</p>}
       </div>

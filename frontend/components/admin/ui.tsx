@@ -26,7 +26,7 @@ export function Page({ title, sub, back, actions, tabs, children }: { title: Rea
   );
 }
 export const Panel = ({ title, action, children, className, id }: { title?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string; id?: string }) => (
-  <section id={id} className={cn("panel scroll-mt-20 p-4 sm:p-5", className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[17px]">{title}</h2>{action}</div>}{children}</section>
+  <section id={id} className={cn("panel scroll-mt-20 p-4 sm:p-5", className)}>{title && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-[1.0625rem]">{title}</h2>{action}</div>}{children}</section>
 );
 
 const TONES: Record<string, Tone> = {
@@ -43,7 +43,7 @@ export type Filter = { key: string; label: string; options: [string, string][]; 
 
 export function Table<T>({ rows, cols, onRow, caption }: { rows: T[]; cols: Col<T>[]; onRow?: (r: T) => void; caption?: string }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption || "Table"}><table className="w-full min-w-max border-collapse text-[15px]">{caption && <caption className="sr-only">{caption}</caption>}
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption || "Table"}><table className="w-full min-w-max border-collapse text-[length:var(--body)]">{caption && <caption className="sr-only">{caption}</caption>}
       <thead><tr className="border-b text-left text-[13px] text-muted">{cols.map((c, i) => <th key={i} scope="col" className={cn("whitespace-nowrap px-3 py-2.5 font-medium first:pl-4 last:pr-4", c.num && "text-right")}>{c.head}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={(r as { id?: number }).id ?? i} onClick={onRow ? (e) => { if (!(e.target as HTMLElement).closest("a,button,input,select,label")) onRow(r); } : undefined} className={cn("border-b last:border-0", onRow && "cursor-pointer hover:bg-surface")}>{cols.map((c, n) => <td key={n} className={cn("px-3 py-2.5 align-middle first:pl-4 last:pr-4", c.num && "num text-right", c.wide ? "min-w-56 max-w-md" : "")}>{c.cell(r)}</td>)}</tr>)}</tbody>
     </table></div>
@@ -65,8 +65,8 @@ export function List<T>({ path, cols, filters = [], search, empty, onRow, below,
       <div className="panel overflow-hidden">
         {(search || filters.length > 0) && (
           <div className="flex flex-wrap items-center gap-2.5 border-b p-3">
-            {search && <form role="search" onSubmit={(e) => { e.preventDefault(); go("q", q.trim()); }} className="flex h-10 min-w-52 flex-1 items-center rounded-md border px-3 focus-within:border-link sm:max-w-sm"><Search className="size-4 text-muted" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) go("q", ""); }} aria-label={search} placeholder={search} className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[15px] outline-none placeholder:text-muted" /></form>}
-            {filters.map((f) => <label key={f.key} className="flex items-center gap-2 text-sm"><span className="text-muted">{f.label}</span><select value={params.get(f.key) ?? f.start ?? ""} onChange={(e) => go(f.key, e.target.value)} className="h-10 max-w-52 rounded-md border bg-bg px-2 text-[15px]">{f.options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>)}
+            {search && <form role="search" onSubmit={(e) => { e.preventDefault(); go("q", q.trim()); }} className="flex h-10 min-w-52 flex-1 items-center rounded-md border px-3 focus-within:border-link sm:max-w-sm"><Search className="size-4 text-muted" aria-hidden /><input value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value) go("q", ""); }} aria-label={search} placeholder={search} className="h-full min-w-0 flex-1 bg-transparent px-2.5 text-[length:var(--body)] outline-none placeholder:text-muted" /></form>}
+            {filters.map((f) => <label key={f.key} className="flex items-center gap-2 text-sm"><span className="text-muted">{f.label}</span><select value={params.get(f.key) ?? f.start ?? ""} onChange={(e) => go(f.key, e.target.value)} className="h-10 max-w-52 rounded-md border bg-bg px-2 text-[length:var(--body)]">{f.options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>)}
             <span className="num ml-auto flex items-center gap-2 text-sm text-muted" role="status">{load.loading && <LoaderCircle className="size-4 animate-spin" aria-label="Loading" />}{d && `${d.total.toLocaleString("en-IN")} found`}</span>
           </div>
         )}

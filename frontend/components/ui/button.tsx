@@ -17,7 +17,7 @@ export const buttonStyles = cva(
         ink: "bg-[#0b1220] text-white hover:bg-[#232d3f]",
         light: "bg-white text-navy hover:bg-white/90",
       },
-      size: { sm: "h-9 px-3 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-12 px-7 text-base", icon: "size-11", "icon-sm": "size-9" },
+      size: { sm: "h-9 px-3 text-sm", md: "h-11 px-5 text-[length:var(--body)]", lg: "h-12 px-7 text-base", icon: "size-11", "icon-sm": "size-9" },
       block: { true: "w-full" },
     },
     defaultVariants: { variant: "primary", size: "md" },

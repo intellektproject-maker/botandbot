@@ -41,7 +41,7 @@ export function Footer() {
         <address className="space-y-1.5 not-italic">
           <p className="font-semibold text-ink">{seller.legal_name}</p>
           <p className="flex gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />{seller.address}</p>
-          <p className="flex flex-wrap gap-x-5 gap-y-1"><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="inline-flex min-h-6 items-center gap-2 hover:text-link"><Phone className="size-4" aria-hidden />{contact.phone}</a><a href={`mailto:${contact.email}`} className="inline-flex min-h-6 items-center gap-2 hover:text-link"><Mail className="size-4" aria-hidden />{contact.email}</a></p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1"><a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="inline-flex min-h-[24px] items-center gap-2 hover:text-link"><Phone className="size-4" aria-hidden />{contact.phone}</a><a href={`mailto:${contact.email}`} className="inline-flex min-h-[24px] items-center gap-2 hover:text-link"><Mail className="size-4" aria-hidden />{contact.email}</a></p>
           {(seller.gstin || seller.cin) && <p>{seller.gstin && `GSTIN ${seller.gstin}`}{seller.gstin && seller.cin && ", "}{seller.cin && `CIN ${seller.cin}`}</p>}
           {seller.grievance_officer && <p>Grievance officer: {seller.grievance_officer}, {seller.grievance_contact}</p>}
         </address>

@@ -54,9 +54,9 @@ export default async function ProductPage({ params }: Props) {
   const head = (
     <div className="mb-5">
       {p.brand && (p.brand_slug ? <Link href={`/brands/${p.brand_slug}`} className="link text-sm">{p.brand}</Link> : <span className="text-sm text-muted">{p.brand}</span>)}
-      <h1 className="mt-1 text-[28px] sm:text-4xl">{p.name}</h1>
+      <h1 className="mt-1 text-[1.75rem] sm:text-4xl">{p.name}</h1>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted"><span>SKU <span className="font-mono text-ink">{p.sku}</span></span>{p.model_number && <span>Model <span className="font-mono text-ink">{p.model_number}</span></span>}{p.rating_count > 0 && <a href="#reviews"><Stars value={p.rating} count={p.rating_count} /></a>}</div>
-      {p.short_description && <p className="mt-4 text-[17px] text-muted">{p.short_description}</p>}
+      {p.short_description && <p className="mt-4 text-[1.0625rem] text-muted">{p.short_description}</p>}
     </div>
   );
   const sections: [string, string, React.ReactNode][] = [

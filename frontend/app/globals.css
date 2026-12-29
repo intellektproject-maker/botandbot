@@ -10,7 +10,11 @@
   --bg: #ffffff; --surface: #f7f8fa; --tile: #f3f5f7; --ink: #0b1220; --muted: #566072; --line: #e2e6eb; --link: #1449d6;
   --ok: #0a7348; --ok-bg: #e6f5ee; --warn: #8a4f00; --warn-bg: #fff4de; --bad: #c0241b; --bad-bg: #fdeceb; --star: #f0a01e;
   --chart: var(--brand); color-scheme: light;
+  --body: 15px;
 }
+/* Laptops are often set to 125% or 150% in Windows, so the page there is only 1300 to 1500 px wide. Smaller steps keep it from looking zoomed. */
+@media (min-width: 64rem) { :root { --body: 14px; font-size: 87.5%; } }
+@media (min-width: 108rem) { :root { --body: 15px; font-size: 93.75%; } }
 .dark {
   --bg: #0a0f18; --surface: #101724; --tile: #161e2c; --ink: #edf1f7; --muted: #a2adc0; --line: #263144; --link: #8badff;
   --ok: #5fdba6; --ok-bg: #0c2d25; --warn: #ffc46b; --warn-bg: #33250b; --bad: #ff9a92; --bad-bg: #3a1518;
@@ -25,6 +29,7 @@
   --font-display: "Archivo Signs", var(--f-archivo), "Inter Signs", var(--f-inter), system-ui, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif;
   --font-sans: "Inter Signs", var(--f-inter), system-ui, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif;
   --font-mono: var(--f-mono), ui-monospace, monospace;
+  --text-xs: max(.75rem, 11.5px); --text-sm: max(.875rem, 12.5px);
   --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 10px;
   --shadow-card: 0 1px 2px rgb(11 20 36 / .05); --shadow-lift: 0 10px 28px -10px rgb(11 20 36 / .22);
   --ease-snap: cubic-bezier(.2, .9, .25, 1);
@@ -51,13 +56,13 @@
 @layer base {
   * { border-color: var(--line); }
   html { scroll-behavior: smooth; scroll-padding-top: 150px; background: var(--bg); }
-  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: var(--body); line-height: 1.55; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, .display { font-family: var(--font-display); letter-spacing: -.012em; line-height: 1.15; text-wrap: balance; font-weight: 650; }
   button, [role="button"], summary { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 4px; }
   ::selection { background: var(--brand); color: #fff; }
   input, select, textarea { font-size: 16px; }
-  @media (min-width: 768px) { input, select, textarea { font-size: 15px; } }
+  @media (min-width: 768px) { input, select, textarea { font-size: var(--body); } }
 }
 
 @layer components {

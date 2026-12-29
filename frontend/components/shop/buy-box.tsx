@@ -85,7 +85,7 @@ export function BuyBox({ p, compact, kit, onAdded }: { p: Product; compact?: boo
       {!compact && v.tiers.length > 0 && (
         <div className="mt-6">
           <h2 className="mb-2 text-sm font-semibold tracking-normal">Buy more, pay less for each</h2>
-          <ul className="flex flex-wrap gap-2">{[{ min_qty: v.min_qty, unit_price: v.price }, ...v.tiers].map((tier, i, all) => { const on = qty >= tier.min_qty && (!all[i + 1] || qty < all[i + 1].min_qty); return <li key={tier.min_qty}><button type="button" disabled={tier.min_qty > max} onClick={() => setQty(tier.min_qty)} className={cn("num rounded-md border px-3 py-2 text-left text-sm transition disabled:opacity-40", on ? "border-brand bg-tile" : "border-line hover:border-ink")}><b className="block text-[15px]">{inr(tier.unit_price)}</b>{all[i + 1] ? `${tier.min_qty} to ${all[i + 1].min_qty - 1}` : `${tier.min_qty} or more`}</button></li>; })}</ul>
+          <ul className="flex flex-wrap gap-2">{[{ min_qty: v.min_qty, unit_price: v.price }, ...v.tiers].map((tier, i, all) => { const on = qty >= tier.min_qty && (!all[i + 1] || qty < all[i + 1].min_qty); return <li key={tier.min_qty}><button type="button" disabled={tier.min_qty > max} onClick={() => setQty(tier.min_qty)} className={cn("num rounded-md border px-3 py-2 text-left text-sm transition disabled:opacity-40", on ? "border-brand bg-tile" : "border-line hover:border-ink")}><b className="block text-[length:var(--body)]">{inr(tier.unit_price)}</b>{all[i + 1] ? `${tier.min_qty} to ${all[i + 1].min_qty - 1}` : `${tier.min_qty} or more`}</button></li>; })}</ul>
         </div>
       )}
       {!compact && <div className="-ml-3 mt-3 flex flex-wrap"><WishButton id={p.id} name={p.name} withText /><CompareButton id={p.id} name={p.name} /></div>}

@@ -43,8 +43,8 @@ function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first:
       <span aria-hidden className={cn("absolute inset-0 max-sm:bg-linear-to-b sm:bg-linear-to-r", dark ? "from-[#050b18]/85 to-transparent to-45% sm:max-lg:from-[#050b18] sm:max-lg:from-24% sm:max-lg:to-60%" : "from-white/90 via-white/55 via-30% to-transparent to-55% sm:max-lg:from-[#e3e7ec] sm:max-lg:from-24% sm:max-lg:to-60%")} />
       <div className="relative flex h-full max-w-[640px] flex-col p-6 pt-7 sm:justify-center sm:p-10 lg:px-14">
         <div key={String(on)} className={cn("max-w-[19rem] sm:max-w-[17rem] md:max-w-[19rem] lg:max-w-[25rem] xl:max-w-[29rem]", on && "[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.09s] [&>*:nth-child(3)]:[animation-delay:.18s]")}>
-          <h2 className="text-[clamp(1.85rem,1.1rem+2.9vw,3.6rem)] font-bold leading-[1.04] tracking-[-.022em]">{b.title}</h2>
-          {b.subtitle && <p className={cn("mt-3 line-clamp-2 text-pretty text-[15px] leading-relaxed sm:mt-4 sm:line-clamp-none sm:text-[17px]", dark ? "text-white/85" : "text-[#2f3a4a]")}>{b.subtitle}</p>}
+          <h2 className="text-[clamp(1.85rem,1.1rem+2.9vw,3.3rem)] font-bold leading-[1.04] tracking-[-.022em]">{b.title}</h2>
+          {b.subtitle && <p className={cn("mt-3 line-clamp-2 text-pretty text-[length:var(--body)] leading-relaxed sm:mt-4 sm:line-clamp-none sm:text-[1.0625rem]", dark ? "text-white/85" : "text-[#2f3a4a]")}>{b.subtitle}</p>}
           {b.link_url && <Link href={b.link_url} className={buttonStyles({ variant: dark ? "primary" : "ink", className: "group mt-4 sm:mt-7 sm:h-12 sm:px-6" })}>{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>}
         </div>
       </div>
@@ -55,9 +55,9 @@ function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first:
 function Promo({ b }: { b: Banner }) {
   const dark = b.theme === "dark";
   return (
-    <Link href={b.link_url || "/offers"} className={cn("card group relative block h-[168px] overflow-hidden rounded-lg sm:h-[210px] lg:h-[232px]", dark ? "bg-navy text-white" : "bg-[#e3e7ec] text-[#0b1220]")}>
+    <Link href={b.link_url || "/offers"} className={cn("card group relative block h-[10.5rem] overflow-hidden rounded-lg sm:h-[13rem] lg:h-[13rem]", dark ? "bg-navy text-white" : "bg-[#e3e7ec] text-[#0b1220]")}>
       {b.image_url && <Image src={b.image_url} alt="" fill sizes="(min-width:1024px) 680px, 100vw" className="shot object-cover object-[100%_55%]" />}
-      <span className="relative flex h-full max-w-[42%] flex-col p-5 sm:max-w-[40%] sm:p-7"><span className="display text-xl leading-tight sm:text-[26px]">{b.title}</span>{b.subtitle && <span className={cn("mt-1.5 hidden text-[15px] sm:block", dark ? "text-white/80" : "text-[#3d4757]")}>{b.subtitle}</span>}<span className="mt-auto inline-flex items-center gap-1.5 whitespace-nowrap pt-4 text-sm font-semibold sm:text-[15px]">{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></span>
+      <span className="relative flex h-full max-w-[42%] flex-col p-5 sm:max-w-[40%] sm:p-7"><span className="display text-xl leading-tight sm:text-[1.625rem]">{b.title}</span>{b.subtitle && <span className={cn("mt-1.5 hidden text-[length:var(--body)] sm:block", dark ? "text-white/80" : "text-[#3d4757]")}>{b.subtitle}</span>}<span className="mt-auto inline-flex items-center gap-1.5 whitespace-nowrap pt-4 text-sm font-semibold sm:text-[length:var(--body)]">{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></span>
     </Link>
   );
 }
@@ -75,7 +75,7 @@ export function Hero({ banners }: { banners: Banner[] }) {
   const dark = slides[at].theme === "dark", ctl = cn("grid size-9 place-items-center rounded-md border backdrop-blur transition", dark ? "border-white/25 bg-white/10 text-white hover:bg-white/20" : "border-black/12 bg-white/70 text-[#0b1220] hover:bg-white");
   return (
     <section aria-label="Featured" className="wrap space-y-3 pt-3 sm:space-y-4 sm:pt-4">
-      <div aria-roledescription="carousel" className="relative h-[520px] overflow-hidden rounded-lg bg-tile sm:h-[430px] lg:h-[clamp(440px,37vw,540px)]"
+      <div aria-roledescription="carousel" className="relative h-[520px] overflow-hidden rounded-lg bg-tile sm:h-[430px] lg:h-[clamp(300px,min(34vw,56svh),540px)]"
         onPointerEnter={(e) => e.pointerType === "mouse" && setHold(true)} onPointerLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}
         onPointerDown={(e) => { start.current = e.pointerType === "mouse" ? null : e.clientX; }} onPointerUp={(e) => { if (start.current !== null) { const d = e.clientX - start.current; if (Math.abs(d) > 44) go(d < 0 ? 1 : -1); } start.current = null; }} style={{ touchAction: "pan-y" }}>
         {slides.map((b, i) => <Slide key={i} b={b} on={i === at} first={i === 0} warm={warm || i === at} playing={auto} />)}

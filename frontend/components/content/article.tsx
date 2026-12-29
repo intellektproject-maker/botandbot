@@ -12,7 +12,7 @@ export function PostTile({ p }: { p: PostCard }) {
   return (
     <Link href={`/guides/${p.slug}`} className="card group panel flex h-full flex-col overflow-hidden transition-shadow duration-300 hover:shadow-lift">
       <span className="relative block aspect-[16/9] overflow-hidden bg-tile"><Image src={p.cover_url || studio(ART[p.kind] ?? "uno")} alt="" fill sizes="(min-width:768px) 440px, 100vw" className={p.cover_url ? "shot object-cover" : "shot object-contain"} /></span>
-      <span className="flex flex-1 flex-col p-4 sm:p-5"><span className="text-[13px] text-muted">{titleCase(p.kind)}, {day(p.published_at)}</span><span className="display mt-1.5 text-lg leading-snug group-hover:text-link">{p.title}</span><span className="mt-2 line-clamp-2 text-[15px] text-muted">{p.excerpt}</span></span>
+      <span className="flex flex-1 flex-col p-4 sm:p-5"><span className="text-[13px] text-muted">{titleCase(p.kind)}, {day(p.published_at)}</span><span className="display mt-1.5 text-lg leading-snug group-hover:text-link">{p.title}</span><span className="mt-2 line-clamp-2 text-[length:var(--body)] text-muted">{p.excerpt}</span></span>
     </Link>
   );
 }

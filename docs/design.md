@@ -17,9 +17,15 @@ Professional, for adults, led by real photographs. White space and thin lines do
 
 Light and dark use the same names, so a new part needs no extra work for dark mode. Use the names, never a raw colour.
 
+## Size of text and spacing
+
+Many Windows laptops show pages at 125% or 150%, so a wide screen has only about 1395 by 704 page pixels. The site is made a little smaller from 1024 pixels wide so that the banner and the first offers fit there. Sizes are in `rem` and follow the root size in `globals.css`. Use `rem` or `var(--body)` for text, not fixed pixels.
+
 ## Motion
 
 Movement shows what happened: a price rolls to its new number, the cart drawer slides in, a picture grows a little under the pointer. The robot on the home page is a real 3D model, rendered to 36 pictures that turn as you drag. It weighs less than a 3D library and works on old phones. Everything stops for people who ask their device for less motion.
+
+"From our shelf to your door" on the home page is a line drawing of an order: picked, checked, packed, delivered. It is our own drawing, in `components/home/order-line.tsx`, with no animation library. One 12 second clock moves every part, only while the drawing is on the screen. Change the words of each step in `STEPS` at the top of that file.
 
 ## Tools: used and not used
 

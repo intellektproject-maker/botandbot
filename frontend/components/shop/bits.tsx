@@ -21,7 +21,7 @@ export function Price({ price, regular, size = "md", className }: { price: strin
   const off = regular && Number(regular) > Number(price);
   return (
     <span className={cn("num flex flex-wrap items-baseline gap-x-2", className)}>
-      <span className={cn("font-bold tracking-tight", size === "xl" ? "text-[34px] leading-none" : size === "md" ? "text-lg" : "text-[15px]")}><span className="sr-only">Price </span>{inr(price)}</span>
+      <span className={cn("font-bold tracking-tight", size === "xl" ? "text-[2.125rem] leading-none" : size === "md" ? "text-lg" : "text-[length:var(--body)]")}><span className="sr-only">Price </span>{inr(price)}</span>
       {off && <span className={cn("text-muted", size === "xl" ? "text-lg" : "text-sm")}><span className="sr-only">Regular price </span><s>{inr(regular)}</s></span>}
     </span>
   );

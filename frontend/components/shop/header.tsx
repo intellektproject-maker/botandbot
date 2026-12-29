@@ -20,7 +20,7 @@ export function Logo({ store, light }: { store: Store; light?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (url) return <img src={url} alt={store.branding.name} className="h-9 w-auto max-w-44 object-contain" />;
   const name = store.branding.name, own = name.toLowerCase() === "botandbot";
-  return <span className={cn("display flex items-center gap-1.5 text-[23px] font-bold leading-none tracking-[-.03em]", light && "[--mark-hole:var(--navy)]")}><Mark className="size-8" />{own ? <span>bot<span className={light ? "text-[#7ea4ff]" : "text-brand dark:text-link"}>and</span>bot</span> : name}</span>;
+  return <span className={cn("display flex items-center gap-1.5 text-[1.4375rem] font-bold leading-none tracking-[-.03em]", light && "[--mark-hole:var(--navy)]")}><Mark className="size-8" />{own ? <span>bot<span className={light ? "text-[#7ea4ff]" : "text-brand dark:text-link"}>and</span>bot</span> : name}</span>;
 }
 
 export function ThemeToggle({ className }: { className?: string }) {
@@ -80,7 +80,7 @@ function NavLinks() {
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden pl-3" onPointerLeave={() => setOver(null)}>
       {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onPointerEnter={() => setOver(l.href)} onFocus={() => setOver(l.href)} onBlur={() => setOver(null)} className={cn("relative inline-flex shrink-0 items-center px-3 text-[15px] font-medium transition-colors", here === l.href && "text-link", ROOM[l.href])}>
+        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onPointerEnter={() => setOver(l.href)} onFocus={() => setOver(l.href)} onBlur={() => setOver(null)} className={cn("relative inline-flex shrink-0 items-center px-3 text-[length:var(--body)] font-medium transition-colors", here === l.href && "text-link", ROOM[l.href])}>
           {t(l.key)}{here === l.href && <m.span layoutId="nav-line" className="absolute inset-x-3 bottom-0 h-0.5 bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 520, damping: 42 }} aria-hidden />}
         </Link>
       ))}
@@ -98,7 +98,7 @@ function Announcements({ items }: { items: Store["announcements"] }) {
 
 /** The thin bar above the header: how to reach a person, and the links people look for after they buy. */
 function Utility() {
-  const { store, t } = useShop(), { phone, email } = store.contact, a = "inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap text-white/85 hover:text-white";
+  const { store, t } = useShop(), { phone, email } = store.contact, a = "inline-flex min-h-[24px] items-center gap-1.5 whitespace-nowrap text-white/85 hover:text-white";
   return (
     <div className="no-print bg-navy text-[13px] text-white">
       <div className="wrap flex h-10 items-center gap-5">
@@ -129,7 +129,7 @@ export function Header() {
   const two = (small: string, big: React.ReactNode) => <span className="hidden leading-tight xl:block"><span className="block text-xs text-muted">{small}</span><span className="num block text-sm font-semibold">{big}</span></span>;
   if (path === "/checkout") return (
     <header className="no-print sticky top-0 z-40 border-b bg-bg"><a href="#main" className="sr-only z-[60] rounded-md bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
-      <div className="wrap flex h-16 max-w-6xl items-center gap-4 lg:h-[76px]"><Link href="/" aria-label={`${store.branding.name} home`}><Logo store={store} /></Link><span className="ml-auto inline-flex items-center gap-2 text-sm font-medium"><Lock className="size-4 text-ok" aria-hidden />Secure checkout</span>{store.contact.phone && <a href={`tel:${store.contact.phone.replace(/\s/g, "")}`} className="hidden items-center gap-2 border-l pl-4 text-sm text-muted hover:text-ink sm:inline-flex"><Phone className="size-4" aria-hidden />{store.contact.phone}</a>}</div>
+      <div className="wrap flex h-16 max-w-6xl items-center gap-4 lg:h-[4.5rem]"><Link href="/" aria-label={`${store.branding.name} home`}><Logo store={store} /></Link><span className="ml-auto inline-flex items-center gap-2 text-sm font-medium"><Lock className="size-4 text-ok" aria-hidden />Secure checkout</span>{store.contact.phone && <a href={`tel:${store.contact.phone.replace(/\s/g, "")}`} className="hidden items-center gap-2 border-l pl-4 text-sm text-muted hover:text-ink sm:inline-flex"><Phone className="size-4" aria-hidden />{store.contact.phone}</a>}</div>
     </header>
   );
   return (
@@ -137,7 +137,7 @@ export function Header() {
       <a href="#main" className="sr-only z-[60] rounded-md bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
       <Utility />
       <header className="no-print sticky top-0 z-40 border-b bg-bg" style={{ viewTransitionName: "site-header" }}>
-        <div className="wrap flex h-16 items-center gap-2 lg:h-[76px] lg:gap-10">
+        <div className="wrap flex h-16 items-center gap-2 lg:h-[4.5rem] lg:gap-10">
           <button type="button" onClick={() => setMenu(true)} aria-label={t("menu")} className="-ml-2 grid size-11 place-items-center rounded-md hover:bg-tile lg:hidden"><Menu className="size-6" /></button>
           <Link href="/" aria-label={`${store.branding.name} home`} className="shrink-0"><Logo store={store} /></Link>
           <Suspense><SearchBox className="hidden flex-1 lg:block" /></Suspense>
@@ -150,7 +150,7 @@ export function Header() {
         <div className="wrap pb-3 lg:hidden"><button type="button" onClick={() => setSeek(true)} className="flex h-11 w-full items-center gap-3 rounded-md border bg-surface px-3.5 text-left text-muted"><Search className="size-5" aria-hidden />{t("search")}</button></div>
         <nav ref={nav} aria-label="Shop" className="hidden border-t lg:block" onPointerEnter={() => { if (mega) clearTimeout(timer.current); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") hover(false, 260); }}>
           <div className="wrap flex h-12 items-stretch">
-            <button type="button" aria-expanded={mega} onClick={toggleMega} onPointerEnter={(e) => { if (e.pointerType === "mouse") hover(true, 140); }} className="inline-flex w-[232px] items-center gap-2.5 bg-brand px-4 font-semibold text-brand-ink transition hover:brightness-110"><LayoutGrid className="size-4.5" aria-hidden />{t("categories")}<ChevronDown className={cn("ml-auto size-4 transition", mega && "rotate-180")} aria-hidden /></button>
+            <button type="button" aria-expanded={mega} onClick={toggleMega} onPointerEnter={(e) => { if (e.pointerType === "mouse") hover(true, 140); }} className="inline-flex w-[14.5rem] items-center gap-2.5 bg-brand px-4 font-semibold text-brand-ink transition hover:brightness-110"><LayoutGrid className="size-4.5" aria-hidden />{t("categories")}<ChevronDown className={cn("ml-auto size-4 transition", mega && "rotate-180")} aria-hidden /></button>
             <NavLinks />
             <Link href="/assistant" className="inline-flex shrink-0 items-center gap-2 pl-4 font-semibold text-link hover:underline"><MessageSquareText className="size-4.5" aria-hidden />Ask the assistant</Link>
           </div>
