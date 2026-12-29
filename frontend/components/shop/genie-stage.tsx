@@ -48,8 +48,8 @@ export default function GenieStage({ says, lift, gone }: { says: string; lift: s
       if (s > 7 && !out && (skip = !skip)) return; // half the frames are enough once he only floats
       const dt = Math.min(0.05, s - last); last = s;
       const come = clamp((s - 0.35) / OUT), p = out ? 1 - soft(clamp(out / IN)) : 0.35 * come + 0.65 * soft(come), portal = clamp(s / 0.4) * (out ? 1 - clamp((out - IN + 0.1) / 0.25) : 1 - 0.65 * clamp((s - OUT - 0.5) / 0.8));
-      const words = Math.floor((s - TALK_FROM) / PER_LETTER), talking = !out && s > TALK_FROM && words < says.length;
-      if (!out && words !== shown && words >= 0 && words <= says.length) { shown = words; setLetters(words); }
+      const words = Math.min(says.length, Math.floor((s - TALK_FROM) / PER_LETTER)), talking = !out && s > TALK_FROM && words < says.length;
+      if (!out && words !== shown && words >= 0) { shown = words; setLetters(words); }
       lean = [lean[0] + (want[0] - lean[0]) * Math.min(1, dt * 5), lean[1] + (want[1] - lean[1]) * Math.min(1, dt * 5)];
       const hello = (s - OUT) % 8.5, wave = s > OUT && hello < 2.2 ? Math.sin((hello / 2.2) * Math.PI) * (-0.1 + Math.sin(hello * 9.5) * 0.17) : Math.sin(s * 1.3) * 0.018;
       if (s > blinkAt + 0.2) blinkAt = s + R(2.2, 4.6);

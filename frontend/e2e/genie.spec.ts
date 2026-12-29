@@ -39,3 +39,11 @@ test("with less motion he only fades in, and the words are there at once", async
   await page.getByRole("button", { name: "Open the assistant" }).click();
   await expect(page.getByRole("dialog", { name: "Ask about parts and projects" })).toBeVisible();
 });
+
+test("he still says everything when the computer is busy and draws few pictures a second", async ({ page }) => {
+  await page.addInitScript(() => { window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 5000); window.cancelAnimationFrame = (id) => window.clearTimeout(id); });
+  await start(page, 69); await page.goto("/faq");
+  await expect(page.getByRole("button", { name: "Yes, help me" })).toBeVisible({ timeout: 25_000 });
+  await page.getByRole("button", { name: "Close the helper" }).click();
+  await expect(genie(page)).toHaveCount(0);
+});
