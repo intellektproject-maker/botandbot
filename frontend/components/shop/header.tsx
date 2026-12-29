@@ -73,12 +73,14 @@ function MegaMenu({ tree, close }: { tree: CategoryNode[]; close: () => void }) 
 }
 
 /** The links beside the categories. One line slides to whatever you point at, then goes back to the page you are on. */
+/** Links that show only when the bar is wide enough for the whole word. */
+const ROOM: Record<string, string> = { "/offers": "hidden min-[1100px]:inline-flex", "/bom": "hidden min-[1200px]:inline-flex", "/brands": "hidden min-[1330px]:inline-flex", "/guides": "hidden min-[1420px]:inline-flex" };
 function NavLinks() {
   const { t } = useShop(), path = usePathname(), [over, setOver] = useState<string | null>(null), here = over ?? LINKS.find((l) => path === l.href || path.startsWith(l.href + "/"))?.href;
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden pl-3" onPointerLeave={() => setOver(null)}>
       {LINKS.map((l) => (
-        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onPointerEnter={() => setOver(l.href)} onFocus={() => setOver(l.href)} onBlur={() => setOver(null)} className={cn("relative inline-flex shrink-0 items-center px-3 text-[15px] font-medium transition-colors", here === l.href && "text-link", ["/brands", "/guides"].includes(l.href) && "hidden xl:inline-flex")}>
+        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onPointerEnter={() => setOver(l.href)} onFocus={() => setOver(l.href)} onBlur={() => setOver(null)} className={cn("relative inline-flex shrink-0 items-center px-3 text-[15px] font-medium transition-colors", here === l.href && "text-link", ROOM[l.href])}>
           {t(l.key)}{here === l.href && <m.span layoutId="nav-line" className="absolute inset-x-3 bottom-0 h-0.5 bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 520, damping: 42 }} aria-hidden />}
         </Link>
       ))}
@@ -96,7 +98,7 @@ function Announcements({ items }: { items: Store["announcements"] }) {
 
 /** The thin bar above the header: how to reach a person, and the links people look for after they buy. */
 function Utility() {
-  const { store, t } = useShop(), { phone, email } = store.contact, a = "inline-flex min-h-6 items-center gap-1.5 text-white/85 hover:text-white";
+  const { store, t } = useShop(), { phone, email } = store.contact, a = "inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap text-white/85 hover:text-white";
   return (
     <div className="no-print bg-navy text-[13px] text-white">
       <div className="wrap flex h-10 items-center gap-5">

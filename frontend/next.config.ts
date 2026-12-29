@@ -9,9 +9,9 @@ const config: NextConfig = {
   devIndicators: false,
   agentRules: false,
   images: {
-    formats: ["image/avif", "image/webp"],
+    formats: ["image/webp"], // AVIF is a little smaller but takes about ten times longer to make, which the first visitor waits for
     qualities: [75, 82],
-    minimumCacheTTL: 86400,
+    minimumCacheTTL: 2678400, // uploaded pictures get a new name each time, so a month is safe
     localPatterns: [{ pathname: "/media/**" }, { pathname: "/studio/**" }],
     remotePatterns: mediaHost ? [{ protocol: "https", hostname: mediaHost }] : [],
   },

@@ -40,6 +40,7 @@ class Config(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     smtp_tls: bool = True
+    resend_api_key: str | None = None  # email over HTTPS, for hosts that block SMTP (Railway does below its Pro plan)
     mail_from: str = "no-reply@example.invalid"
 
     whatsapp_token: str | None = None
@@ -71,6 +72,10 @@ class Config(BaseSettings):
     @property
     def origins(self) -> set[str]:
         return {self.site_url.rstrip("/")} | {o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()}
+
+    @property
+    def email_ready(self) -> bool:
+        return bool(self.resend_api_key or self.smtp_host)
 
     @property
     def razorpay_mode(self) -> str:

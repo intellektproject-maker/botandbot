@@ -1,4 +1,5 @@
 """Background jobs. Each one is safe to run twice and safe to run from two workers at once."""
+import base64
 import hashlib
 import hmac
 import json
@@ -59,30 +60,43 @@ def deliver(limit: int = 40) -> int:
 
 
 def _email(db: Session, n: Notification) -> bool:
-    if not config.smtp_host:
+    if not config.email_ready:
         return False
-    brand = store_settings.get(db, "branding")
+    sender, subject = f"{store_settings.get(db, 'branding')['name']} <{config.mail_from}>", n.subject.replace("\n", " ")
+    text, page = n.body + (f"\n\n{n.link}" if n.link else ""), notify.render_email(db, n)
+    key = f"n{n.id}.{hashlib.sha256(n.dedupe_key.encode()).hexdigest()[:16]}"
+    files = []
+    if (oid := n.payload.get("attach_invoice")) and (inv := db.scalar(select(Invoice).where(Invoice.order_id == oid))):
+        files.append((f"{inv.number.replace('/', '-')}.pdf", invoicing.invoice_pdf(inv)))
+    (_resend if config.resend_api_key else _smtp)(sender, n.recipient, subject, text, page, key, files)
+    return True
+
+
+def _resend(sender: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
+    r = httpx.post("https://api.resend.com/emails", timeout=20, headers={"Authorization": f"Bearer {config.resend_api_key}", "Idempotency-Key": key},
+                   json={"from": sender, "to": [to], "subject": subject, "text": text, "html": page, "attachments": [{"filename": name, "content": base64.b64encode(data).decode()} for name, data in files]})
+    r.raise_for_status()
+
+
+def _smtp(sender: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
     m = EmailMessage()
-    m["Subject"], m["From"], m["To"] = n.subject.replace("\n", " "), f"{brand['name']} <{config.mail_from}>", n.recipient
-    m["Message-ID"] = f"<n{n.id}.{hashlib.sha256(n.dedupe_key.encode()).hexdigest()[:16]}@{config.mail_from.split('@')[-1]}>"
-    m.set_content(n.body + (f"\n\n{n.link}" if n.link else ""))
-    m.add_alternative(notify.render_email(db, n), subtype="html")
-    if oid := n.payload.get("attach_invoice"):
-        if inv := db.scalar(select(Invoice).where(Invoice.order_id == oid)):
-            m.add_attachment(invoicing.invoice_pdf(inv), maintype="application", subtype="pdf", filename=f"{inv.number.replace('/', '-')}.pdf")
+    m["Subject"], m["From"], m["To"], m["Message-ID"] = subject, sender, to, f"<{key}@{config.mail_from.split('@')[-1]}>"
+    m.set_content(text)
+    m.add_alternative(page, subtype="html")
+    for name, data in files:
+        m.add_attachment(data, maintype="application", subtype="pdf", filename=name)
     ctx = ssl.create_default_context()
     if config.smtp_port == 465:
         with smtplib.SMTP_SSL(config.smtp_host, 465, timeout=20, context=ctx) as s:
             s.login(config.smtp_user or "", config.smtp_password or "")
             s.send_message(m)
-        return True
+        return
     with smtplib.SMTP(config.smtp_host, config.smtp_port, timeout=20) as s:
         if config.smtp_tls:
             s.starttls(context=ctx)
         if config.smtp_user:
             s.login(config.smtp_user, config.smtp_password or "")
         s.send_message(m)
-    return True
 
 
 def _whatsapp(db: Session, n: Notification) -> bool:

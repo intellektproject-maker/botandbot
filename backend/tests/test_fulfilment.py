@@ -193,3 +193,23 @@ def test_tracking_poll(shopper, product, staff, db):
     assert poll_tracking() >= 1
     assert get_order(db, o).status == "in_transit"
     assert db.scalar(select(Shipment.status).where(Shipment.order_id == oid)) == "in_transit"
+def test_order_email_goes_out_over_https_with_the_invoice(shopper, product, db, monkeypatch):
+    """The Resend route, against a stand-in. The key travels in a header only, and a repeat uses the same key so nobody gets the email twice."""
+    import base64
+
+    from app.config import config
+    from app.models import Notification
+    from app.workers import jobs
+    o, calls = shopper.buy(product()), []
+
+    class Reply:
+        def raise_for_status(self):
+            pass
+    monkeypatch.setattr(config, "resend_api_key", "re_test")
+    monkeypatch.setattr(jobs.httpx, "post", lambda url, **kw: calls.append((url, kw)) or Reply())
+    n = db.scalar(select(Notification).where(Notification.channel == "email", Notification.template == "order_confirmed", Notification.dedupe_key.like(f"%order:{get_order(db, o).id}:%")))
+    assert jobs._email(db, n) and jobs._email(db, n)
+    (url, first), (_, second) = calls
+    assert url == "https://api.resend.com/emails" and first["json"]["to"] == [n.recipient] and "re_test" not in str(first["json"])
+    assert base64.b64decode(first["json"]["attachments"][0]["content"]).startswith(b"%PDF")
+    assert first["headers"]["Idempotency-Key"] == second["headers"]["Idempotency-Key"]

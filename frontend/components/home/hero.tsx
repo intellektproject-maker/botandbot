@@ -34,7 +34,7 @@ function Photo({ b, first }: { b: Banner; first: boolean }) {
 function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first: boolean; warm: boolean; playing: boolean }) {
   const dark = b.theme === "dark";
   return (
-    <div role="group" aria-roledescription="slide" aria-label={b.title} aria-hidden={!on} inert={!on} className={cn("absolute inset-0 transition-opacity duration-700", on ? "z-10 opacity-100" : "opacity-0", dark ? "bg-navy text-white" : "bg-tile text-[#0b1220]")}>
+    <div role="group" aria-roledescription="slide" aria-label={b.title} aria-hidden={!on} inert={!on} className={cn("absolute inset-0 transition-opacity duration-700", on ? "z-10 opacity-100" : "opacity-0", dark ? "bg-navy text-white" : "bg-[#e3e7ec] text-[#0b1220]")}>
       <div className={cn("absolute inset-0", on && "motion-safe:animate-drift")}>
         {(first || warm) && <Photo b={b} first={first} />}
         {b.video_url && <Film src={b.video_url} on={on && playing} />}
@@ -55,7 +55,7 @@ function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first:
 function Promo({ b }: { b: Banner }) {
   const dark = b.theme === "dark";
   return (
-    <Link href={b.link_url || "/offers"} className={cn("card group relative block h-[168px] overflow-hidden rounded-lg sm:h-[210px] lg:h-[232px]", dark ? "bg-navy text-white" : "bg-tile text-[#0b1220]")}>
+    <Link href={b.link_url || "/offers"} className={cn("card group relative block h-[168px] overflow-hidden rounded-lg sm:h-[210px] lg:h-[232px]", dark ? "bg-navy text-white" : "bg-[#e3e7ec] text-[#0b1220]")}>
       {b.image_url && <Image src={b.image_url} alt="" fill sizes="(min-width:1024px) 680px, 100vw" className="shot object-cover object-[100%_55%]" />}
       <span className="relative flex h-full max-w-[42%] flex-col p-5 sm:max-w-[40%] sm:p-7"><span className="display text-xl leading-tight sm:text-[26px]">{b.title}</span>{b.subtitle && <span className={cn("mt-1.5 hidden text-[15px] sm:block", dark ? "text-white/80" : "text-[#3d4757]")}>{b.subtitle}</span>}<span className="mt-auto inline-flex items-center gap-1.5 whitespace-nowrap pt-4 text-sm font-semibold sm:text-[15px]">{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></span></span>
     </Link>

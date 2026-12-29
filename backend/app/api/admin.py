@@ -122,7 +122,7 @@ def setup(db: Db, user: User = Depends(require_staff)) -> dict[str, Any]:
         {"name": "Razorpay", "state": config.razorpay_mode, "ok": config.razorpay_mode in ("test", "live"), "detail": {"disabled": "Add the key ID and secret on the server.", "test": "Test mode. No real money moves.", "live": "Live mode. Real payments.", "simulator": "A local test double, not Razorpay."}[config.razorpay_mode]},
         {"name": "Razorpay webhook", "state": "set" if config.razorpay_webhook_secret else "missing", "ok": bool(config.razorpay_webhook_secret), "detail": f"{config.site_url}/api/v1/webhooks/razorpay"},
         {"name": "Shiprocket", "state": "set" if carriers.configured("shiprocket") else "missing", "ok": carriers.configured("shiprocket"), "detail": "Without it, staff enter the courier and AWB by hand."},
-        {"name": "Email", "state": "set" if config.smtp_host else "missing", "ok": bool(config.smtp_host), "detail": "Needed for order emails, email verification and password resets."},
+        {"name": "Email", "state": "set" if config.email_ready else "missing", "ok": config.email_ready, "detail": "Needed for order emails, email verification and password resets."},
         {"name": "AI", "state": providers.provider_name() or "missing", "ok": bool(providers.provider_name()), "detail": "Without a key, the assistant answers from project templates and search."},
         {"name": "WhatsApp", "state": "set" if config.whatsapp_token else "missing", "ok": bool(config.whatsapp_token), "detail": "Optional. Needs approved templates."},
         {"name": "Google sign-in", "state": "set" if config.google_client_id else "missing", "ok": bool(config.google_client_id), "detail": "Optional."},
