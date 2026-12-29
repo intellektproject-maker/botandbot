@@ -10,7 +10,7 @@ Professional, for adults, led by real photographs. White space and thin lines do
 | Navy | `#0b1424`, header, footer, dark bands | `--navy` |
 | Accent | `#0fa3c4`, small highlights only | `--accent` |
 | Headings | Archivo 650 | `--font-display` |
-| Text | Inter 15 px, 16 px in form fields on phones | `--font-sans` |
+| Text | Inter 15 px, 14 px on laptops, 16 px in form fields on phones | `--font-sans` |
 | Codes and SKUs | JetBrains Mono | `--font-mono` |
 | Corners | 4, 6, 8 and 10 px | `--radius-*` |
 | Widths tested | 360, 768, 1024, 1440 px | `frontend/e2e/layout.spec.ts` |
