@@ -8,12 +8,13 @@ import { useShop } from "./provider";
 const load = () => import("./genie-stage");
 const Stage = dynamic(load, { ssr: false });
 const AWAY = /^\/(assistant|checkout|order|login|register|reset-password|verify-email|quotations)/;
+const OFF = { enabled: false, seconds: 70, message: "" }; // while the API is still on a version without him
 const keep = (k: string, v?: string) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { /* private browsing: the count starts again on a reload */ } return null; };
 
 /** Offers help once in a visit, after the visitor has used the store for a while. Only time with the page on the screen counts.
  *  He never comes while someone pays, signs in, types, or has a panel open. Time, words and on or off are in the admin under Settings, Assistant. */
 export function Genie() {
-  const { store, compare } = useShop(), { enabled, helper } = store.assistant, path = usePathname(), here = useRef(path), [on, setOn] = useState(false);
+  const { store, compare } = useShop(), { enabled, helper = OFF } = store.assistant, path = usePathname(), here = useRef(path), [on, setOn] = useState(false);
   const wait = Math.max(5, helper.seconds), active = enabled && helper.enabled && !!helper.message.trim();
   useEffect(() => { here.current = path; }, [path]);
   useEffect(() => {
