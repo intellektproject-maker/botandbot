@@ -34,8 +34,6 @@ def order_event(db: Session, order: Order, template: str, subject: str, body: st
     link = config.site_url + path
     queue(db, key=base, channel="email", template=template, recipient=order.email, subject=subject, body=body, link=link,
           user_id=order.user_id, payload=payload)
-    if config.n8n_webhook_url:  # optional automation. No names, phone numbers or addresses leave the store
-        queue(db, key=base, channel="n8n", template=template, recipient="n8n", payload={"event": template, "order": order.number, "status": order.status, "payment_status": order.payment_status, "total": str(order.grand_total)})
     if order.user_id:
         queue(db, key=base, channel="web", template=template, recipient=order.email, subject=subject, body=body,
               link=path, user_id=order.user_id)

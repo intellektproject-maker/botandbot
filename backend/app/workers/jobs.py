@@ -1,8 +1,6 @@
 """Background jobs. Each one is safe to run twice and safe to run from two workers at once."""
 import base64
 import hashlib
-import hmac
-import json
 import logging
 import smtplib
 import ssl
@@ -48,7 +46,7 @@ def deliver(limit: int = 40) -> int:
             if not n:
                 break
             try:
-                done = {"email": _email, "whatsapp": _whatsapp, "n8n": _n8n}[n.channel](db, n)
+                done = {"email": _email, "whatsapp": _whatsapp}[n.channel](db, n)
                 n.status = "sent" if done else "not_configured"
                 n.sent_at = utcnow() if done else None
                 n.attempts += 1
@@ -107,15 +105,6 @@ def _whatsapp(db: Session, n: Notification) -> bool:
                    json={"messaging_product": "whatsapp", "to": n.recipient.lstrip("+"), "type": "template", "template": {"name": n.payload["template"], "language": {"code": "en"}, "components": [
                        {"type": "body", "parameters": [{"type": "text", "text": str(p)} for p in n.payload.get("params", [])]}]}})
     r.raise_for_status()
-    return True
-
-
-def _n8n(db: Session, n: Notification) -> bool:
-    if not config.n8n_webhook_url:
-        return False
-    raw = json.dumps({**n.payload, "id": n.id, "at": n.created_at.isoformat()}).encode()
-    sig = hmac.new((config.n8n_webhook_secret or "").encode(), raw, hashlib.sha256).hexdigest()
-    httpx.post(config.n8n_webhook_url, content=raw, timeout=10, headers={"Content-Type": "application/json", "X-Store-Signature": sig}).raise_for_status()
     return True
 
 

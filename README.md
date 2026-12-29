@@ -28,7 +28,6 @@ No keys are needed to look around. To try payments or couriers, copy `.env.examp
 | `backend/` | The API and the background worker: FastAPI, SQLAlchemy, PostgreSQL |
 | `database/` | The table list and diagram, made from the code |
 | `docker/`, `infrastructure/` | The backup image, and the setup for one Linux server with HTTPS |
-| `automation/` | Optional n8n workflow for order alerts |
 | `scripts/` | Backup and restore, API documents, the test store |
 | `tests/doubles/` | Local stand-ins for Razorpay and Shiprocket |
 

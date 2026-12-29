@@ -67,9 +67,6 @@ class Config(BaseSettings):
     uploads_backup_region: str = "auto"
     uploads_backup_style: str = "virtual"  # virtual | path
 
-    n8n_webhook_url: str | None = None
-    n8n_webhook_secret: str | None = None
-
     max_request_mb: int = 12
 
     @property

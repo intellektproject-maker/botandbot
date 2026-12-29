@@ -35,16 +35,16 @@ function Slide({ b, on, first, warm, playing }: { b: Banner; on: boolean; first:
   const dark = b.theme === "dark";
   return (
     <div role="group" aria-roledescription="slide" aria-label={b.title} aria-hidden={!on} inert={!on} className={cn("absolute inset-0 transition-opacity duration-700", on ? "z-10 opacity-100" : "opacity-0", dark ? "bg-navy text-white" : "bg-[#e3e7ec] text-[#0b1220]")}>
-      <div className={cn("absolute inset-0", on && "motion-safe:animate-drift")}>
+      <div className={cn("absolute inset-0 sm:left-[24%] lg:left-0", on && "motion-safe:animate-drift")}>
         {(first || warm) && <Photo b={b} first={first} />}
         {b.video_url && <Film src={b.video_url} on={on && playing} />}
       </div>
       {/* Keeps the words readable on busy pictures, on the side where they sit. */}
-      <span aria-hidden className={cn("absolute inset-0 max-sm:bg-linear-to-b sm:bg-linear-to-r", dark ? "from-[#050b18]/85 to-transparent to-45%" : "from-white/90 via-white/55 via-30% to-transparent to-55%")} />
+      <span aria-hidden className={cn("absolute inset-0 max-sm:bg-linear-to-b sm:bg-linear-to-r", dark ? "from-[#050b18]/85 to-transparent to-45% sm:max-lg:from-[#050b18] sm:max-lg:from-24% sm:max-lg:to-60%" : "from-white/90 via-white/55 via-30% to-transparent to-55% sm:max-lg:from-[#e3e7ec] sm:max-lg:from-24% sm:max-lg:to-60%")} />
       <div className="relative flex h-full max-w-[640px] flex-col p-6 pt-7 sm:justify-center sm:p-10 lg:px-14">
-        <div key={String(on)} className={cn("max-w-[19rem] sm:max-w-[23rem] lg:max-w-[29rem]", on && "[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.09s] [&>*:nth-child(3)]:[animation-delay:.18s]")}>
+        <div key={String(on)} className={cn("max-w-[19rem] sm:max-w-[17rem] md:max-w-[19rem] lg:max-w-[25rem] xl:max-w-[29rem]", on && "[&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:.09s] [&>*:nth-child(3)]:[animation-delay:.18s]")}>
           <h2 className="text-[clamp(1.85rem,1.1rem+2.9vw,3.6rem)] font-bold leading-[1.04] tracking-[-.022em]">{b.title}</h2>
-          {b.subtitle && <p className={cn("mt-3 line-clamp-2 text-[15px] leading-relaxed sm:mt-4 sm:line-clamp-none sm:text-[17px]", dark ? "text-white/85" : "text-[#2f3a4a]")}>{b.subtitle}</p>}
+          {b.subtitle && <p className={cn("mt-3 line-clamp-2 text-pretty text-[15px] leading-relaxed sm:mt-4 sm:line-clamp-none sm:text-[17px]", dark ? "text-white/85" : "text-[#2f3a4a]")}>{b.subtitle}</p>}
           {b.link_url && <Link href={b.link_url} className={buttonStyles({ variant: dark ? "primary" : "ink", className: "group mt-4 sm:mt-7 sm:h-12 sm:px-6" })}>{b.link_label || "See more"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link>}
         </div>
       </div>

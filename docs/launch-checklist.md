@@ -26,7 +26,6 @@ All of these go into the variables of `store-api`. Never into this repository, a
 | Assistant | `AI_PROVIDER` with `GEMINI_API_KEY` or `GROQ_API_KEY` | Optional |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional |
 | WhatsApp | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, and approved templates | Optional |
-| n8n | `N8N_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET` | Optional |
 
 ## 3. Test with Razorpay test keys, then live keys
 

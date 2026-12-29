@@ -18,7 +18,7 @@ _base = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://shop:shop@loca
 _worker = os.environ.get("PYTEST_XDIST_WORKER", "")  # each parallel worker gets its own database
 os.environ.update(ENVIRONMENT="test", DATABASE_URL=f"{_base}_{_worker}" if _worker else _base, REDIS_URL="", SITE_URL="http://localhost:3000", SECRET_KEY="test-only-secret-key-that-is-long-enough-000",
                   RAZORPAY_KEY_ID=doubles.KEY_ID, RAZORPAY_KEY_SECRET=doubles.KEY_SECRET, RAZORPAY_WEBHOOK_SECRET=doubles.HOOK_SECRET, RAZORPAY_BASE_URL=_url, SHIPROCKET_EMAIL="test@example.invalid", SHIPROCKET_PASSWORD="x", SHIPROCKET_WEBHOOK_TOKEN="ship-token", SHIPROCKET_BASE_URL=_url,
-                  AI_PROVIDER="", GEMINI_API_KEY="", GROQ_API_KEY="", SMTP_HOST="", RESEND_API_KEY="", N8N_WEBHOOK_URL="", GOOGLE_CLIENT_ID="", STORAGE_BACKEND="local", MEDIA_DIR=tempfile.mkdtemp())
+                  AI_PROVIDER="", GEMINI_API_KEY="", GROQ_API_KEY="", SMTP_HOST="", RESEND_API_KEY="", GOOGLE_CLIENT_ID="", STORAGE_BACKEND="local", MEDIA_DIR=tempfile.mkdtemp())
 assert "test" in os.environ["DATABASE_URL"], "Refusing to run tests on a database that is not named as a test database"
 
 import pytest  # noqa: E402

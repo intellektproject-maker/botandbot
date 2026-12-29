@@ -13,7 +13,6 @@ flowchart LR
   A <-->|bookings, tracking| S[Shiprocket]
   K --> E[Resend or SMTP]
   A --> G[Gemini or Groq, optional]
-  K --> N[n8n, optional]
   C[Nightly backup] --> D
   C --> P[(Private bucket)]
 ```
@@ -33,7 +32,7 @@ The browser talks only to the web app, which passes `/api/v1` and `/media` on to
 | Invoices and quotations | `services/invoicing.py`, `services/quoting.py`, `services/numbers.py` | GST invoices, credit notes, PDFs, number series |
 | Content and marketing | `api/admin_crud.py`, `services/picture_slots.py` | Pages, articles, banners, coupons, campaigns, design pictures |
 | Assistant | `ai/` | Catalogue answers, project parts lists, drafts for staff |
-| Messages | `services/notify.py`, `workers/jobs.py` | Email, website bell, WhatsApp, n8n |
+| Messages | `services/notify.py`, `workers/jobs.py` | Email, website bell, WhatsApp |
 
 The entity diagram and every table are in [database/schema.md](../database/schema.md). The API is in [api.md](api.md). Both are made from the code by `scripts/docs.py`.
 
