@@ -10,7 +10,7 @@ const config: NextConfig = {
   agentRules: false,
   images: {
     formats: ["image/avif", "image/webp"],
-    qualities: [75],
+    qualities: [75, 82],
     minimumCacheTTL: 86400,
     localPatterns: [{ pathname: "/media/**" }, { pathname: "/studio/**" }],
     remotePatterns: mediaHost ? [{ protocol: "https", hostname: mediaHost }] : [],

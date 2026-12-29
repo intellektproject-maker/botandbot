@@ -164,6 +164,10 @@ class BomIn(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=10000)]
 
 
+class PartsIn(BaseModel):
+    items: list[QuoteLine] = Field(min_length=1, max_length=60)
+
+
 class BomPdf(BaseModel):
     title: str = Field("Bill of materials", max_length=160)
     items: list[QuoteLine] = Field(min_length=1, max_length=100)

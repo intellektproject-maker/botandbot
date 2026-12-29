@@ -1,10 +1,11 @@
 "use client";
-import { ChevronDown, ChevronRight, Heart, House, LayoutGrid, Mail, Menu, MessageSquareText, Moon, Phone, Search, ShoppingCart, Sun, UserRound } from "lucide-react";
+import { ChevronDown, ChevronRight, Heart, House, LayoutGrid, Lock, Mail, Menu, MessageSquareText, Moon, Phone, Search, ShoppingCart, Sun, UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Mark, studio } from "@/components/art";
+import { AnimatePresence, m } from "@/components/ui/motion";
 import { Overlay } from "@/components/ui/overlay";
 import { LANGUAGE_NAMES, type Key } from "@/lib/i18n";
 import { cn, inr } from "@/lib/format";
@@ -38,23 +39,48 @@ function CartButton({ children, className }: { children?: React.ReactNode; class
 }
 
 function MegaMenu({ tree, close }: { tree: CategoryNode[]; close: () => void }) {
-  const [at, setAt] = useState(0), top = tree[at];
+  const [at, setAt] = useState(0), top = tree[at], wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // A short wait lets the pointer cut the corner towards the panel without switching category on the way.
+  const aim = (i: number) => { clearTimeout(wait.current); wait.current = setTimeout(() => setAt(i), 70); };
+  useEffect(() => () => clearTimeout(wait.current), []);
   return (
-    <div className="absolute inset-x-0 top-full z-40 animate-drop border-b bg-bg shadow-lift">
-      <div className="wrap grid grid-cols-[280px_1fr]">
+    <m.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8, transition: { duration: 0.14 } }} className="absolute inset-x-0 top-full z-40 border-b bg-bg shadow-lift">
+      <div className="wrap grid grid-cols-[272px_1fr]">
         <ul className="border-r py-3 pr-3">
-          {tree.map((c, i) => <li key={c.slug}><Link href={`/category/${c.slug}`} onClick={close} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} className={cn("flex min-h-11 items-center gap-3 rounded-md px-3 font-medium", at === i && "bg-tile text-link")}>{c.name}<ChevronRight className={cn("ml-auto size-4", at === i ? "opacity-100" : "opacity-30")} aria-hidden /></Link></li>)}
+          {tree.map((c, i) => (
+            <li key={c.slug}><Link href={`/category/${c.slug}`} onClick={close} onPointerEnter={() => aim(i)} onPointerLeave={() => clearTimeout(wait.current)} onFocus={() => setAt(i)} className={cn("relative flex min-h-12 items-center gap-3 rounded-md px-2 font-medium transition-colors", at === i && "text-link")}>
+              {at === i && <m.span layoutId="mega-row" className="absolute inset-0 rounded-md bg-tile" aria-hidden />}
+              <span className="relative size-9 shrink-0 overflow-hidden rounded-sm bg-tile"><Image src={c.image || studio(c.art)} alt="" fill sizes="36px" className="object-cover" /></span>
+              <span className="relative">{c.name}</span><ChevronRight className={cn("relative ml-auto size-4 transition", at === i ? "translate-x-0.5 opacity-100" : "opacity-30")} aria-hidden />
+            </Link></li>
+          ))}
         </ul>
         {top && (
-          <div key={top.slug} className="grid animate-fade grid-cols-[1fr_300px] gap-8 py-5 pl-8">
-            <div><div className="flex items-baseline gap-4"><p className="display text-xl">{top.name}</p><Link href={`/category/${top.slug}`} onClick={close} className="link num text-sm">Shop all {top.count}</Link></div>
-              <ul className="mt-3 grid grid-cols-2 gap-x-6 xl:grid-cols-3">
-                {top.children.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} onClick={close} className="group/c flex min-h-12 items-center gap-3 rounded-md pr-2 hover:bg-surface hover:text-link"><span className="relative size-10 shrink-0 overflow-hidden rounded-sm bg-tile"><Image src={c.image || studio(c.art)} alt="" fill sizes="40px" className="object-contain p-0.5" /></span><span className="leading-tight">{c.name}</span></Link></li>)}
-              </ul></div>
-            <Link href={`/category/${top.slug}`} onClick={close} className="card relative block self-start overflow-hidden rounded-lg bg-tile"><span className="relative block aspect-[4/3]"><Image src={top.image || studio(top.art)} alt="" fill sizes="300px" className="shot object-cover" /></span></Link>
-          </div>
+          <m.div key={top.slug} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }} className="grid grid-cols-[1fr_320px] gap-8 py-6 pl-8">
+            <div>
+              <div className="flex items-baseline gap-4"><p className="display text-xl">{top.name}</p><Link href={`/category/${top.slug}`} onClick={close} className="link num text-sm">Shop all {top.count}</Link></div>
+              <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 xl:grid-cols-3">
+                {top.children.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} onClick={close} className="card flex min-h-14 items-center gap-3 rounded-md p-1.5 transition-colors hover:bg-surface hover:text-link"><span className="relative size-12 shrink-0 overflow-hidden rounded-sm bg-tile"><Image src={c.image || studio(c.art)} alt="" fill sizes="48px" className="shot object-contain p-1" /></span><span className="leading-tight">{c.name}</span></Link></li>)}
+              </ul>
+            </div>
+            <Link href={`/category/${top.slug}`} onClick={close} className="card group relative block self-start overflow-hidden rounded-lg bg-tile"><span className="relative block aspect-[4/3]"><Image src={top.image || studio(top.art)} alt="" fill sizes="320px" className="shot object-cover" /></span><span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-navy">See everything<ChevronRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden /></span></Link>
+          </m.div>
         )}
       </div>
+    </m.div>
+  );
+}
+
+/** The links beside the categories. One line slides to whatever you point at, then goes back to the page you are on. */
+function NavLinks() {
+  const { t } = useShop(), path = usePathname(), [over, setOver] = useState<string | null>(null), here = over ?? LINKS.find((l) => path === l.href || path.startsWith(l.href + "/"))?.href;
+  return (
+    <div className="flex min-w-0 flex-1 overflow-hidden pl-3" onPointerLeave={() => setOver(null)}>
+      {LINKS.map((l) => (
+        <Link key={l.href} href={l.href} aria-current={path === l.href ? "page" : undefined} onPointerEnter={() => setOver(l.href)} onFocus={() => setOver(l.href)} onBlur={() => setOver(null)} className={cn("relative inline-flex shrink-0 items-center px-3 text-[15px] font-medium transition-colors", here === l.href && "text-link", ["/brands", "/guides"].includes(l.href) && "hidden xl:inline-flex")}>
+          {t(l.key)}{here === l.href && <m.span layoutId="nav-line" className="absolute inset-x-3 bottom-0 h-0.5 bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 520, damping: 42 }} aria-hidden />}
+        </Link>
+      ))}
     </div>
   );
 }
@@ -91,8 +117,18 @@ export function Header() {
     addEventListener("keydown", key); addEventListener("pointerdown", away);
     return () => { removeEventListener("keydown", key); removeEventListener("pointerdown", away); };
   }, [mega]);
+  // Pointing opens the menu after a moment. A click right after it opened that way must not shut it again.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined), opened = useRef(0);
+  const hover = (to: boolean, after: number) => { clearTimeout(timer.current); timer.current = setTimeout(() => { if (to) opened.current = Date.now(); setMega(to); }, after); };
+  const toggleMega = () => { clearTimeout(timer.current); if (mega && Date.now() - opened.current < 500) return; setMega((v) => !v); };
+  useEffect(() => () => clearTimeout(timer.current), []);
   const account = me ? (me.is_staff ? "/admin" : "/account") : "/login", action = "inline-flex h-11 items-center gap-2.5 rounded-md px-2.5 text-left transition hover:bg-tile";
   const two = (small: string, big: React.ReactNode) => <span className="hidden leading-tight xl:block"><span className="block text-xs text-muted">{small}</span><span className="num block text-sm font-semibold">{big}</span></span>;
+  if (path === "/checkout") return (
+    <header className="no-print sticky top-0 z-40 border-b bg-bg"><a href="#main" className="sr-only z-[60] rounded-md bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+      <div className="wrap flex h-16 max-w-6xl items-center gap-4 lg:h-[76px]"><Link href="/" aria-label={`${store.branding.name} home`}><Logo store={store} /></Link><span className="ml-auto inline-flex items-center gap-2 text-sm font-medium"><Lock className="size-4 text-ok" aria-hidden />Secure checkout</span>{store.contact.phone && <a href={`tel:${store.contact.phone.replace(/\s/g, "")}`} className="hidden items-center gap-2 border-l pl-4 text-sm text-muted hover:text-ink sm:inline-flex"><Phone className="size-4" aria-hidden />{store.contact.phone}</a>}</div>
+    </header>
+  );
   return (
     <>
       <a href="#main" className="sr-only z-[60] rounded-md bg-brand px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
@@ -109,13 +145,13 @@ export function Header() {
           </div>
         </div>
         <div className="wrap pb-3 lg:hidden"><button type="button" onClick={() => setSeek(true)} className="flex h-11 w-full items-center gap-3 rounded-md border bg-surface px-3.5 text-left text-muted"><Search className="size-5" aria-hidden />{t("search")}</button></div>
-        <nav ref={nav} aria-label="Shop" className="hidden border-t lg:block">
+        <nav ref={nav} aria-label="Shop" className="hidden border-t lg:block" onPointerEnter={() => { if (mega) clearTimeout(timer.current); }} onPointerLeave={(e) => { if (e.pointerType === "mouse") hover(false, 260); }}>
           <div className="wrap flex h-12 items-stretch">
-            <button type="button" aria-expanded={mega} onClick={() => setMega((v) => !v)} className="inline-flex w-[232px] items-center gap-2.5 bg-brand px-4 font-semibold text-brand-ink transition hover:brightness-110"><LayoutGrid className="size-4.5" aria-hidden />{t("categories")}<ChevronDown className={cn("ml-auto size-4 transition", mega && "rotate-180")} aria-hidden /></button>
-            <div className="flex min-w-0 flex-1 overflow-hidden pl-3">{LINKS.map((l) => { const on = path === l.href; return <Link key={l.href} href={l.href} aria-current={on ? "page" : undefined} className={cn("relative inline-flex shrink-0 items-center px-3 text-[15px] font-medium transition-colors hover:text-link", on && "text-link", ["/brands", "/guides"].includes(l.href) && "hidden xl:inline-flex")}>{t(l.key)}<span className={cn("absolute inset-x-3 bottom-0 h-0.5 origin-left scale-x-0 bg-brand transition-transform duration-300", on && "scale-x-100")} aria-hidden /></Link>; })}</div>
+            <button type="button" aria-expanded={mega} onClick={toggleMega} onPointerEnter={(e) => { if (e.pointerType === "mouse") hover(true, 140); }} className="inline-flex w-[232px] items-center gap-2.5 bg-brand px-4 font-semibold text-brand-ink transition hover:brightness-110"><LayoutGrid className="size-4.5" aria-hidden />{t("categories")}<ChevronDown className={cn("ml-auto size-4 transition", mega && "rotate-180")} aria-hidden /></button>
+            <NavLinks />
             <Link href="/assistant" className="inline-flex shrink-0 items-center gap-2 pl-4 font-semibold text-link hover:underline"><MessageSquareText className="size-4.5" aria-hidden />Ask the assistant</Link>
           </div>
-          {mega && <MegaMenu tree={store.categories} close={() => setMega(false)} />}
+          <AnimatePresence>{mega && <MegaMenu tree={store.categories} close={() => setMega(false)} />}</AnimatePresence>
         </nav>
       </header>
 

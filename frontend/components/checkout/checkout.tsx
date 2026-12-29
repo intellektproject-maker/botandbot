@@ -1,5 +1,5 @@
 "use client";
-import { Banknote, CreditCard, Lock, Pencil, Truck } from "lucide-react";
+import { Banknote, Check as Tick, CreditCard, Lock, Pencil, ReceiptIndianRupee, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -72,18 +72,19 @@ export function Checkout() {
     }
   };
   const s = quote?.shipping, cod = s?.payment_methods?.find((m) => m.code === "cod"), online = s?.payment_methods?.find((m) => m.code === "razorpay");
-  const head = (n: number, title: string) => <div className="flex items-center justify-between gap-4"><h2 tabIndex={-1} className={cn("text-xl outline-none", step < n && "text-muted")}>{title}</h2>{step > n && <button type="button" onClick={() => go(n)} className="link inline-flex min-h-9 items-center gap-1.5"><Pencil className="size-4" aria-hidden />Change<span className="sr-only"> {title.toLowerCase()}</span></button>}</div>;
-  const option = "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition has-checked:border-brand has-checked:bg-tile has-disabled:cursor-not-allowed has-disabled:opacity-60";
+  const card = (n: number) => cn("panel p-5 transition-[border-color,box-shadow] duration-300 sm:p-7", step === n ? "border-ink/20 shadow-card" : step < n && "bg-surface");
+  const head = (n: number, title: string) => <div className="flex items-center gap-3"><span aria-hidden className={cn("num grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold", step > n ? "bg-ok text-bg" : step === n ? "bg-brand text-white" : "border bg-bg text-muted")}>{step > n ? <Tick className="size-4" strokeWidth={3} /> : n + 1}</span><h2 tabIndex={-1} className={cn("flex-1 text-xl outline-none", step < n && "text-muted")}>{title}</h2>{step > n && <button type="button" onClick={() => go(n)} className="link inline-flex min-h-9 items-center gap-1.5"><Pencil className="size-4" aria-hidden />Change<span className="sr-only"> {title.toLowerCase()}</span></button>}</div>;
+  const option = "flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition hover:border-ink/40 has-checked:border-brand has-checked:bg-tile has-checked:ring-1 has-checked:ring-brand has-disabled:cursor-not-allowed has-disabled:opacity-60";
   return (
     <div className="wrap max-w-6xl pb-10 pt-6" ref={top}>
       <h1 className="sr-only">Checkout</h1>
       <div className="mx-auto max-w-2xl"><TrackLine steps={STEPS} at={placing ? 2 : step} /></div>
-      <div className="mt-8 grid items-start gap-10 lg:grid-cols-[1fr_370px]">
-        <div className="divide-y">
-          <section data-step="0" className="pb-8">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
+        <div className="space-y-4">
+          <section data-step="0" className={card(0)}>
             {head(0, "Where should it go?")}
             {step === 0 ? (
-              <form onSubmit={toDelivery} className="mt-5 space-y-6">
+              <form onSubmit={toDelivery} className="mt-6 animate-fade space-y-6">
                 {me ? <p className="text-muted">Signed in as {me.email}</p> : <div><Input label="Email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errorFor("email")} hint="Your confirmation and invoice go here." /><p className="mt-2 text-sm text-muted">Have an account? <Link href="/login?next=/checkout" className="link">Sign in</Link> to use saved addresses and points.</p></div>}
                 {saved.length > 0 && (
                   <fieldset><legend className="sr-only">Saved addresses</legend><div className="grid gap-3 sm:grid-cols-2">
@@ -102,26 +103,26 @@ export function Checkout() {
                 {s && !s.serviceable && <Notice tone="warn">{s.message}</Notice>}
                 <Button type="submit" size="lg" busy={busy} disabled={!complete(ship) || (!same && !complete(bill))} className="w-full sm:w-auto">Continue to delivery</Button>
               </form>
-            ) : <div className="mt-3 text-muted"><p>{mail}</p><AddressLines a={ship} />{biz && gstin && <p className="font-mono text-sm">{gstin}</p>}</div>}
+            ) : <div className="mt-3 pl-11 text-muted"><p>{mail}</p><AddressLines a={ship} />{biz && gstin && <p className="font-mono text-sm">{gstin}</p>}</div>}
           </section>
 
-          <section data-step="1" className="py-8">
+          <section data-step="1" className={card(1)}>
             {head(1, "How should it arrive?")}
             {step === 1 && s && (
-              <div className="mt-5 space-y-4">
+              <div className="mt-6 animate-rise space-y-4">
                 <fieldset className="space-y-3"><legend className="sr-only">Delivery method</legend>{s.methods.map((m) => <label key={m.code} className={option}><input type="radio" name="method" checked={method === m.code} onChange={() => { setMethod(m.code); void refresh({ method: m.code }); }} className="mt-1 size-4.5 accent-[var(--brand)]" /><Truck className="mt-0.5 size-5 text-link" aria-hidden /><span className="flex-1"><b className="block">{m.name}</b><span className="text-sm text-muted">{m.eta_text ? `Arrives by ${m.eta_text}, according to the courier` : "We send the courier's delivery date once your parcel is booked"}</span></span><b className="num">{Number(quote.totals.shipping) === 0 && method === m.code ? "Free" : inr(m.price)}</b></label>)}</fieldset>
                 {s.notice && <Notice>{s.notice}</Notice>}
                 {error && <Notice tone="bad">{error.message}</Notice>}
                 <Button size="lg" busy={busy} disabled={!method} onClick={() => go(2)} className="w-full sm:w-auto">Continue to payment</Button>
               </div>
             )}
-            {step > 1 && s && <p className="mt-3 text-muted">{s.methods.find((m) => m.code === method)?.name}</p>}
+            {step > 1 && s && <p className="mt-3 pl-11 text-muted">{s.methods.find((m) => m.code === method)?.name}</p>}
           </section>
 
-          <section data-step="2" className="pt-8">
+          <section data-step="2" className={card(2)}>
             {head(2, "How will you pay?")}
             {step === 2 && s && quote && (
-              <div className="mt-5 space-y-5">
+              <div className="mt-6 animate-rise space-y-5">
                 <fieldset className="space-y-3"><legend className="sr-only">Payment method</legend>
                   <label className={option}><input type="radio" name="pay" checked={payBy === "razorpay"} disabled={!online} onChange={() => choosePay("razorpay")} className="mt-1 size-4.5 accent-[var(--brand)]" /><CreditCard className="mt-0.5 size-5 text-link" aria-hidden /><span className="flex-1"><b className="block">UPI, card, net banking or wallet</b><span className="text-sm text-muted">{online ? "You pay in Razorpay's secure window. We never see or store card details." : "Online payment is not available right now."}</span>{online && online.mode !== "live" && <Badge tone="warn" className="mt-2 whitespace-normal">Test mode. No real money is taken.</Badge>}</span></label>
                   <label className={option}><input type="radio" name="pay" checked={payBy === "cod"} disabled={!cod} onChange={() => choosePay("cod")} className="mt-1 size-4.5 accent-[var(--brand)]" /><Banknote className="mt-0.5 size-5 text-link" aria-hidden /><span className="flex-1"><b className="block">Cash on delivery</b><span className="text-sm text-muted">{cod ? "Pay the courier when your parcel arrives." : "Not available for this order, address or product."}</span></span>{cod?.fee && Number(cod.fee) > 0 && <span className="num text-sm">+{inr(cod.fee)}</span>}</label>
@@ -136,11 +137,12 @@ export function Checkout() {
           </section>
         </div>
 
-        <aside aria-label="Order summary" className="rounded-xl bg-surface p-6 lg:sticky lg:top-36">
+        <aside aria-label="Order summary" className="panel p-5 sm:p-6 lg:sticky lg:top-24">
           <div className="flex items-baseline justify-between"><h2 className="text-lg">{plural(cart.count, "item")}</h2><Link href="/cart" className="link text-sm">Edit cart</Link></div>
           <ul className="my-4 max-h-72 space-y-3 overflow-y-auto">{cart.items.map((l) => <li key={l.id} className="flex items-center gap-3"><Picture image={l.image} alt="" art={l.art} className="size-13 shrink-0" sizes="52px" /><span className="min-w-0 flex-1 text-sm"><span className="line-clamp-2 font-semibold">{l.name}</span><span className="num text-muted">Quantity {l.qty}</span>{l.problem && <span className="block font-semibold text-bad">{l.problem}</span>}</span><b className="num text-sm">{inr(l.line_total)}</b></li>)}</ul>
           <div className="border-t pt-4"><Coupon onChange={() => { if (step > 0) void refresh(); }} /></div>
           <div className={cn("mt-3 transition-opacity", busy && "opacity-50")} aria-live="polite">{(quote?.totals ?? cart.totals) && <TotalsList t={(step > 0 && quote ? quote.totals : cart.totals)!} delivery={step > 0 && quote ? "known" : "later"} />}</div>
+          <ul className="mt-5 space-y-2 border-t pt-4 text-sm text-muted"><li className="flex items-center gap-2.5"><ShieldCheck className="size-4.5" aria-hidden />Your card details go only to Razorpay</li><li className="flex items-center gap-2.5"><ReceiptIndianRupee className="size-4.5" aria-hidden />GST invoice by email with every order</li></ul>
         </aside>
       </div>
     </div>

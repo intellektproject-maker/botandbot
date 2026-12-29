@@ -153,3 +153,12 @@ def test_bom_pdf_and_saved_projects(shopper, customer, db):
 
 def test_demo_products_carry_no_invented_origin(db):
     assert not db.scalar(select(Product.id).where(Product.is_demo, (Product.country_of_origin != "") | (Product.manufacturer != "") | (Product.warranty != "")).limit(1))
+
+
+def test_a_kit_is_checked_as_it_changes(shopper, db):
+    def line(sku):
+        return {"variant_id": db.scalar(select(ProductVariant.id).where(ProductVariant.sku == sku)), "qty": 1}
+    good = shopper.api("POST", "/ai/compatibility", json={"items": [line("BRD-UNO-R3"), line("SEN-HCSR04")]})
+    assert good and all(c["level"] == "ok" for c in good)
+    assert any(c["level"] == "warn" for c in shopper.api("POST", "/ai/compatibility", json={"items": [line("BRD-ESP32"), line("SEN-HCSR04")]}))
+    assert shopper.request("POST", "/api/v1/ai/compatibility", json={"items": [{"variant_id": 999999, "qty": 1}]}).status_code in (404, 409, 422)

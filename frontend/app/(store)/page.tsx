@@ -4,15 +4,16 @@ import Link from "next/link";
 import { studio } from "@/components/art";
 import { PostTile } from "@/components/content/article";
 import { Hero } from "@/components/home/hero";
-import { Turntable } from "@/components/home/turntable";
+import { IdeaBar } from "@/components/home/idea-bar";
+import { RobotExplorer } from "@/components/home/robot-explorer";
 import { RecentlyViewed } from "@/components/shop/extras";
 import { ProjectCard } from "@/components/shop/project-card";
-import { Shelf } from "@/components/shop/shelf";
+import { Shelf, TabbedShelf } from "@/components/shop/shelf";
 import { Heading } from "@/components/ui/bits";
 import { buttonStyles } from "@/components/ui/button";
 import { plural } from "@/lib/format";
 import { get, getStore } from "@/lib/server";
-import type { Home, Store } from "@/lib/types";
+import type { Home, Product, Store } from "@/lib/types";
 
 export const metadata = { alternates: { canonical: "/" } };
 
@@ -48,24 +49,6 @@ function Categories({ s }: { s: Store }) {
   );
 }
 
-function BuildYourOwn({ home }: { home: Home }) {
-  const kit = home.kits.find((k) => /own|custom/i.test(k.name)) ?? home.kits[0];
-  if (!kit) return null;
-  return (
-    <section className="reveal my-4 bg-surface py-10 sm:py-14">
-      <div className="wrap grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
-        <div>
-          <h2 className="text-3xl sm:text-4xl">Configure your own robot</h2>
-          <p className="mt-3 max-w-lg text-muted sm:text-lg">Pick the controller, motor driver, sensors and battery. The price and stock update as you choose, and we flag parts that do not work together.</p>
-          <ol className="num mt-6 max-w-lg divide-y border-y">{["Choose a chassis and controller", "Add sensors, a driver and power", "Order it as one kit, or save it for later"].map((x, i) => <li key={x} className="flex items-center gap-4 py-3"><span className="font-mono text-sm text-muted">{i + 1}</span>{x}</li>)}</ol>
-          <div className="mt-6 flex flex-wrap gap-3"><Link href={`/products/${kit.slug}`} className={buttonStyles({})}>Configure a kit</Link><Link href="/project-builder" className={buttonStyles({ variant: "outline" })}>Plan from an idea</Link></div>
-        </div>
-        <Turntable alt="Two-wheel robot with a controller, motor driver, battery and distance sensor" />
-      </div>
-    </section>
-  );
-}
-
 function Projects({ home }: { home: Home }) {
   if (!home.projects.length) return null;
   const [first, ...rest] = home.projects;
@@ -96,16 +79,18 @@ function Business({ s }: { s: Store }) {
 
 export default async function HomePage() {
   const [s, home] = await Promise.all([getStore(), get<Home>("/home")]);
+  const robot = home.kits.find((k) => k.art === "robot"), kit = robot && (await get<Product>(`/products/${robot.slug}`).catch(() => null)); // the kit our 3D robot shows
+  const tab = (key: string, title: string, href: string, items: Home["deals"]) => (s.home.sections.includes(key) ? [{ title, href, items }] : []);
   const blocks: Record<string, React.ReactNode> = {
     hero: <><h1 className="sr-only">{s.branding.name}: {s.branding.tagline}</h1><Hero banners={home.banners} /><Service s={s} /></>,
     categories: <Categories s={s} />,
-    best_sellers: <Shelf title="Best sellers" href="/best-sellers" items={home.best_sellers} />,
-    projects: <Projects home={home} />,
-    deals: <><Shelf title="On offer" href="/offers" items={home.deals} /><Business s={s} /></>,
-    kits: <><BuildYourOwn home={home} /><Shelf title="Robotics kits" href="/kits" items={home.kits} /></>,
-    new_arrivals: <Shelf title="New arrivals" href="/new-arrivals" items={home.new_arrivals} />,
+    best_sellers: <TabbedShelf tabs={[...tab("best_sellers", "Best sellers", "/best-sellers", home.best_sellers), ...tab("new_arrivals", "New arrivals", "/new-arrivals", home.new_arrivals), ...tab("deals", "On offer", "/offers", home.deals)]} />,
+    projects: <><IdeaBar /><Projects home={home} /></>,
+    deals: <Business s={s} />,
+    kits: <>{kit && <RobotExplorer kit={kit} />}<Shelf title="Robotics kits" href="/kits" items={home.kits} /></>,
+    new_arrivals: s.home.sections.includes("best_sellers") ? null : <Shelf title="New arrivals" href="/new-arrivals" items={home.new_arrivals} />, // otherwise a tab beside the best sellers
     brands: home.brands.length > 0 && (
-      <section className="wrap reveal py-8 sm:py-10"><Heading title="Brands" href="/brands" cta="All brands" /><ul className="panel grid grid-cols-2 gap-px overflow-hidden bg-line sm:grid-cols-4 lg:grid-cols-6">{home.brands.map((b) => <li key={b.slug} className="bg-bg"><Link href={`/brands/${b.slug}`} className="display flex h-20 items-center justify-center px-4 text-center text-lg text-muted transition hover:bg-surface hover:text-ink">{b.logo_url ? <Image src={b.logo_url} alt={b.name} width={120} height={40} className="max-h-9 w-auto object-contain" /> : b.name}</Link></li>)}</ul></section>
+      <section className="wrap reveal py-8 sm:py-10"><Heading title="Brands" href="/brands" cta="All brands" /><ul className="panel -mb-px flex flex-wrap overflow-hidden">{home.brands.map((b) => <li key={b.slug} className="-mb-px -mr-px min-w-1/2 flex-1 border-b border-r sm:min-w-[190px]"><Link href={`/brands/${b.slug}`} className="display flex h-20 items-center justify-center px-4 text-center text-lg text-muted transition hover:bg-surface hover:text-ink">{b.logo_url ? <Image src={b.logo_url} alt={b.name} width={120} height={40} className="max-h-9 w-auto object-contain" /> : b.name}</Link></li>)}</ul></section>
     ),
     guides: home.posts.length > 0 && (
       <section className="wrap reveal py-8 sm:py-10"><Heading title="Guides from the workbench" href="/guides" cta="All guides" /><ul className="grid gap-3 sm:gap-4 md:grid-cols-3">{home.posts.map((p) => <li key={p.slug}><PostTile p={p} /></li>)}</ul></section>

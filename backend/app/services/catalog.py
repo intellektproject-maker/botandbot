@@ -1,4 +1,5 @@
 """Read side of the catalogue: serialisers, stock, promotions and effective prices."""
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from decimal import Decimal
@@ -114,6 +115,23 @@ def load_variants(db: Session, ids: Iterable[int]) -> dict[int, ProductVariant]:
     return {v.id: v for v in db.scalars(select(ProductVariant).where(ProductVariant.id.in_(ids)))} if ids else {}
 
 
+def key_specs(p: Product, n: int = 3) -> list[dict[str, str]]:
+    """The few facts that decide between two parts. Bare numbers stay out, because they mean nothing without their label."""
+    if p.kind == "kit":
+        n_parts = sum(1 for i in p.kit_items if not i.is_optional)
+        return [{"label": "In the kit", "value": f"{n_parts} parts"}]
+    facts = [{"label": "Voltage", "value": p.voltage}] if p.voltage else []
+    seen = {p.voltage.replace(" ", "")}
+    for s in sorted(p.specs, key=lambda s: s.definition.position):
+        value = f"{s.value} {s.definition.unit}".strip()
+        if p.voltage and re.fullmatch(r"[\d. to-]+V", value):
+            continue  # the voltage is already there
+        if re.search("[A-Za-z]", value) and len(value) <= 24 and value.replace(" ", "") not in seen:
+            seen.add(value.replace(" ", ""))
+            facts.append({"label": s.definition.label, "value": value})
+    return facts[:n]
+
+
 def card(p: Product, pricer: Pricer, stock: dict[int, int]) -> dict[str, Any]:
     """Compact product shape used by grids, search and carousels."""
     live = [v for v in p.variants if v.is_active] or list(p.variants)
@@ -134,6 +152,7 @@ def card(p: Product, pricer: Pricer, stock: dict[int, int]) -> dict[str, Any]:
         "variant_count": len(live), "brand": p.brand.name if p.brand else None,
         "category": {"name": p.category.name, "slug": p.category.slug},
         "short_description": p.short_description, "image": p.images[0].url if p.images else None,
+        "image_2": p.images[1].url if len(p.images) > 1 else None, "key_specs": key_specs(p),
         "image_alt": (p.images[0].alt if p.images else "") or p.name, "art": p.art or p.category.art,
         "price": price, "regular_price": regular,
         "discount_pct": int((1 - price / regular) * 100) if regular > price else 0,
@@ -163,6 +182,7 @@ def fetch_products(db: Session, ids: list[int], active_only: bool = True) -> lis
     if not ids:
         return []
     stmt = select(Product).where(Product.id.in_(ids)).options(
+        selectinload(Product.specs),
         selectinload(Product.kit_items).joinedload(KitItem.variant).joinedload(ProductVariant.product))
     if active_only:
         stmt = stmt.where(Product.status == "active")

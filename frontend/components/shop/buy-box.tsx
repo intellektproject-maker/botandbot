@@ -44,8 +44,8 @@ export function BuyBox({ p, compact, kit, onAdded }: { p: Product; compact?: boo
   };
   const buttons = (small?: boolean) => (
     <>
-      <Button className="flex-1" size={small ? "md" : "lg"} busy={busy === "add"} disabled={!!busy} onClick={(e) => go("add", e.currentTarget)}><ShoppingCart className="size-5" aria-hidden />{t("add")}</Button>
-      <Button className="flex-1" size={small ? "md" : "lg"} variant="dark" busy={busy === "buy"} disabled={!!busy} onClick={(e) => go("buy", e.currentTarget)}><Zap className="size-5" aria-hidden />{t("buy")}</Button>
+      <Button className={small ? "flex-1 px-3" : "w-full min-[420px]:w-auto min-[420px]:flex-1"} size={small ? "md" : "lg"} busy={busy === "add"} disabled={!!busy} onClick={(e) => go("add", e.currentTarget)}><ShoppingCart className="size-5" aria-hidden />{t("add")}</Button>
+      <Button className={small ? "flex-1 px-3" : "w-full min-[420px]:w-auto min-[420px]:flex-1"} size={small ? "md" : "lg"} variant="dark" busy={busy === "buy"} disabled={!!busy} onClick={(e) => go("buy", e.currentTarget)}><Zap className="size-5" aria-hidden />{t("buy")}</Button>
     </>
   );
   return (

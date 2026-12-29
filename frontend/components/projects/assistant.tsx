@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUp, RotateCcw, ShoppingCart } from "lucide-react";
+import { ArrowUp, Cable, Cpu, IndianRupee, ListChecks, RotateCcw, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +13,10 @@ import type { ChatReply } from "@/lib/types";
 import { PartList } from "./parts";
 
 type Msg = { me: true; text: string } | ({ me: false } & ChatReply);
-const ASK = ["What do I need for a line follower robot?", "Which motor driver suits two TT gear motors?", "Is the HC-SR04 safe with an ESP32?", "Suggest a beginner kit under ₹2,000"];
+const ASK = [
+  { icon: ListChecks, name: "Plan a project", q: "What do I need for a line follower robot?" }, { icon: Cable, name: "Check parts together", q: "Is the HC-SR04 safe with an ESP32?" },
+  { icon: Cpu, name: "Choose a part", q: "Which motor driver suits two TT gear motors?" }, { icon: IndianRupee, name: "Stay in a budget", q: "Suggest a beginner kit under ₹2,000" },
+];
 
 export function Assistant() {
   const { store, addMany } = useShop(), { busy, run, error } = useAction(), [list, setList] = useState<Msg[]>([]), [text, setText] = useState(""), talk = useRef<string | null>(null), end = useRef<HTMLDivElement>(null), q = useSearchParams().get("q"), asked = useRef(false);
@@ -30,8 +33,8 @@ export function Assistant() {
     <div className="flex min-h-[62dvh] flex-col">
       <div className="flex-1 space-y-6 pb-6" role="log" aria-live="polite" aria-label="Conversation">
         <Bubble><p>{store.assistant.greeting}</p>{store.assistant.mode === "catalogue" && <p className="mt-2 text-sm text-muted">I answer from our catalogue and tested projects.</p>}</Bubble>
-        {!list.length && <ul className="flex flex-wrap gap-2 pl-13">{ASK.map((a) => <li key={a}><button type="button" onClick={() => send(a)} className="min-h-10 rounded-full border px-4 py-2 text-left text-[15px] font-semibold text-link transition hover:border-brand hover:bg-tile">{a}</button></li>)}</ul>}
-        {list.map((m, i) => m.me ? <p key={i} className="ml-auto w-fit max-w-[85%] animate-rise whitespace-pre-line rounded-xl rounded-br-sm bg-brand px-4 py-3 text-white">{m.text}</p> : (
+        {!list.length && <ul className="grid gap-3 sm:grid-cols-2 sm:pl-13">{ASK.map((a, i) => <li key={a.q} className="animate-rise" style={{ animationDelay: `${80 + i * 60}ms` }}><button type="button" onClick={() => send(a.q)} className="panel group flex h-full w-full items-start gap-3.5 p-4 text-left transition hover:border-ink/30 hover:shadow-lift"><span className="grid size-10 shrink-0 place-items-center rounded-md bg-tile text-link transition-colors group-hover:bg-brand group-hover:text-white"><a.icon className="size-5" strokeWidth={1.8} aria-hidden /></span><span><span className="block text-sm text-muted">{a.name}</span><span className="mt-0.5 block font-medium leading-snug">{a.q}</span></span></button></li>)}</ul>}
+        {list.map((m, i) => m.me ? <p key={i} className="ml-auto w-fit max-w-[85%] animate-rise whitespace-pre-line rounded-lg rounded-br-sm bg-brand px-4 py-3 text-white">{m.text}</p> : (
           <Bubble key={i}><p className="whitespace-pre-line">{m.text.replace(/\*\*/g, "")}</p>
             {m.bom && m.bom.items.length > 0 && <div className="mt-4 rounded-lg border bg-bg p-4"><PartList items={m.bom.items} /><div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3"><p>Total <b className="num text-lg">{inr(m.bom.total)}</b></p><Button size="sm" onClick={() => run(() => addMany(m.bom!.items.filter((x) => x.in_stock).map((x) => ({ variant_id: x.variant_id, qty: x.qty }))))}><ShoppingCart className="size-4" aria-hidden />Add available parts</Button></div></div>}
             {m.sources.length > 0 && <p className="mt-3 text-sm text-muted">Based on: {m.sources.map((s, j) => <span key={s.url}>{j > 0 && ", "}{s.url.startsWith("/") ? <Link href={s.url} className="link">{s.title}</Link> : s.title}</span>)}</p>}
@@ -42,11 +45,11 @@ export function Assistant() {
         {error && <Notice tone="bad">{error.message}</Notice>}
         <div ref={end} />
       </div>
-      <form className="sticky bottom-16 rounded-xl border bg-bg p-2 shadow-lift focus-within:border-link lg:bottom-4" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-        <div className="flex items-end gap-2"><label className="sr-only" htmlFor="ask">Your question</label><textarea id="ask" rows={1} value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); } }} placeholder="Ask about a part or a project" className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 outline-none" />{list.length > 0 && <button type="button" aria-label="Start a new conversation" title="New conversation" onClick={() => { setList([]); talk.current = null; }} className="grid size-11 place-items-center rounded-full text-muted hover:bg-surface"><RotateCcw className="size-5" /></button>}<button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-11 place-items-center rounded-full bg-brand text-white transition enabled:hover:scale-105 disabled:opacity-40"><ArrowUp className="size-5" /></button></div>
+      <form className="sticky bottom-3 rounded-lg border bg-bg p-2 shadow-lift focus-within:border-link lg:bottom-4" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
+        <div className="flex items-end gap-2"><label className="sr-only" htmlFor="ask">Your question</label><textarea id="ask" rows={1} value={text} maxLength={1500} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(text); } }} placeholder="Ask about a part or a project" className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent px-3 py-2.5 outline-none" />{list.length > 0 && <button type="button" aria-label="Start a new conversation" title="New conversation" onClick={() => { setList([]); talk.current = null; }} className="grid size-11 place-items-center rounded-md text-muted hover:bg-surface"><RotateCcw className="size-5" /></button>}<button type="submit" disabled={busy || !text.trim()} aria-label="Send" className="grid size-11 place-items-center rounded-md bg-brand text-white transition enabled:hover:scale-105 disabled:opacity-40"><ArrowUp className="size-5" /></button></div>
       </form>
       <p className="mt-2 text-center text-sm text-muted">Answers can be wrong. Check the datasheet before you power anything. Please don&rsquo;t share passwords or card details here.</p>
     </div>
   );
 }
-const Bubble = ({ children }: { children: React.ReactNode }) => <div className="flex animate-rise gap-3"><span aria-hidden className={cn("mt-1 grid size-10 shrink-0 place-items-center rounded-full bg-tile")}><Mark /></span><div className="min-w-0 max-w-[90%] rounded-xl rounded-tl-sm bg-surface px-4 py-3">{children}</div></div>;
+const Bubble = ({ children }: { children: React.ReactNode }) => <div className="flex animate-rise gap-3"><span aria-hidden className={cn("mt-1 grid size-10 shrink-0 place-items-center rounded-md border bg-bg")}><Mark /></span><div className="min-w-0 max-w-[90%] rounded-lg rounded-tl-sm bg-surface px-4 py-3">{children}</div></div>;

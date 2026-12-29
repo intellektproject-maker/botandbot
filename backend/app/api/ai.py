@@ -3,14 +3,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, select
 
-from ..ai import assistant, projects
+from ..ai import assistant, compat, projects
 from ..errors import ApiError, not_found
 from ..india import inr
 from ..models import AIConversation, AIMessage, SavedProject, utcnow
 from ..security.core import client_ip, limiter, new_token, rate_limit, sha256
 from ..services import carts, catalog, invoicing, store_settings
 from .deps import CurrentUser, Db, MaybeUser
-from .schemas import BomPdf, ChatIn, ProjectIn, SaveProject
+from .schemas import BomPdf, ChatIn, PartsIn, ProjectIn, SaveProject
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -51,6 +51,12 @@ def build_project(body: ProjectIn, db: Db) -> dict[str, Any]:
 @router.get("/replacements/{variant_id}")
 def replacements(variant_id: int, db: Db) -> list[dict[str, Any]]:
     return projects.replacements(db, variant_id)
+
+
+@router.post("/compatibility", dependencies=[Depends(rate_limit("compatibility", 90, 300))])
+def compatibility(body: PartsIn, db: Db) -> list[dict[str, Any]]:
+    """The same rule-based checks as the Project Builder, for a kit that the shopper is changing."""
+    return compat.check([carts.sellable(db, i.variant_id).product for i in body.items])
 
 
 def _bom(db: Any, items: list[Any], title: str = "") -> dict[str, Any]:

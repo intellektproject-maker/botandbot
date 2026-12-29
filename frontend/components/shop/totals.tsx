@@ -3,6 +3,7 @@ import { Tag, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { Rupees } from "@/components/ui/number";
 import { api } from "@/lib/api";
 import { cn, inr, pct } from "@/lib/format";
 import type { Cart, Totals } from "@/lib/types";
@@ -17,7 +18,7 @@ export function TotalsList({ t, delivery }: { t: Totals; delivery?: "known" | "l
       {Number(t.points_discount) > 0 && line(`${t.points} reward points`, `−${inr(t.points_discount)}`, "text-ok")}
       {delivery === "known" ? line("Delivery", Number(t.shipping) === 0 ? <>{Number(t.shipping_before_offer) > 0 && <s className="mr-2 font-normal text-muted">{inr(t.shipping_before_offer)}</s>}<span className="text-ok">Free</span></> : inr(t.shipping)) : line("Delivery", <span className="font-normal text-muted">At checkout</span>)}
       {Number(t.cod_fee) > 0 && line("Cash on delivery fee", inr(t.cod_fee))}
-      <div className="mt-2 flex items-baseline justify-between border-t pt-3"><dt className="font-bold">Total</dt><dd className="num text-2xl font-bold">{inr(t.grand_total)}</dd></div>
+      <div className="mt-2 flex items-baseline justify-between border-t pt-3"><dt className="font-bold">Total</dt><dd className="text-2xl font-bold"><Rupees value={t.grand_total} /></dd></div>
       <div className="mt-1 text-sm text-muted">
         <details><summary className="link min-h-6">Includes {inr(t.tax)} GST</summary>
           <div className="mt-1 space-y-0.5">{b.interstate ? <p className="num flex justify-between"><span>IGST</span><span>{inr(b.igst)}</span></p> : <><p className="num flex justify-between"><span>CGST</span><span>{inr(b.cgst)}</span></p><p className="num flex justify-between"><span>{b.sgst_label}</span><span>{inr(b.sgst)}</span></p></>}{b.rates.map((r) => <p key={r.rate} className="num flex justify-between"><span>{pct(r.rate)}% on {inr(r.taxable)}</span><span>{inr(r.tax)}</span></p>)}</div></details>

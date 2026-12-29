@@ -30,6 +30,7 @@
   --animate-up: up .32s var(--ease-snap);
   --animate-side: side .32s var(--ease-snap);
   --animate-rise: rise .5s var(--ease-snap) both;
+  --animate-drift: drift 9s ease-out both;
   --animate-drop: drop .22s var(--ease-snap);
 }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -39,6 +40,7 @@
 @keyframes side { from { transform: translateX(100%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes fill { from { transform: scaleX(0); } }
+@keyframes drift { from { transform: scale(1.045); } }
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
 
 @layer base {
@@ -60,6 +62,8 @@
   /* Pictures: cut-outs sit on a quiet tile and move a little when you point at the card. */
   .shot { transition: transform .5s var(--ease-snap); }
   .card:hover .shot, .card:focus-within .shot { transform: scale(1.045); }
+  /* Lets a render melt into the page instead of ending in a hard edge. */
+  .soft-edge { mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, #000 72%, transparent); mask-composite: intersect; }
   .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); }
 
   .link { color: var(--link); font-weight: 600; text-underline-offset: 3px; }
@@ -81,6 +85,13 @@
   .prose-shop table { width: 100%; border-collapse: collapse; } .prose-shop td, .prose-shop th { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; }
 }
 
+/* Sections that open and close slide, with no script, where the browser can. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { block-size: 0; overflow: clip; transition: block-size .26s var(--ease-snap), content-visibility .26s allow-discrete; }
+  details[open]::details-content { block-size: auto; }
+}
+
 /* Motion. Content is visible without it: these rules only run where the browser supports them and motion is welcome. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
@@ -98,4 +109,3 @@
   *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 @media print { .no-print { display: none !important; } }
-@keyframes confetti { to { transform: translateY(420px) rotate(var(--r)); opacity: 0; } }

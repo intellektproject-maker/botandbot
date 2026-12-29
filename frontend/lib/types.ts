@@ -3,7 +3,7 @@ export type Money = string;
 
 export type Card = {
   id: number; name: string; slug: string; kind: "simple" | "kit"; sku: string; variant_id: number; variant_count: number; brand: string | null; category: { name: string; slug: string };
-  short_description: string; image: string | null; image_alt: string; art: string; price: Money; regular_price: Money; discount_pct: number; promo_label: string | null; promo_ends_at: string | null;
+  short_description: string; image: string | null; image_2: string | null; image_alt: string; key_specs: { label: string; value: string }[]; art: string; price: Money; regular_price: Money; discount_pct: number; promo_label: string | null; promo_ends_at: string | null;
   stock: number; in_stock: boolean; low_stock: boolean; min_qty: number; max_qty: number; voltage: string; current: string; rating: string; rating_count: number; is_new: boolean; is_demo: boolean;
 };
 export type Variant = { id: number; sku: string; title: string; options: Record<string, string>; price: Money; regular_price: Money; stock: number; min_qty: number; max_qty: number; tiers: { min_qty: number; unit_price: Money }[] };

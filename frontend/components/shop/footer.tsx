@@ -1,6 +1,7 @@
 "use client";
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,8 @@ const COLUMNS: [string, [string, string][]][] = [
 
 export function Footer() {
   const { store, lang } = useShop(), { contact, seller, social } = store, { busy, run, errorFor } = useAction(), [done, setDone] = useState("");
+  const path = usePathname();
+  if (path === "/checkout") return <footer className="no-print mt-10 border-t py-6 text-sm text-muted"><div className="wrap flex max-w-6xl flex-wrap gap-x-6 gap-y-2"><span className="mr-auto">© {new Date().getFullYear()} {seller.legal_name}</span>{[["/shipping-policy", "Shipping"], ["/cancellation-refund-policy", "Refunds"], ["/privacy-policy", "Privacy"], ["/terms-and-conditions", "Terms"], ["/support", "Help"]].map(([h, n]) => <Link key={h} href={h} className="hover:text-ink hover:underline">{n}</Link>)}</div></footer>;
   const links = Object.entries(social).filter(([, v]) => /^https:\/\//.test(v));
   return (
     <footer className="no-print mt-14 bg-navy pb-24 text-white lg:pb-8 [--line:rgb(255_255_255/.14)] [--muted:#a9b4c8] [--ink:#ffffff] [--link:#a9c2ff]">

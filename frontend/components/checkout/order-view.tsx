@@ -1,5 +1,5 @@
 "use client";
-import { CircleCheck, CircleX, Clock3, ExternalLink, FileDown, PackageCheck, RotateCcw } from "lucide-react";
+import { CircleX, ClipboardCheck, Clock3, ExternalLink, FileDown, House, MapPin, Package, PackageCheck, RotateCcw, Truck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { useAction, useShop } from "@/components/shop/provider";
 import { Badge, Empty, Notice, Skeleton, type Tone } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { Check, Textarea } from "@/components/ui/field";
+import { m } from "@/components/ui/motion";
 import { Overlay } from "@/components/ui/overlay";
 import { api, ApiFail, download, message } from "@/lib/api";
 import { cn, dayTime, inr, pct, plural, titleCase } from "@/lib/format";
@@ -18,6 +19,7 @@ import { pay, tokenHeader } from "./pay";
 import { TrackLine } from "./track-line";
 
 const STEPS = ["Confirmed", "Packed", "Shipped", "Out for delivery", "Delivered"];
+const ICONS = [ClipboardCheck, Package, Truck, MapPin, House];
 const AT: Record<string, number> = { pending_payment: -1, payment_failed: -1, confirmed: 0, processing: 0, packed: 1, ready: 1, shipped: 2, in_transit: 2, out_for_delivery: 3, delivered: 4, return_requested: 4, return_approved: 4, returned: 4 };
 export const orderTone = (s: string): Tone => (["cancelled", "payment_failed"].includes(s) ? "bad" : ["pending_payment", "return_requested", "refund_initiated"].includes(s) ? "warn" : s === "delivered" || s === "refunded" ? "ok" : "neutral");
 
@@ -25,18 +27,17 @@ export function Progress({ status, timeline, shipments }: { status: string; time
   const at = AT[status];
   return (
     <div>
-      {at !== undefined && at >= 0 && <TrackLine steps={STEPS} at={at} />}
+      {at !== undefined && at >= 0 && <div className="panel px-2 py-6 sm:px-6 sm:py-8"><TrackLine steps={STEPS} icons={ICONS} at={at} done={at === STEPS.length - 1} /></div>}
       <div className="mt-8 grid gap-8 md:grid-cols-2">
-        <section><h2 className="mb-3 text-lg">Order history</h2><ol className="space-y-3 border-l-2 pl-5">{[...timeline].reverse().map((t, i) => <li key={i} className="relative"><span aria-hidden className={cn("absolute -left-[27px] top-1.5 size-3 rounded-full border-2 border-bg", i === 0 ? "bg-brand" : "bg-line")} /><b>{t.label}</b>{t.note && <span className="block text-sm text-muted">{t.note}</span>}<time dateTime={t.at} className="block text-sm text-muted">{dayTime(t.at)}</time></li>)}</ol></section>
-        {shipments.length > 0 && <section><h2 className="mb-3 text-lg">Parcel</h2>{shipments.map((s, i) => <div key={i} className="mb-5 rounded-lg bg-surface p-4"><p className="flex flex-wrap items-center justify-between gap-2"><b>{s.direction === "return" ? "Return parcel, " : ""}{s.courier || "Courier"}</b><Badge>{titleCase(s.status)}</Badge></p>{s.awb && <p className="mt-1 text-sm text-muted">Tracking number <span className="font-mono text-ink">{s.awb}</span></p>}{/^https:\/\//.test(s.tracking_url) && <a href={s.tracking_url} target="_blank" rel="noreferrer" className="link mt-2 inline-flex min-h-9 items-center gap-2">Track with the courier<ExternalLink className="size-4" aria-hidden /></a>}<ul className="mt-2 space-y-2 text-sm">{s.events.map((e, j) => <li key={j}><b>{e.status}</b>{e.location && `, ${e.location}`}{e.description && e.description !== e.status && <span className="block text-muted">{e.description}</span>}<span className="block text-muted">{dayTime(e.at)}</span></li>)}</ul>{!s.events.length && <p className="mt-2 text-sm text-muted">The courier has not scanned this parcel yet.</p>}</div>)}</section>}
+        <section><h2 className="mb-3 text-lg">Order history</h2><ol className="space-y-4 border-l-2 pl-5">{[...timeline].reverse().map((t, i) => <li key={i} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}><span aria-hidden className={cn("absolute -left-[28px] top-1 size-3.5 rounded-full border-[3px] border-bg", i === 0 ? "bg-brand ring-3 ring-brand/20" : "bg-muted/50")} /><b>{t.label}</b>{t.note && <span className="block text-sm text-muted">{t.note}</span>}<time dateTime={t.at} className="block text-sm text-muted">{dayTime(t.at)}</time></li>)}</ol></section>
+        {shipments.length > 0 && <section><h2 className="mb-3 text-lg">Parcel</h2>{shipments.map((s, i) => <div key={i} className="panel mb-4 p-4 sm:p-5"><p className="flex flex-wrap items-center justify-between gap-2"><b>{s.direction === "return" ? "Return parcel, " : ""}{s.courier || "Courier"}</b><Badge>{titleCase(s.status)}</Badge></p>{s.awb && <p className="mt-1 text-sm text-muted">Tracking number <span className="font-mono text-ink">{s.awb}</span></p>}{/^https:\/\//.test(s.tracking_url) && <a href={s.tracking_url} target="_blank" rel="noreferrer" className="link mt-2 inline-flex min-h-9 items-center gap-2">Track with the courier<ExternalLink className="size-4" aria-hidden /></a>}<ul className="mt-2 space-y-2 text-sm">{s.events.map((e, j) => <li key={j}><b>{e.status}</b>{e.location && `, ${e.location}`}{e.description && e.description !== e.status && <span className="block text-muted">{e.description}</span>}<span className="block text-muted">{dayTime(e.at)}</span></li>)}</ul>{!s.events.length && <p className="mt-2 text-sm text-muted">The courier has not scanned this parcel yet.</p>}</div>)}</section>}
       </div>
     </div>
   );
 }
 
-function Confetti() {
-  return <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden">{Array.from({ length: 22 }, (_, i) => <i key={i} className="absolute -top-3 h-3 w-1.5 rounded-[1px]" style={{ left: `${(i * 37) % 100}%`, background: ["#fff", "#5ff0ff", "#ffb229"][i % 3], animation: `confetti ${1.6 + (i % 5) * 0.3}s ${(i % 7) * 0.09}s cubic-bezier(.2,.6,.5,1) both`, "--r": `${(i % 2 ? 1 : -1) * (180 + i * 30)}deg` } as React.CSSProperties} />)}</span>;
-}
+/** The circle and the tick draw themselves once. */
+const Tick = () => <svg viewBox="0 0 52 52" className="size-14" fill="none" aria-hidden><m.circle cx="26" cy="26" r="23" stroke="#3ddc97" strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.6 }} /><m.path d="M16 27l7 7 14-15" stroke="#3ddc97" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.5 }} /></svg>;
 
 function Hero({ o, result, onPay, busy }: { o: Order; result: string | null; onPay: () => void; busy: boolean }) {
   if (o.can_pay) {
@@ -50,7 +51,7 @@ function Hero({ o, result, onPay, busy }: { o: Order; result: string | null; onP
     );
   }
   if (result && ["confirmed", "processing"].includes(o.status)) return (
-    <div className="relative overflow-hidden rounded-xl bg-brand p-6 text-white sm:p-9"><Confetti /><CircleCheck className="size-10 animate-pop" aria-hidden /><h1 className="mt-3 text-3xl sm:text-4xl">Thank you, {o.customer_name.split(" ")[0]}</h1><p className="mt-2 max-w-xl text-white/95">Your order is confirmed. {o.payment_method === "cod" ? `Please keep ${inr(o.grand_total)} ready for the courier. ` : "We have received your payment. "}We sent the details to {o.email}.</p></div>
+    <div className="relative overflow-hidden rounded-lg bg-navy p-6 text-white sm:p-10"><Tick /><h1 className="mt-3 text-3xl sm:text-4xl">Thank you, {o.customer_name.split(" ")[0]}</h1><p className="mt-2 max-w-xl text-white/95">Your order is confirmed. {o.payment_method === "cod" ? `Please keep ${inr(o.grand_total)} ready for the courier. ` : "We have received your payment. "}We sent the details to {o.email}.</p></div>
   );
   return null;
 }
