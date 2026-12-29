@@ -87,17 +87,20 @@ def test_uploads_are_copied_once_and_can_be_put_back(monkeypatch, tmp_path):
 
     class Bucket:
         def __init__(self):
-            self.objects = SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(key=k, size=len(v), Object=lambda v=v: SimpleNamespace(download_file=lambda p: open(p, "wb").write(v))) for k, v in list(stored.items())])
+            self.objects = SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(key=k, size=len(v), Object=lambda v=v: SimpleNamespace(download_file=lambda p: open(p, "wb").write(v))) for k, v in list(stored.items()) if k.startswith(Prefix)])
 
         def upload_file(self, path, key):
             stored[key] = open(path, "rb").read()
+
+        def put_object(self, Key, Body):
+            stored[Key] = Body
     monkeypatch.setattr(u, "ROOT", tmp_path)
     monkeypatch.setattr(u, "_bucket", Bucket)
     monkeypatch.setattr(u.config, "uploads_backup_bucket", "copies")
     photo = tmp_path / "public/products/a.webp"
     photo.parent.mkdir(parents=True)
     photo.write_bytes(b"photo")
-    assert u.save() == 1 and u.save() == 0
+    assert u.save() == 1 and u.save() == 0 and stored[u.STAMP].startswith(b"1 files")
     photo.unlink()
     stored["uploads/../../outside"] = b"bad"
     assert u.restore() == 1 and photo.read_bytes() == b"photo" and not (tmp_path.parent.parent / "outside").exists()

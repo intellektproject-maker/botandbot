@@ -65,7 +65,14 @@ services:
     image: n8nio/n8n:latest
     profiles: [automation]
     restart: unless-stopped
-    environment: { GENERIC_TIMEZONE: Asia/Kolkata, TZ: Asia/Kolkata, N8N_DIAGNOSTICS_ENABLED: "false", NODE_FUNCTION_ALLOW_BUILTIN: crypto }
+    environment:
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto # the workflow checks the store's signature
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false" # it reads the two values below
+      N8N_WEBHOOK_SECRET: ${N8N_WEBHOOK_SECRET:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     ports: ["127.0.0.1:5678:5678"]
     volumes: ["n8n:/home/node/.n8n", "./automation:/automation:ro"]
 

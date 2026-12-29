@@ -1,0 +1,48 @@
+# Admin guide
+
+The guide with links and tables to print or share is the [Botandbot admin guide](https://claude.ai/artifact/VV5FjcRWjNGN37jPxG4N5S). This is the short version. The admin is at `/admin`.
+
+## First day
+
+1. Open the one-time link, choose a password, and sign in.
+2. Turn on two-step sign-in under your account, **Security**.
+3. Open **Launch checklist** in the admin. It shows what is still missing.
+
+## Products
+
+- **One:** **Products**, **Add product**. Fill name, category, price, SKU, photos, specifications, weight, HSN and GST. **Save** keeps a draft. **Save and put on sale** shows it to customers. Then set the stock with **Change stock**.
+- **Many:** **Products**, **Import from Excel**. A new product needs `sku`, `name`, `category`, `price` and `gst_rate`. You see every change before anything is saved.
+- **Photos for many products:** name the files `SKU-1.jpg`, `SKU-2.jpg` and drop them on **Pictures**.
+- **Kits:** choose "Kit made of other products" and pick the parts. Stock and GST come from the parts.
+
+## Orders
+
+| Step | Button |
+| --- | --- |
+| Paid order arrives | **Start packing**, then **Packing slip** |
+| Box is closed | **Mark as packed** |
+| Courier | **Send the parcel**, with Shiprocket or your own courier |
+| Customer changes their mind before it leaves | **Cancel this order**, then **Refund** |
+| Return | **Returns**: **Approve**, then **The items are here and checked**, then refund |
+| Yellow box on an order | Read it, settle it, **Mark as dealt with** |
+
+## Stock
+
+**Inventory**, **Change stock**: "Stock arrived", "I counted the shelf" or "Remove stock". Orders to suppliers are under **Purchase orders**. **Everything arrived**, then **Add to stock**, adds the goods.
+
+## Marketing and content
+
+Coupons, sales, banners, pages, articles and projects all work the same way: **Add new**, fill, **Save**. Campaign emails go only to customers who agreed. AI drafts go live only after **Approve and publish**.
+
+## Staff
+
+**Staff and roles**, **Invite someone**. Roles: Owner, Catalogue manager, Operations, Finance, Support, Marketing, or your own. The **Audit log** shows who did what.
+
+## When something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| Paid, but shown as unpaid | **Payments and refunds**, **Check with Razorpay now** |
+| Email did not arrive | **Audit log**, **Emails and messages** |
+| Product missing in the shop | It is a draft, or its category is off |
+| Whole site down | See [operations.md](operations.md) |

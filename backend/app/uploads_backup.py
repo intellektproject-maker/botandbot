@@ -9,6 +9,7 @@ from .integrations.storage import ROOT
 
 log = logging.getLogger("shop.worker")
 PREFIX = "uploads/"
+STAMP = "uploads-last-run.txt"  # its time in the bucket shows that the copies still work, also when there was nothing new
 
 
 def _bucket() -> Any:
@@ -27,11 +28,13 @@ def save() -> int:
         return 0
     bucket, sent = _bucket(), 0
     there = {o.key: o.size for o in bucket.objects.filter(Prefix=PREFIX)}
-    for path in (p for p in ROOT.rglob("*") if p.is_file()):
+    files = [p for p in ROOT.rglob("*") if p.is_file()]
+    for path in files:
         key = PREFIX + path.relative_to(ROOT).as_posix()
         if there.get(key) != path.stat().st_size:
             bucket.upload_file(str(path), key)
             sent += 1
+    bucket.put_object(Key=STAMP, Body=f"{len(files)} files in the store, {sent} new ones copied\n".encode())
     return sent
 
 
