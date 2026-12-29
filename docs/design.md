@@ -27,6 +27,8 @@ Movement shows what happened: a price rolls to its new number, the cart drawer s
 
 "From our shelf to your door" on the home page is a line drawing of an order: picked, checked, packed, delivered. It is our own drawing, in `components/home/order-line.tsx`, with no animation library. One 12 second clock moves every part, only while the drawing is on the screen. Change the words of each step in `STEPS` at the top of that file.
 
+The genie comes once in a visit, after 70 seconds with the store on the screen. He is one picture (`public/studio/genie/genie.webp`) on a grid of points that the graphics card moves: `components/shop/genie-gl.ts` holds the movement, `genie-stage.tsx` the order of events and his words, `genie.tsx` when he may come. Nothing of him is loaded in the first minute. He never comes during checkout or sign-in, while someone types, or over an open panel. The movement is made for this picture, so a new character needs new positions for the arm, head and eyes in the shader. Time, words and on or off are in the admin under Settings, Assistant.
+
 ## Tools: used and not used
 
 The brief named 15 tools and asked not to install all of them. These were chosen for speed and for one consistent look.
@@ -49,7 +51,7 @@ The brief named 15 tools and asked not to install all of them. These were chosen
 
 | Asset | Source | Licence |
 | --- | --- | --- |
-| Photographs in `public/studio/scenes` | Supplied by the owner | The owner's |
+| Photographs in `public/studio/scenes`, the genie in `public/studio/genie` | Supplied by the owner | The owner's |
 | Small product stand-ins in `public/studio` | Modelled and rendered for this store | The owner's |
 | Archivo, Inter, JetBrains Mono | Font files in `app/fonts`, with their licence texts | SIL Open Font License 1.1 |
 | Lucide icons | npm | ISC |

@@ -63,7 +63,8 @@ def store(db: Db) -> dict[str, Any]:
     return {**{g: s[g] for g in store_settings.PUBLIC_GROUPS}, "seller": {k: seller[k] for k in ("legal_name", "address", "gstin", "cin", "grievance_officer", "grievance_contact")},
             "checkout": {k: s["checkout"][k] for k in ("free_shipping_above", "guest_checkout", "cod_enabled")}, "return_window_days": s["shipping"]["return_window_days"],
             "loyalty": {"enabled": s["loyalty"]["enabled"], "earn_per_100": s["loyalty"]["earn_per_100"], "point_value": s["loyalty"]["point_value"]},
-            "assistant": {"enabled": s["ai"]["assistant_enabled"], "greeting": s["ai"]["greeting"], "mode": "ai" if providers.provider_name() else "catalogue"},
+            "assistant": {"enabled": s["ai"]["assistant_enabled"], "greeting": s["ai"]["greeting"], "mode": "ai" if providers.provider_name() else "catalogue",
+                          "helper": {"enabled": s["ai"]["helper_enabled"], "seconds": s["ai"]["helper_seconds"], "message": s["ai"]["helper_message"]}},
             "payments_mode": config.razorpay_mode, "categories": [node(c) for c in kids.get(None, [])],
             "announcements": [{"title": b.title, "link_url": b.link_url} for b in db.scalars(select(Banner).where(Banner.placement == "announcement", *_live(Banner)).order_by(Banner.position))],
             "states": [{"code": k, "name": v} for k, v in sorted(STATES.items(), key=lambda x: x[1])]}

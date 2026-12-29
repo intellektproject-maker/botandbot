@@ -29,7 +29,7 @@ export type Store = {
   home: { sections: string[]; builder_image: string; bulk_image: string; about_image: string }; seo: { default_description: string; google_site_verification: string; ga_measurement_id: string };
   artwork: { pictures: Record<string, string> }; localisation: { languages: string[] }; demo: { is_demo_catalogue: boolean };
   seller: { legal_name: string; address: string; gstin: string; cin: string; grievance_officer: string; grievance_contact: string }; checkout: { free_shipping_above: number; guest_checkout: boolean; cod_enabled: boolean };
-  return_window_days: number; loyalty: { enabled: boolean; earn_per_100: number; point_value: number }; assistant: { enabled: boolean; greeting: string; mode: "ai" | "catalogue" }; payments_mode: string;
+  return_window_days: number; loyalty: { enabled: boolean; earn_per_100: number; point_value: number }; assistant: { enabled: boolean; greeting: string; mode: "ai" | "catalogue"; helper: { enabled: boolean; seconds: number; message: string } }; payments_mode: string;
   categories: CategoryNode[]; announcements: { title: string; link_url: string | null }[]; states: { code: string; name: string }[];
 };
 export type ProjectCard = { slug: string; title: string; summary: string; skill_level: string; controller: string; build_hours: number; art: string; image: string | null; is_featured: boolean; cost: Money; part_count: number; complete: boolean; all_in_stock: boolean };

@@ -44,7 +44,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "loyalty": {"enabled": True, "earn_per_100": 1, "point_value": 1, "max_redeem_pct": 20, "min_redeem": 50,
                 "referral_points": 50},
     "ai": {"assistant_enabled": True, "daily_messages_guest": 15, "daily_messages_user": 60,
-           "greeting": "Tell me what you want to build, and I'll find parts that work together.", "extra_guidance": ""},
+           "greeting": "Tell me what you want to build, and I'll find parts that work together.", "extra_guidance": "",
+           # The genie who offers help after some time in the store
+           "helper_enabled": True, "helper_seconds": 70, "helper_message": "Dei kanna, help venum ha da?"},
     "home": {"sections": ["hero", "categories", "best_sellers", "projects", "deals", "kits", "new_arrivals", "brands",
                           "guides"],
              # Pictures of the wide panels. Change them in the admin under Pictures.

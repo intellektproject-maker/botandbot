@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CartSheet } from "@/components/shop/cart-sheet";
 import { Analytics, CompareBar } from "@/components/shop/extras";
 import { Footer } from "@/components/shop/footer";
+import { Genie } from "@/components/shop/genie";
 import { NavProgress } from "@/components/shop/nav-progress";
 import { Header, TabBar } from "@/components/shop/header";
 import { ShopProvider } from "@/components/shop/provider";
@@ -25,7 +26,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       {store.demo.is_demo_catalogue && <p className="bg-warn-bg py-2 text-center text-sm font-medium text-warn"><span className="wrap block">Preview store. Products, prices and stock are samples, so please do not order yet.</span></p>}
       <main id="main" tabIndex={-1} className="min-h-[60dvh] outline-none">{children}</main>
       <Footer />
-      <CompareBar /><TabBar /><CartSheet /><Analytics nonce={nonce} />
+      <CompareBar /><TabBar /><CartSheet /><Genie /><Analytics nonce={nonce} />
     </ShopProvider></MotionRoot>
   );
 }
