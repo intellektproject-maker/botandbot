@@ -1,0 +1,18 @@
+# One Linux server with its own HTTPS. Point the domain at the server first, then:
+#   docker compose -f docker-compose.yml -f infrastructure/compose.prod.yml --env-file .env.production up -d --build
+services:
+  api:
+    env_file: !override [{ path: .env.production, required: true }]
+    environment: { ENVIRONMENT: production, SMTP_HOST: "${SMTP_HOST:-}", SMTP_PORT: "${SMTP_PORT:-587}", SMTP_TLS: "${SMTP_TLS:-true}" }
+    ports: !reset []
+  web:
+    ports: !reset []
+  mail: { profiles: [never] }
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment: { DOMAIN: "${DOMAIN:?Set DOMAIN in .env.production}" }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./infrastructure/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: { web: { condition: service_healthy } }
+volumes: { caddy: {} }

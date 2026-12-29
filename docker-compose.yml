@@ -1,0 +1,72 @@
+# Runs the whole store on one computer: Windows, macOS or Linux with Docker Desktop.
+#   docker compose up -d --build
+#   docker compose run --rm api python -m app.seed --demo
+#   docker compose run --rm api python -m app.seed create-admin you@example.com
+# Then open http://localhost:3000. Emails that the store would send appear at http://localhost:8025.
+name: botandbot
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only-password}
+    volumes: [db:/var/lib/postgresql]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U shop -d shop"], interval: 5s, timeout: 3s, retries: 20 }
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgresql+psycopg://shop:${POSTGRES_PASSWORD:-local-only-password}@db:5432/shop
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_TLS: ${SMTP_TLS:-false}
+      MEDIA_DIR: /data/media
+    volumes: [media:/data/media]
+    ports: ["127.0.0.1:8000:8000"] # API documentation at http://localhost:8000/docs, on this computer only
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    build: { context: ./frontend, args: { MEDIA_HOST: "${MEDIA_HOST:-}" } }
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      MEDIA_HOST: ${MEDIA_HOST:-}
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+    ports: ["${WEB_PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+  mail: # catches every email, so nothing leaves your computer while you test
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
+  backup: # docker compose run --rm backup            restore: docker compose run --rm -e CONFIRM=yes backup restore 20270101-0200
+    image: postgres:18-alpine
+    profiles: [tools]
+    environment: { PGHOST: db, PGUSER: shop, PGDATABASE: shop, PGPASSWORD: "${POSTGRES_PASSWORD:-local-only-password}", KEEP_DAYS: "${BACKUP_KEEP_DAYS:-14}" }
+    volumes: ["./scripts:/scripts:ro", "./backups:/backups", "media:/media"]
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    depends_on: { db: { condition: service_healthy } }
+
+  redis: # optional: shared rate limits when more than one API container runs. Set REDIS_URL=redis://redis:6379/0
+    image: redis:8-alpine
+    profiles: [redis]
+    restart: unless-stopped
+
+  n8n: # optional automations: docker compose --profile automation up -d
+    image: n8nio/n8n:latest
+    profiles: [automation]
+    restart: unless-stopped
+    environment: { GENERIC_TIMEZONE: Asia/Kolkata, TZ: Asia/Kolkata, N8N_DIAGNOSTICS_ENABLED: "false", NODE_FUNCTION_ALLOW_BUILTIN: crypto }
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: ["n8n:/home/node/.n8n", "./automation:/automation:ro"]
+
+volumes: { db: {}, media: {}, n8n: {} }

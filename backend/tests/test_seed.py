@@ -23,6 +23,8 @@ def test_removing_demo_data_keeps_real_products_and_orders(db, product, shopper)
     db.expire_all()
     assert not db.scalar(select(func.count()).select_from(Product).where(Product.is_demo, Product.status == "active"))
     assert db.get(Product, mine.product_id).status == "active"
+    project = shopper.api("GET", "/projects/line-follower-robot")
+    assert project["required"] == [] and any("Uno R3" in m["name"] for m in project["missing"])  # still useful, only without prices
     assert db.scalar(select(Order.status).where(Order.number == order["order_number"])) == "confirmed"
     assert shopper.api("GET", "/store")["demo"]["is_demo_catalogue"] is False
 

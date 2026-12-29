@@ -158,10 +158,11 @@ def remove_demo(db) -> None:
     db.execute(update(Coupon).where(Coupon.code.in_(["WELCOME10", "SHIPFREE", "SENSOR50"])).values(is_active=False))
     db.execute(update(Promotion).where(Promotion.name == "Demo sensor sale").values(is_active=False))
     db.execute(update(Warehouse).where(Warehouse.code == "CHN", Warehouse.name.like("%(demo)")).values(is_active=False))
-    db.execute(update(ProjectTemplate).values(is_published=False))
+    for i in db.scalars(select(ProjectTemplateItem).join(ProductVariant).join(Product).where(Product.is_demo)):
+        i.name, i.variant_id = i.name or i.variant.label, None
     store_settings.save(db, "demo", {"is_demo_catalogue": False})
     db.commit()
-    print(f"{n} demo products are archived. Project templates are hidden until you relink their parts to your own products.")
+    print(f"{n} demo products are archived. The projects stay, and list these parts by name until you choose your own products for them.")
 
 
 def create_admin(db, email: str) -> None:
