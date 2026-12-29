@@ -49,6 +49,7 @@ export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fi
   );
   const clear = () => push((p) => { [...p.keys()].forEach((k) => { if (k !== "q" && k !== "sort" && !fixed.includes(k)) p.delete(k); }); });
   const link = (n: number) => { const p = new URLSearchParams(params.toString()); if (n > 1) p.set("page", String(n)); else p.delete("page"); return `${path}${p.size ? `?${p}` : ""}`; };
+  if (!data.total && !active.length) return <Empty title={params.get("q") ? "No products match" : "Nothing here yet"} art={<Robot pose="search" stand="ultrasonic" />} action={<><Button asChild><Link href="/products">See all products</Link></Button><Button asChild variant="outline"><Link href="/request-quote">Request a part</Link></Button></>}>{emptyText ?? "Try a more general word."}</Empty>; // nothing to filter or sort
   return (
     <div className="grid gap-8 lg:grid-cols-[248px_1fr]">
       <aside aria-label="Filters" className="panel hidden self-start px-4 pb-2 pt-1 lg:block">{filters}</aside>

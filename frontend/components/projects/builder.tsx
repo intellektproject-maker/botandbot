@@ -10,12 +10,12 @@ import { Notice } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/field";
 import { api } from "@/lib/api";
-import { cn, inr } from "@/lib/format";
-import type { Check, Connection, Part, ProjectCard, Resource } from "@/lib/types";
+import { cn, inr, plural } from "@/lib/format";
+import type { Check, Connection, MissingPart, Part, ProjectCard, Resource } from "@/lib/types";
 import { Checks, Resources, Wiring } from "./details";
 import { PartsPicker } from "./kit-list";
 
-type Plan = { mode: string; template: string | null; title: string; overview: string; required: Part[]; optional: Part[]; total: string; budget: { budget: string; within: boolean; difference: string } | null; owned_removed: string[]; connections: Connection[]; resources: Resource[]; notes: string[]; checks: Check[] };
+type Plan = { mode: string; template: string | null; title: string; overview: string; required: Part[]; optional: Part[]; total: string; budget: { budget: string; within: boolean; difference: string } | null; owned_removed: string[]; connections: Connection[]; resources: Resource[]; notes: string[]; missing: MissingPart[]; checks: Check[] };
 const BOARDS = ["Arduino Uno", "Arduino Nano", "ESP32", "ESP8266", "Raspberry Pi", "Raspberry Pi Pico", "STM32"];
 
 export function Builder({ templates }: { templates: ProjectCard[] }) {
@@ -35,19 +35,19 @@ export function Builder({ templates }: { templates: ProjectCard[] }) {
           {error && <Notice tone="bad">{error.message}</Notice>}
           <Button type="submit" size="lg" block busy={busy}><Sparkles className="size-5" aria-hidden />Plan my project</Button>
         </form>
-        <div><h2 className="mb-4 text-xl">Or start from a tested build</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{templates.map((t) => <li key={t.slug}><button type="button" disabled={busy} onClick={() => { router.replace(`/project-builder?template=${t.slug}`, { scroll: false }); started.current = true; void build(read(t.slug)); }} className={cn("card group panel h-full w-full overflow-hidden text-left transition hover:border-ink/25 hover:shadow-lift", plan?.template === t.slug && "ring-2 ring-brand")}><span className="relative block aspect-[4/3] overflow-hidden bg-tile"><Image src={t.image || studio(t.art)} alt="" fill sizes="220px" className={cn("shot", t.image ? "object-cover" : "object-contain")} /></span><span className="block p-3"><span className="block text-[15px] font-semibold leading-snug">{t.title}</span><span className="num text-sm text-muted">{inr(t.cost)}</span></span></button></li>)}</ul></div>
+        <div><h2 className="mb-4 text-xl">Or start from a tested build</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{templates.map((t) => <li key={t.slug}><button type="button" disabled={busy} onClick={() => { router.replace(`/project-builder?template=${t.slug}`, { scroll: false }); started.current = true; void build(read(t.slug)); }} className={cn("card group panel h-full w-full overflow-hidden text-left transition hover:border-ink/25 hover:shadow-lift", plan?.template === t.slug && "ring-2 ring-brand")}><span className="relative block aspect-[4/3] overflow-hidden bg-tile"><Image src={t.image || studio(t.art)} alt="" fill sizes="220px" className={cn("shot", t.image ? "object-cover" : "object-contain")} /></span><span className="block p-3"><span className="block text-[15px] font-semibold leading-snug">{t.title}</span><span className="num text-sm text-muted">{t.complete ? inr(t.cost) : plural(t.part_count, "part")}</span></span></button></li>)}</ul></div>
       </div>
       {busy && !plan && <div role="status" className="py-14 text-center"><div className="mx-auto w-32 animate-drift"><ProductArt name="kit-arduino" /></div><p className="mt-3 font-semibold">Picking parts that work together…</p></div>}
       {plan && (
         <div ref={out} tabIndex={-1} className={cn("mt-14 scroll-mt-36 outline-none transition-opacity", busy && "opacity-50")} aria-live="polite">
           <h2 className="text-3xl">{plan.title}</h2><p className="mt-3 max-w-3xl whitespace-pre-line text-muted">{plan.overview.replace(/\*\*/g, "")}</p>
           <div className="mt-4 space-y-2">
-            {plan.budget && <Notice tone={plan.budget.within ? "ok" : "warn"}>{plan.budget.within ? `Within your budget, with ${inr(plan.budget.difference)} left.` : `The required parts cost ${inr(plan.budget.difference)} more than your budget. Replace a part or remove one you can do without.`}</Notice>}
+            {plan.budget && !plan.missing.some((x) => !x.is_optional) && <Notice tone={plan.budget.within ? "ok" : "warn"}>{plan.budget.within ? `Within your budget, with ${inr(plan.budget.difference)} left.` : `The required parts cost ${inr(plan.budget.difference)} more than your budget. Replace a part or remove one you can do without.`}</Notice>}
             {plan.mode === "search" && <Notice tone="warn">This is a list of matching parts, not a tested design. <Link href="/request-quote?kind=custom_kit" className="link">Ask our team</Link> to plan it with you.</Notice>}
             {plan.mode === "ai" && <Notice>AI wrote this plan. Prices and stock come from our catalogue. Check the wiring against each datasheet before you power it.</Notice>}
             {plan.owned_removed.length > 0 && <Notice>Left out because you have them: {plan.owned_removed.join(", ")}.</Notice>}{plan.notes.map((x) => <Notice key={x}>{x}</Notice>)}
           </div>
-          <div className="mt-8 grid items-start gap-12 lg:grid-cols-[1.15fr_1fr]"><PartsPicker key={n} title={plan.title} required={plan.required} optional={plan.optional} inputs={{ template: plan.template ?? "", overview: plan.overview.slice(0, 600) }} /><div className="space-y-10"><Checks items={plan.checks} /><Wiring items={plan.connections} /><Resources items={plan.resources} /></div></div>
+          <div className="mt-8 grid items-start gap-12 lg:grid-cols-[1.15fr_1fr]"><PartsPicker key={n} title={plan.title} required={plan.required} optional={plan.optional} missing={plan.missing} inputs={{ template: plan.template ?? "", overview: plan.overview.slice(0, 600) }} /><div className="space-y-10"><Checks items={plan.checks} /><Wiring items={plan.connections} /><Resources items={plan.resources} /></div></div>
         </div>
       )}
     </>

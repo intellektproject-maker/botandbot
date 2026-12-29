@@ -36,20 +36,23 @@ export function Shelf({ title, sub, href, items }: { title: string; sub?: string
   );
 }
 
+/** Used in ids, which cannot hold spaces. */
+const slug = (s: string) => s.toLowerCase().replace(/\W+/g, "-");
+
 /** Several shelves in the space of one. The line under the tab slides to your choice. */
 export function TabbedShelf({ tabs }: { tabs: { title: string; href: string; items: Card[] }[] }) {
-  const live = tabs.filter((x) => x.items.length), [at, setAt] = useState(live[0]?.title), tab = live.find((x) => x.title === at) ?? live[0];
+  const live = tabs.filter((x) => x.items.length), [at, setAt] = useState(""), tab = live.find((x) => slug(x.title) === at) ?? live[0];
   if (!tab) return null;
   return (
     <section aria-label="Products to look at" className="reveal py-8 sm:py-10"><div className="wrap">
-      <Tabs.Root value={tab.title} onValueChange={setAt}>
+      <Tabs.Root value={slug(tab.title)} onValueChange={setAt}>
         <div className="mb-5 flex items-end gap-4 border-b">
           <Tabs.List aria-label="Choose a list" className="no-bar -mb-px flex min-w-0 flex-1 gap-5 overflow-x-auto sm:gap-8">
-            {live.map((x) => <Tabs.Trigger key={x.title} value={x.title} className="display relative shrink-0 pb-3 pt-1 text-lg text-muted transition-colors hover:text-ink data-[state=active]:text-ink sm:text-[24px]">{x.title}{x.title === tab.title && <m.span layoutId="shelf-line" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 480, damping: 40 }} aria-hidden />}</Tabs.Trigger>)}
+            {live.map((x) => <Tabs.Trigger key={x.title} value={slug(x.title)} className="display relative shrink-0 pb-3 pt-1 text-lg text-muted transition-colors hover:text-ink data-[state=active]:text-ink sm:text-[24px]">{x.title}{x.title === tab.title && <m.span layoutId="shelf-line" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-brand dark:bg-link" transition={{ type: "spring", stiffness: 480, damping: 40 }} aria-hidden />}</Tabs.Trigger>)}
           </Tabs.List>
           <Link href={tab.href} className="link shrink-0 pb-3.5">View all</Link>
         </div>
-        {live.map((x) => <Tabs.Content key={x.title} value={x.title} tabIndex={-1} className="outline-none"><m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Strip items={x.items} name={x.title} /></m.div></Tabs.Content>)}
+        {live.map((x) => <Tabs.Content key={x.title} value={slug(x.title)} tabIndex={-1} className="outline-none"><m.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}><Strip items={x.items} name={x.title} /></m.div></Tabs.Content>)}
       </Tabs.Root>
     </div></section>
   );

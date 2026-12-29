@@ -32,12 +32,14 @@ export type Store = {
   return_window_days: number; loyalty: { enabled: boolean; earn_per_100: number; point_value: number }; assistant: { enabled: boolean; greeting: string; mode: "ai" | "catalogue" }; payments_mode: string;
   categories: CategoryNode[]; announcements: { title: string; link_url: string | null }[]; states: { code: string; name: string }[];
 };
-export type ProjectCard = { slug: string; title: string; summary: string; skill_level: string; controller: string; build_hours: number; art: string; image: string | null; is_featured: boolean; cost: Money; part_count: number; all_in_stock: boolean };
+export type ProjectCard = { slug: string; title: string; summary: string; skill_level: string; controller: string; build_hours: number; art: string; image: string | null; is_featured: boolean; cost: Money; part_count: number; complete: boolean; all_in_stock: boolean };
+/** A part the build needs that the store does not sell yet. */
+export type MissingPart = { name: string; qty: number; reason: string; is_optional: boolean };
 export type Part = { variant_id: number; sku: string; name: string; slug: string; qty: number; reason: string; unit_price: Money; line_total: Money; stock: number; in_stock: boolean; art: string; category_slug: string; image: string | null };
 export type Check = { level: "ok" | "warn" | "unknown"; title: string; detail: string; sources: Crumb[] };
 export type Connection = { from: string; to: string; note?: string };
 export type Resource = { title: string; url: string };
-export type Project = ProjectCard & { overview: string; connections: Connection[]; resources: Resource[]; required: Part[]; optional: Part[]; checks: Check[] };
+export type Project = ProjectCard & { overview: string; connections: Connection[]; resources: Resource[]; required: Part[]; optional: Part[]; missing: MissingPart[]; checks: Check[] };
 export type PostCard = { slug: string; kind: string; title: string; excerpt: string; cover_url: string | null; author: string; published_at: string };
 export type Banner = { placement: "hero" | "promo"; title: string; subtitle: string; image_url: string | null; mobile_image_url: string | null; video_url: string | null; theme: "dark" | "light"; link_url: string | null; link_label: string };
 export type Home = {

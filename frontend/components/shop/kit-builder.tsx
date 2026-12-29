@@ -68,7 +68,7 @@ export function KitBuilder({ p, children, after }: { p: Product; children: React
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
           <div>
             <h2 id="kit-parts" className="text-2xl">Make this kit yours</h2>
-            <p className="mt-2 max-w-2xl text-muted">Swap a part, change a quantity or add an extra. {Number(kit.discount_pct) > 0 && `Buying it as a kit takes ${pct(kit.discount_pct)}% off the parts.`}</p>
+            <p className="mt-2 max-w-2xl text-muted">{kit.items.some((x) => x.alternatives.length) ? "Swap a part, change a quantity" : "Change a quantity"}{kit.items.some((x) => x.is_optional) && " or add an extra"}. {Number(kit.discount_pct) > 0 && `Buying it as a kit takes ${pct(kit.discount_pct)}% off the parts.`}</p>
             <h3 className="mb-3 mt-6 text-lg">Included</h3><ul className="space-y-2.5">{required}</ul>
             {extras.length > 0 && <><h3 className="mb-3 mt-8 text-lg">Optional extras</h3><ul className="space-y-2.5">{extras}</ul></>}
           </div>

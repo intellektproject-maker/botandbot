@@ -44,7 +44,7 @@ R = dict[str, Any]
 # Stand-in studio pictures in frontend/public/studio. A product shows one of these until it has its own photo.
 ART = """uno mega pi protoboard nano esp32 pico bluepill imu current ina rs485 can stepstick dips dip28
 mosfet transistor dht11 dht22 bme gas esp01 oled lcd multimeter analyser ultrasonic tfluna lidar pir acrylic
-kit-arduino kit-iot kit-lab kit-industrial kit-irrigation kit-ai soil pump leds buzzer driver driver-small driver-high relay buttons bluetooth
+kit-arduino kit-avoider kit-iot kit-lab kit-industrial kit-irrigation kit-ai soil pump leds buzzer driver driver-small driver-high relay buttons bluetooth
 zigbee nrf lora gsm gps bms charger buck boost gearmotor n20 motor-encoder servo servo-metal stepper byj
 bldc resistors capacitors diodes chassis chassis-4wd amr robot robot-line robot-custom probe ir line solar standoffs iron
 iron-pen screwdriver stripper crimper wheel mecanum wheel-rubber knob speed spool jst jumpers breadboard arm arm-kit gripper

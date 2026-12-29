@@ -53,7 +53,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
       <header className="no-print sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-bg px-4 sm:px-6">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open the menu" className="-ml-2 grid size-11 place-items-center rounded-md hover:bg-tile lg:hidden"><Menu className="size-6" /></button>
-        <form role="search" className="flex h-10 w-full max-w-md items-center rounded-md border bg-surface px-3 focus-within:border-link" onSubmit={(e) => { e.preventDefault(); const v = q.trim(); if (v) router.push(can("orders.view") && (/^\w{2,3}-?\d/.test(v) || v.includes("@") || /^\+?\d{8,}$/.test(v)) ? `/admin/orders?q=${encodeURIComponent(v)}` : `/admin/products?q=${encodeURIComponent(v)}`); }}>
+        <form role="search" className="flex h-10 w-full min-w-0 max-w-md items-center rounded-md border bg-surface px-3 focus-within:border-link" onSubmit={(e) => { e.preventDefault(); const v = q.trim(); if (v) router.push(can("orders.view") && (/^\w{2,3}-?\d/.test(v) || v.includes("@") || /^\+?\d{8,}$/.test(v)) ? `/admin/orders?q=${encodeURIComponent(v)}` : `/admin/products?q=${encodeURIComponent(v)}`); }}>
           <Search className="size-4.5 text-muted" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a product, order number or customer email" placeholder="Find a product, order or customer" className="h-full min-w-0 flex-1 bg-transparent px-2.5 outline-none placeholder:text-muted" />
         </form>
         <ThemeToggle className="ml-auto shrink-0 hover:bg-tile" />

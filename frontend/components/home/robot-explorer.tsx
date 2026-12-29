@@ -53,12 +53,13 @@ export function RobotExplorer({ kit }: { kit: Product }) {
     tween.current = requestAnimationFrame(step);
   };
   const stop = () => { touched.current = true; cancelAnimationFrame(tween.current); };
+  if (items.length < 3) return null; // not this robot's kit
   return (
     <section className="reveal my-4 bg-surface py-10 sm:py-14">
       <div className="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
         <div>
           <h2 className="text-3xl sm:text-4xl">See what goes into a robot</h2>
-          <p className="mt-3 max-w-lg text-muted sm:text-lg">Point at a part to find it on the robot. Swap any part when you configure the kit, and the price and stock follow.</p>
+          <p className="mt-3 max-w-lg text-muted sm:text-lg">Point at a part to find it on the robot.{kit.kit?.items.some((x) => x.alternatives.length) ? " Swap any part when you configure the kit, and the price and stock follow." : ""}</p>
           <ul className="mt-6 max-w-lg divide-y border-y">
             {items.map((x) => (
               <li key={x.art}><Link href={`/products/${x.slug}`} onPointerEnter={(e) => { if (e.pointerType === "mouse") show(x.art); }} onPointerLeave={() => setOn(null)} onFocus={() => show(x.art)} onBlur={() => setOn(null)} className="group flex items-center gap-4 py-2.5">
@@ -68,7 +69,7 @@ export function RobotExplorer({ kit }: { kit: Product }) {
               </Link></li>
             ))}
           </ul>
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3"><Link href={`/products/${kit.slug}`} className={buttonStyles({ className: "group" })}>Configure this kit<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link><span className="num text-muted">All {kit.kit?.items.filter((x) => !x.is_optional).length} parts for <b className="text-ink">{inr(kit.price)}</b></span></div>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3"><Link href={`/products/${kit.slug}`} className={buttonStyles({ className: "group" })}>{kit.kit?.items.some((x) => x.is_optional || x.alternatives.length) ? "Configure this kit" : "See the kit"}<ArrowRight className="size-4 transition-transform group-hover:translate-x-1" aria-hidden /></Link><span className="num text-muted">All {kit.kit?.items.filter((x) => !x.is_optional).length} parts for <b className="text-ink">{inr(kit.price)}</b></span></div>
         </div>
         <div className="relative">
           <div ref={box} role="slider" tabIndex={0} aria-label="Two-wheel robot. Turn it around" aria-valuemin={0} aria-valuemax={350} aria-valuenow={frame * 10} aria-valuetext={`${frame * 10} degrees`}

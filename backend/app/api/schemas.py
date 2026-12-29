@@ -168,9 +168,15 @@ class PartsIn(BaseModel):
     items: list[QuoteLine] = Field(min_length=1, max_length=60)
 
 
+class AlsoNeeded(BaseModel):
+    name: str = Field(max_length=240)
+    qty: int = Field(1, ge=1, le=10_000)
+
+
 class BomPdf(BaseModel):
     title: str = Field("Bill of materials", max_length=160)
     items: list[QuoteLine] = Field(min_length=1, max_length=100)
+    also: list[AlsoNeeded] = Field(default_factory=list, max_length=60)  # parts the store does not sell, listed without a price
 
 
 class DateRange(BaseModel):

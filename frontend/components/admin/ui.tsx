@@ -19,7 +19,7 @@ export function Page({ title, sub, back, actions, tabs, children }: { title: Rea
   return (
     <>
       {back && <Link href={back.href} className="mb-2 inline-flex min-h-8 items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="size-4" aria-hidden />{back.name}</Link>}
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-2xl">{title}</h1>{sub && <p className="mt-1 max-w-3xl text-muted">{sub}</p>}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h1 className="text-2xl">{title}</h1>{sub && <p className="mt-1 max-w-3xl text-muted">{sub}</p>}</div>{actions && <div className="flex min-w-0 max-w-full flex-wrap gap-2">{actions}</div>}</div>
       {tabs && <nav aria-label="Related pages" className="no-bar mb-5 flex gap-5 overflow-x-auto border-b">{tabs.map((t) => <Link key={t.href} href={t.href} aria-current={path === t.href ? "page" : undefined} className="-mb-px flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent font-medium text-muted hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-ink">{t.name}</Link>)}</nav>}
       {children}
     </>
@@ -43,7 +43,7 @@ export type Filter = { key: string; label: string; options: [string, string][]; 
 
 export function Table<T>({ rows, cols, onRow, caption }: { rows: T[]; cols: Col<T>[]; onRow?: (r: T) => void; caption?: string }) {
   return (
-    <div className="overflow-x-auto"><table className="w-full min-w-max border-collapse text-[15px]">{caption && <caption className="sr-only">{caption}</caption>}
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption || "Table"}><table className="w-full min-w-max border-collapse text-[15px]">{caption && <caption className="sr-only">{caption}</caption>}
       <thead><tr className="border-b text-left text-[13px] text-muted">{cols.map((c, i) => <th key={i} scope="col" className={cn("whitespace-nowrap px-3 py-2.5 font-medium first:pl-4 last:pr-4", c.num && "text-right")}>{c.head}</th>)}</tr></thead>
       <tbody>{rows.map((r, i) => <tr key={(r as { id?: number }).id ?? i} onClick={onRow ? (e) => { if (!(e.target as HTMLElement).closest("a,button,input,select,label")) onRow(r); } : undefined} className={cn("border-b last:border-0", onRow && "cursor-pointer hover:bg-surface")}>{cols.map((c, n) => <td key={n} className={cn("px-3 py-2.5 align-middle first:pl-4 last:pr-4", c.num && "num text-right", c.wide ? "min-w-56 max-w-md" : "")}>{c.cell(r)}</td>)}</tr>)}</tbody>
     </table></div>
@@ -118,7 +118,7 @@ export function ImageField({ label, value, onChange, hint, error, wide, required
         className={cn("relative flex cursor-pointer items-center justify-center overflow-hidden rounded-md border border-dashed bg-surface text-center transition focus-within:border-link hover:border-ink/40", wide ? "aspect-[12/5] w-full" : "aspect-[4/3] w-full max-w-60", over && "border-brand bg-tile", error && "border-bad")}>
         {value ? <Image src={value} alt="" fill sizes="480px" className="object-contain" /> : <span className="flex flex-col items-center gap-1.5 p-4 text-sm text-muted"><ImageUp className="size-6" aria-hidden />Drop a picture here or choose a file</span>}
         {busy && <span className="absolute inset-0 grid place-items-center bg-bg/75"><LoaderCircle className="size-6 animate-spin" aria-label="Uploading" /></span>}
-        <input id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
+        <input id={id} type="file" aria-label={label} accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       {value && <button type="button" onClick={() => onChange("")} className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 text-sm text-muted hover:text-bad"><Trash2 className="size-4" aria-hidden />Remove</button>}
       {error ? <p role="alert" className="mt-1 text-sm font-medium text-bad">{error}</p> : hint && <p className="mt-1 text-sm text-muted">{hint}</p>}

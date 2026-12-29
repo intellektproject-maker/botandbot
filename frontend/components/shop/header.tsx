@@ -31,9 +31,10 @@ export function ThemeToggle({ className }: { className?: string }) {
 function CartButton({ children, className }: { children?: React.ReactNode; className?: string }) {
   const { cart, bump, setCartOpen, t } = useShop(), n = cart?.count ?? 0;
   return (
-    <button type="button" data-cart-target onClick={() => setCartOpen(true)} aria-label={`${t("cart")}, ${n} ${n === 1 ? "item" : "items"}`} className={className}>
-      <span key={bump} className={cn("relative", bump > 0 && "animate-pop")}><ShoppingCart className="size-5.5" aria-hidden />{n > 0 && <span className="num absolute -right-2.5 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-brand-ink">{n > 99 ? "99+" : n}</span>}</span>
-      {children}
+    <button type="button" data-cart-target onClick={() => setCartOpen(true)} className={className}>
+      <span className="sr-only">{t("cart")}, {n} {n === 1 ? "item" : "items"}</span>
+      <span aria-hidden key={bump} className={cn("relative", bump > 0 && "animate-pop")}><ShoppingCart className="size-5.5" aria-hidden />{n > 0 && <span className="num absolute -right-2.5 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-brand-ink">{n > 99 ? "99+" : n}</span>}</span>
+      {children && <span aria-hidden className="contents">{children}</span>}
     </button>
   );
 }
@@ -58,7 +59,7 @@ function MegaMenu({ tree, close }: { tree: CategoryNode[]; close: () => void }) 
         {top && (
           <m.div key={top.slug} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.22 }} className="grid grid-cols-[1fr_320px] gap-8 py-6 pl-8">
             <div>
-              <div className="flex items-baseline gap-4"><p className="display text-xl">{top.name}</p><Link href={`/category/${top.slug}`} onClick={close} className="link num text-sm">Shop all {top.count}</Link></div>
+              <div className="flex items-baseline gap-4"><p className="display text-xl">{top.name}</p><Link href={`/category/${top.slug}`} onClick={close} className="link num text-sm">{top.count ? `Shop all ${top.count}` : "Open category"}</Link></div>
               <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 xl:grid-cols-3">
                 {top.children.map((c) => <li key={c.slug}><Link href={`/category/${c.slug}`} onClick={close} className="card flex min-h-14 items-center gap-3 rounded-md p-1.5 transition-colors hover:bg-surface hover:text-link"><span className="relative size-12 shrink-0 overflow-hidden rounded-sm bg-tile"><Image src={c.image || studio(c.art)} alt="" fill sizes="48px" className="shot object-contain p-1" /></span><span className="leading-tight">{c.name}</span></Link></li>)}
               </ul>

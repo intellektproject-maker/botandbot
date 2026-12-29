@@ -32,7 +32,7 @@ export function ranges(): [string, string, string][] {
 }
 export function RangePicker({ start, end, set }: { start: string; end: string; set: (a: string, b: string) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
       <div className="no-bar flex max-w-full overflow-x-auto rounded-md border bg-bg p-0.5" role="group" aria-label="Period">{ranges().map(([n, a, b]) => <button key={n} type="button" aria-pressed={start === a && end === b} onClick={() => set(a, b)} className="h-9 whitespace-nowrap rounded-sm px-3 text-sm font-medium text-muted hover:text-ink aria-pressed:bg-tile aria-pressed:text-ink">{n}</button>)}</div>
       <div className="flex items-center gap-1.5 text-sm"><input type="date" aria-label="From" value={start} max={end} onChange={(e) => e.target.value && set(e.target.value, end)} className="h-10 rounded-md border bg-bg px-2" /><span className="text-muted">to</span><input type="date" aria-label="To" value={end} min={start} onChange={(e) => e.target.value && set(start, e.target.value)} className="h-10 rounded-md border bg-bg px-2" /></div>
     </div>
@@ -61,25 +61,25 @@ export function Dashboard() {
     <Page title="Dashboard" sub="Sales count paid orders and cash on delivery orders. All amounts include GST." actions={<Button variant="outline" onClick={() => download(`/admin/reports/orders?start=${start}&end=${end}&format=xlsx`, "orders.xlsx").catch((e) => toast.error(message(e)))}><Download className="size-4" aria-hidden />Download for Excel</Button>}>
       <div className="mb-5"><RangePicker start={start} end={end} set={set} /></div>
       {q.error && <Notice tone="bad">{q.error}</Notice>}
-      {!d ? !q.error && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[1, 2, 3, 4].map((x) => <Skeleton key={x} className="h-28" />)}<Skeleton className="h-80 sm:col-span-2 lg:col-span-4" /></div> : (
+      {!d ? !q.error && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{[1, 2, 3, 4].map((x) => <Skeleton key={x} className="h-28" />)}<Skeleton className="h-80 sm:col-span-2 lg:col-span-4" /></div> : (
         <div className={cn("space-y-4 transition-opacity", q.loading && "opacity-60")} aria-busy={q.loading}>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <Tile lead name="Sales" value={inr(d.sales)} note={`${inr(d.today_sales)} today`} /><Tile lead name="Orders" value={d.orders.toLocaleString("en-IN")} note={`${inr(d.average_order)} on average`} />
             <Tile lead name="Money received" value={inr(d.received)} note={`${inr(d.refunds)} refunded`} /><Tile lead name="New customers" value={d.new_customers.toLocaleString("en-IN")} note={`${d.delivered} delivered, ${d.shipped} on the way`} />
           </div>
-          <Panel title="Waiting for you">{jobs.length ? <ul className="grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">{jobs.map(([n, c, href]) => <li key={n} className="border-b last:border-0"><Link href={href} className="group flex min-h-12 items-center gap-3 hover:text-link"><span className="num min-w-9 text-lg font-semibold">{c}</span><span className="flex-1">{n}</span><ArrowRight className="size-4 text-muted transition-transform group-hover:translate-x-1" aria-hidden /></Link></li>)}</ul> : <p className="text-muted">Nothing is waiting. New orders and questions appear here.</p>}</Panel>
+          <Panel title="Waiting for you">{jobs.length ? <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3">{jobs.map(([n, c, href]) => <li key={n} className="border-b last:border-0"><Link href={href} className="group flex min-h-12 items-center gap-3 hover:text-link"><span className="num min-w-9 text-lg font-semibold">{c}</span><span className="flex-1">{n}</span><ArrowRight className="size-4 text-muted transition-transform group-hover:translate-x-1" aria-hidden /></Link></li>)}</ul> : <p className="text-muted">Nothing is waiting. New orders and questions appear here.</p>}</Panel>
           <Panel title={measure === "sales" ? "Sales each day" : "Orders each day"} action={<div className="flex gap-1.5"><div className="flex rounded-md border p-0.5" role="group" aria-label="Show">{(["sales", "orders"] as const).map((m) => <button key={m} type="button" aria-pressed={measure === m} onClick={() => setMeasure(m)} className="h-8 rounded-sm px-3 text-sm font-medium text-muted aria-pressed:bg-tile aria-pressed:text-ink">{titleCase(m)}</button>)}</div><Button size="sm" variant="ghost" aria-pressed={table} onClick={() => setTable((x) => !x)}>{table ? "Chart" : "Table"}</Button></div>}>
             {table ? <div className="max-h-80 overflow-y-auto"><Table caption="Sales and orders each day" rows={[...d.daily].reverse()} cols={[{ head: "Day", cell: (r) => new Date(r.date).toLocaleDateString("en-IN", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" }) }, { head: "Orders", num: true, cell: (r) => r.orders }, { head: "Sales", num: true, cell: (r) => inr(r.sales) }]} /></div> : <DailyChart rows={d.daily} measure={measure} />}
           </Panel>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel title="Sales by category"><Bars rows={d.by_category.slice(0, 8).map((x) => ({ name: x.category, value: Number(x.sales) }))} empty="No sales in this period." /></Panel>
             <Panel title="Sales by state"><Bars rows={d.by_state.slice(0, 8).map((x) => ({ name: x.state, value: Number(x.sales), note: `${x.orders} orders` }))} empty="No sales in this period." /></Panel>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel title="Best sellers" className="p-0 sm:p-0 [&>div:first-child]:mb-1 [&>div:first-child]:px-4 [&>div:first-child]:pt-4">{d.best_sellers.length ? <Table rows={d.best_sellers} cols={[{ head: "Product", wide: true, cell: (r) => <span className="line-clamp-1">{r.name}</span> }, { head: "Sold", num: true, cell: (r) => r.qty }, { head: "Sales", num: true, cell: (r) => inr(r.sales) }]} /> : <p className="py-8 text-center text-muted">No sales in this period.</p>}</Panel>
             <Panel title="Stock to reorder" className="p-0 sm:p-0 [&>div:first-child]:mb-1 [&>div:first-child]:px-4 [&>div:first-child]:pt-4" action={can("inventory.manage") && <Link href="/admin/purchase-orders" className="link text-sm">Purchase orders</Link>}>{d.low_stock.length ? <Table rows={d.low_stock} cols={[{ head: "Product", wide: true, cell: (r) => <><span className="line-clamp-1">{r.name}</span><span className="font-mono text-xs text-muted">{r.sku}</span></> }, { head: "Free", num: true, cell: (r) => <Status v={r.free <= 0 ? "out" : "low"} label={r.free <= 0 ? "Out of stock" : `${r.free} left`} /> }]} /> : <p className="py-8 text-center text-muted">Everything is above its reorder level.</p>}</Panel>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Panel title="How customers paid"><Bars rows={d.payments.map((x) => ({ name: `${x.method === "cod" ? "Cash on delivery" : titleCase(x.method)} (${x.orders})`, value: Number(x.sales) }))} empty="No payments in this period." /></Panel>
             <Panel title="Orders that need a decision">{d.attention.length ? <ul className="divide-y">{d.attention.slice(0, 6).map((a) => <li key={a.number}><Link href={`/admin/orders/${a.number}`} className="flex gap-3 py-2.5 hover:text-link"><TriangleAlert className="mt-0.5 size-4.5 shrink-0 text-warn" aria-hidden /><span><span className="num font-medium">{a.number}</span><span className="block text-sm text-muted">{a.message}</span></span></Link></li>)}</ul> : <p className="py-8 text-center text-muted">No problems with any order.</p>}</Panel>
           </div>

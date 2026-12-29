@@ -103,7 +103,8 @@ class Toolbox:
             return {"project": None}
         self.sources.append({"title": t.title, "url": f"/projects/{t.slug}", "kind": "project"})
         return {"project": {"title": t.title, "summary": t.summary, "skill": t.skill_level, "items": [
-            {"sku": i.variant.sku, "name": i.variant.label, "qty": i.qty, "optional": i.is_optional, "why": i.reason} for i in t.items]}}
+            {"sku": i.variant.sku, "name": i.variant.label, "qty": i.qty, "optional": i.is_optional, "why": i.reason} for i in t.items if i.on_sale],
+            "not_sold_here": [i.name or i.variant.label for i in t.items if not i.on_sale and not i.is_optional]}}
 
     def show_products(self, items: list[dict[str, Any]], title: str = "") -> dict[str, Any]:
         rows = []
@@ -198,14 +199,18 @@ def chat(db: Session, history: list[tuple[str, str]], message: str) -> dict[str,
 def catalogue_answer(db: Session, message: str, notice: str) -> dict[str, Any]:
     """No AI key, or the provider is down: real templates and search results, labelled for what they are."""
     if t := match_template(db, message):
-        bom = build_bom(db, [(i.variant, i.qty, i.reason) for i in t.items if not i.is_optional], t.title)
+        must = [i for i in t.items if not i.is_optional]
+        bom = build_bom(db, [(i.variant, i.qty, i.reason) for i in must if i.on_sale], t.title)
+        away = [i.name or i.variant.label for i in must if not i.on_sale]
         budget = search.parse_query(db, message).max_price
         text = f"{t.title}: {t.summary}"
-        if budget is not None:
+        if away:
+            text += f"\n\nIt also needs parts that are not in the store yet: {', '.join(away)}."
+        elif budget is not None:
             gap = bom["total"] - budget
             text += (f"\n\nThe parts list comes to {inr(bom['total'])}, within your {inr(budget)} budget." if gap <= 0 else
                      f"\n\nThe parts list comes to {inr(bom['total'])}, which is {inr(gap)} over your budget. Remove any part you already own.")
-        return {"mode": "catalogue", "text": text, "bom": bom, "sources": [{"title": t.title, "url": f"/projects/{t.slug}", "kind": "project"}], "notice": notice}
+        return {"mode": "catalogue", "text": text, "bom": bom if bom["items"] else None, "sources": [{"title": t.title, "url": f"/projects/{t.slug}", "kind": "project"}], "notice": notice}
     found = search.search(db, q=message, per_page=5, log_for=False, facets=False)["items"]
     guides = knowledge.retrieve(db, message, limit=2)
     variants = catalog.load_variants(db, [i["variant_id"] for i in found])

@@ -9,7 +9,7 @@ from app.ai import providers
 from app.ai.assistant import TOOLS, Toolbox, guard_prices
 from app.ai.providers import Reply, ToolCall
 from app.config import config
-from app.models import AIDraft, InventoryLevel, Order, Product, ProductVariant
+from app.models import AIDraft, InventoryLevel, Order, Product, ProductVariant, ProjectTemplate
 
 
 @pytest.fixture
@@ -162,3 +162,34 @@ def test_a_kit_is_checked_as_it_changes(shopper, db):
     assert good and all(c["level"] == "ok" for c in good)
     assert any(c["level"] == "warn" for c in shopper.api("POST", "/ai/compatibility", json={"items": [line("BRD-ESP32"), line("SEN-HCSR04")]}))
     assert shopper.request("POST", "/api/v1/ai/compatibility", json={"items": [{"variant_id": 999999, "qty": 1}]}).status_code in (404, 409, 422)
+
+
+def test_project_parts_that_the_store_does_not_sell_yet(shopper, staff, product, db):
+    def tid(slug):
+        return db.scalar(select(ProjectTemplate.id).where(ProjectTemplate.slug == slug))
+    a, b, boss = tid("line-follower-robot"), tid("obstacle-avoidance-robot"), staff()
+    before = {t: boss.api("GET", f"/admin/projects/{t}/parts") for t in (a, b)}
+    keep = ("variant_id", "name", "qty", "reason", "is_optional")
+    try:
+        wanted = {"name": "Caster wheel", "qty": 2, "reason": "Holds up the back"}
+        for t in (a, b):
+            boss.api("PUT", f"/admin/projects/{t}/parts", json=[*[{k: r[k] for k in keep} for r in before[t][:2]], wanted])
+        boss.api("PUT", f"/admin/projects/{a}/parts", 422, json=[{"qty": 1}])
+        p = shopper.api("GET", "/projects/line-follower-robot")
+        assert p["missing"] == [{**wanted, "is_optional": False}] and not p["complete"] and not p["all_in_stock"] and p["part_count"] == 3 and len(p["required"]) == 2
+        plan = shopper.api("POST", "/ai/project", json={"name": "", "template": "line-follower-robot"})
+        assert plan["missing"][0]["name"] == "Caster wheel"
+        assert "not in the store yet: Caster wheel" in shopper.api("POST", "/ai/chat", json={"message": "line follower robot under 1500"})["text"]
+        pdf = shopper.api("POST", "/ai/bom.pdf", json={"title": "Robot", "items": [{"variant_id": p["required"][0]["variant_id"], "qty": 1}], "also": [{"name": "Caster wheel", "qty": 2}]})
+        assert pdf.content.startswith(b"%PDF")
+        # The new product is chosen once and appears in both projects.
+        v = product()
+        rows = [{k: r[k] for k in keep} for r in boss.api("GET", f"/admin/projects/{a}/parts")]
+        rows[2]["variant_id"] = v.id
+        assert boss.api("PUT", f"/admin/projects/{a}/parts", json=rows)["also_linked"] == 1
+        for slug in ("line-follower-robot", "obstacle-avoidance-robot"):
+            p = shopper.api("GET", f"/projects/{slug}")
+            assert p["complete"] and p["missing"] == [] and p["required"][2]["variant_id"] == v.id
+    finally:
+        for t in (a, b):
+            boss.api("PUT", f"/admin/projects/{t}/parts", json=[{k: r[k] for k in keep} for r in before[t]])

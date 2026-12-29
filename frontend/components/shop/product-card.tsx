@@ -47,7 +47,7 @@ export function ProductCard({ p, priority, shelf }: { p: Card; priority?: boolea
         <p className="mt-1 flex min-h-5 flex-wrap items-center gap-x-3 text-[13px]"><span className={cn("inline-flex items-center gap-1.5 font-medium", !p.in_stock ? "text-muted" : p.low_stock ? "text-warn" : "text-ok")}><span aria-hidden className="size-1.5 rounded-full bg-current" />{!p.in_stock ? t("outOfStock") : p.low_stock ? `Only ${p.stock} left` : t("inStock")}</span>{p.rating_count > 0 && <Stars value={p.rating} count={p.rating_count} />}</p>
         <div className="mt-auto pt-2.5">
           <Price price={p.price} regular={p.regular_price} /><p className="text-xs text-muted">incl. GST</p>
-          <button type="button" onClick={quickAdd} disabled={!p.in_stock || state === "busy"} aria-label={choose ? `Choose options for ${p.name}` : `Add ${p.name} to cart`}
+          <button type="button" onClick={quickAdd} disabled={!p.in_stock || state === "busy"} aria-label={`${!p.in_stock ? t("outOfStock") : choose ? "Choose options" : t("add")}: ${p.name}`}
             className={cn("mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-brand text-sm font-semibold text-link transition hover:bg-brand hover:text-white active:scale-[.98] disabled:border-line disabled:bg-tile disabled:text-muted", state === "done" && "border-ok bg-ok text-white dark:text-navy")}>
             {state === "done" ? <><Check className="size-4 animate-pop" aria-hidden />Added</> : !p.in_stock ? t("outOfStock") : choose ? "Choose options" : <>{state === "busy" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ShoppingCart className="size-4" aria-hidden />}{t("add")}</>}
           </button>

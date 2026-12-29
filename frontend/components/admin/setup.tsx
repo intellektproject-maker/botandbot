@@ -12,7 +12,7 @@ export function Setup() {
   return (
     <Page title="Launch checklist" sub="What is connected and what still needs you before real customers can order.">
       <Load q={q}>{(d) => { const done = d.tasks.filter((t) => t.done).length; return (
-        <div className="grid items-start gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.2fr_1fr]">
           <Panel title="Your tasks" action={<span className="num text-sm text-muted">{done} of {d.tasks.length} done</span>}>
             <div className="mb-4 h-2 overflow-hidden rounded-sm bg-tile" role="progressbar" aria-valuenow={done} aria-valuemin={0} aria-valuemax={d.tasks.length} aria-label="Tasks done"><div className="h-full bg-brand" style={{ width: `${(done / d.tasks.length) * 100}%` }} /></div>
             <ul className="divide-y">{d.tasks.map((t) => <li key={t.label}><Link href={t.link} className="group flex min-h-13 items-center gap-3 py-2.5 hover:text-link">{t.done ? <CircleCheck className="size-5 shrink-0 text-ok" aria-label="Done" /> : <CircleDashed className="size-5 shrink-0 text-muted" aria-label="To do" />}<span className={cn("flex-1", t.done && "text-muted")}>{t.label}</span><ArrowRight className="size-4 text-muted transition-transform group-hover:translate-x-1" aria-hidden /></Link></li>)}</ul>

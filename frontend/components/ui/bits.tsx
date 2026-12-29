@@ -14,11 +14,11 @@ export function Notice({ tone = "neutral", children, className }: { tone?: "neut
   const Icon = tone === "ok" ? CircleCheck : tone === "neutral" ? Info : CircleAlert;
   return <div role={tone === "bad" ? "alert" : "status"} className={cn("flex items-start gap-3 rounded-md px-4 py-3 text-[15px]", tones[tone], className)}><Icon className="mt-0.5 size-5 shrink-0" aria-hidden /><div className="min-w-0">{children}</div></div>;
 }
-export function Empty({ title, children, action, art }: { title: string; children?: React.ReactNode; action?: React.ReactNode; art?: React.ReactNode }) {
+export function Empty({ title, children, action, art, as: Tag = "h2" }: { as?: "h1" | "h2"; title: string; children?: React.ReactNode; action?: React.ReactNode; art?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-4 py-14 text-center">
       {art && <div className="mb-5">{art}</div>}
-      <h2 className="text-xl">{title}</h2>
+      <Tag className="text-xl">{title}</Tag>
       {children && <div className="mt-2 max-w-md text-muted">{children}</div>}
       {action && <div className="mt-6 flex flex-wrap justify-center gap-3">{action}</div>}
     </div>

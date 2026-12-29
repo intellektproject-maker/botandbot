@@ -32,7 +32,7 @@ const GROUPS: { key: string; name: string; note?: string; fields: F[] }[] = [
 
 export function Settings() {
   const q = useLoad<All>("/admin/settings");
-  return <Page title="Settings" sub="Changes appear in the store within a minute. No code is needed."><Load q={q}>{(d) => <div className="grid items-start gap-5 lg:grid-cols-[190px_1fr]"><nav aria-label="Settings" className="no-bar sticky top-16 z-20 -mx-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 lg:top-20 lg:mx-0 lg:block lg:px-0">{GROUPS.map((g) => <a key={g.key} href={`#${g.key}`} className="flex min-h-9 items-center whitespace-nowrap rounded-md px-3 text-[15px] text-muted hover:bg-tile hover:text-ink">{g.name}</a>)}</nav><div className="min-w-0 space-y-4">{GROUPS.map((g) => <Group key={g.key} g={g} start={d[g.key]} />)}</div></div>}</Load></Page>;
+  return <Page title="Settings" sub="Changes appear in the store within a minute. No code is needed."><Load q={q}>{(d) => <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[190px_1fr]"><nav aria-label="Settings" className="no-bar sticky top-16 z-20 -mx-4 flex gap-1 overflow-x-auto bg-surface px-4 py-2 lg:top-20 lg:mx-0 lg:block lg:px-0">{GROUPS.map((g) => <a key={g.key} href={`#${g.key}`} className="flex min-h-9 items-center whitespace-nowrap rounded-md px-3 text-[15px] text-muted hover:bg-tile hover:text-ink">{g.name}</a>)}</nav><div className="min-w-0 space-y-4">{GROUPS.map((g) => <Group key={g.key} g={g} start={d[g.key]} />)}</div></div>}</Load></Page>;
 }
 function Group({ g, start }: { g: (typeof GROUPS)[number]; start: Record<string, unknown> }) {
   const [f, setF] = useState(start), [base, setBase] = useState(start), { busy, run, errorFor } = useAction(), { store } = useShop(), changed = g.fields.filter(({ k }) => JSON.stringify(f[k]) !== JSON.stringify(base[k])), set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
@@ -50,7 +50,7 @@ function Group({ g, start }: { g: (typeof GROUPS)[number]; start: Record<string,
     const num = typeof base[k] === "number";
     return <Input label={n} hint={h} error={err} type={num ? "number" : "text"} step={num ? "any" : undefined} min={num ? 0 : undefined} value={String(v ?? "")} onChange={(e) => set(k, e.target.value)} />;
   };
-  return <form onSubmit={save}><Panel id={g.key} title={g.name} action={<Button type="submit" size="sm" busy={busy} disabled={!changed.length} variant={changed.length ? "primary" : "outline"}>Save</Button>}>{g.note && <p className="-mt-2 mb-4 text-sm text-muted">{g.note}</p>}<div className="grid gap-5 sm:grid-cols-2">{g.fields.map((x) => <div key={x.k} className={x.wide || x.k === "sections" ? "sm:col-span-2" : ""}>{one(x)}</div>)}</div></Panel></form>;
+  return <form onSubmit={save}><Panel id={g.key} title={g.name} action={<Button type="submit" size="sm" busy={busy} disabled={!changed.length} variant={changed.length ? "primary" : "outline"}>Save</Button>}>{g.note && <p className="-mt-2 mb-4 text-sm text-muted">{g.note}</p>}<div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{g.fields.map((x) => <div key={x.k} className={x.wide || x.k === "sections" ? "sm:col-span-2" : ""}>{one(x)}</div>)}</div></Panel></form>;
 }
 const HOME: Record<string, string> = { hero: "Main banner", categories: "Categories", best_sellers: "Best sellers", projects: "Projects and the Project Builder", deals: "Offers", kits: "Kits", new_arrivals: "New arrivals", brands: "Brands", guides: "Guides" };
 function Sections({ value, set }: { value: string[]; set: (v: string[]) => void }) {

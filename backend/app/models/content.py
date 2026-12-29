@@ -174,13 +174,18 @@ class ProjectTemplate(Row, Base):
 class ProjectTemplateItem(Row, Base):
     __tablename__ = "project_template_items"
     template_id: Mapped[int] = mapped_column(ForeignKey("project_templates.id", ondelete="CASCADE"), index=True)
-    variant_id: Mapped[int] = mapped_column(ForeignKey("product_variants.id", ondelete="CASCADE"))
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey("product_variants.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(240), default="", server_default="")  # what the build needs, while no product is linked
     qty: Mapped[int] = mapped_column(default=1)
     role: Mapped[str] = mapped_column(String(60), default="")
     reason: Mapped[str] = mapped_column(String(300), default="")
     is_optional: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int] = mapped_column(default=0)
-    variant: Mapped[ProductVariant] = relationship(lazy="joined")
+    variant: Mapped[ProductVariant | None] = relationship(lazy="joined")
+
+    @property
+    def on_sale(self) -> bool:
+        return bool(self.variant and self.variant.is_active and self.variant.product.status == "active")
 
 
 class SavedProject(Row, Base):

@@ -1,6 +1,7 @@
 """Set up a store.
   python -m app.seed                      roles, categories, GST rates, pages, FAQs, shipping rules. Safe on a live store: it only adds what is missing.
-  python -m app.seed --demo               the same, plus a demo catalogue with sample prices. Refused in production unless you add --yes.
+  python -m app.seed --demo               the same, plus five sample products, the projects and the guides. Refused in production unless you add --yes.
+  python -m app.seed --demo-full          the same with 111 sample products. For the automated tests and for trying the store at full size.
   python -m app.seed --remove-demo        takes the demo products off sale.
   python -m app.seed create-admin EMAIL   makes the first owner account and prints a one-time link to choose a password."""
 import sys
@@ -45,7 +46,7 @@ from ..security.core import PERMISSIONS, ROLES, hash_password, new_token
 from ..services import inventory, store_settings
 from ..services.clean import slugify
 from .base import BANNERS, CATEGORIES, RESTRICTIONS, SHIPPING_RULES, SPECS, SYNONYMS, TAX
-from .catalogue import KITS, LINKS, PRODUCTS
+from .catalogue import KITS, LINKS, PRODUCTS, STARTER, STARTER_KIT
 from .content import FAQS, KNOWLEDGE, PAGES, POSTS, PROJECTS
 
 
@@ -76,7 +77,8 @@ def base(db) -> None:
     print("Base data is ready.")
 
 
-def demo(db) -> None:
+def demo(db, full: bool = True) -> None:
+    products, kits = (PRODUCTS, KITS) if full else ([p for p in PRODUCTS if p["sku"] in STARTER], [STARTER_KIT])
     if db.scalar(select(Product.id).where(Product.is_demo).limit(1)):
         print("The demo catalogue is already there.")
         return
@@ -87,18 +89,18 @@ def demo(db) -> None:
     db.add(second)
     db.add(Supplier(name="Demo supplier", contact_name="Demo", lead_time_days=10))
     brands: dict[str, Brand] = {}
-    for name in dict.fromkeys(["Botandbot Kits", *[p["brand"] for p in PRODUCTS]]):
+    for name in dict.fromkeys(["Botandbot Kits", *[p["brand"] for p in products]]) if full else ():
         brands[name] = Brand(name=name, slug=slugify(name))
         db.add(brands[name])
     db.flush()
     made: dict[str, ProductVariant] = {}
     now = utcnow()
-    for n, d in enumerate(PRODUCTS):
+    for n, d in enumerate(products):
         m = d["more"]
         rows = [VariantIn(sku=f"{d['sku']}-{i + 1}", title=t, options=o, price=pr, sale_price=sp, cost_price=round(Decimal(str(sp or pr)) * Decimal("0.68")), low_stock_threshold=10) for i, (t, o, pr, sp, _s) in enumerate(d["variants"])] if d["variants"] else [
             VariantIn(sku=d["sku"], price=d["price"], sale_price=d["sale"], cost_price=round(Decimal(str(d["sale"] or d["price"])) * Decimal("0.68")), low_stock_threshold=10, tiers=[{"min_qty": q, "unit_price": u} for q, u in d["tiers"] or []])]
         uses = "".join(f"<li>{u}</li>" for u in d["uses"])
-        body = ProductIn(name=d["name"], status="active", brand_id=brands[d["brand"]].id, category_id=cats[d["cat"]].id, tax_class_id=tax[d["gst"]], hsn_code=d["hsn"], model_number=m.get("model", ""), short_description=d["short"],
+        body = ProductIn(name=d["name"], status="active", brand_id=brands[d["brand"]].id if full else None, category_id=cats[d["cat"]].id, tax_class_id=tax[d["gst"]], hsn_code=d["hsn"], model_number=m.get("model", ""), short_description=d["short"],
                          description=f"<p>{d['short']}</p>" + (f"<h3>Good for</h3><ul>{uses}</ul>" if uses else "") + d["body"], voltage=m.get("voltage", ""), current=m.get("current", ""), power_rating=m.get("power", ""), dimensions=m.get("dimensions", ""), weight="", material=m.get("material", ""),
                          compatibility=m.get("compatibility", ""), electrical=d["el"], package_contents=d["box"], pin_configuration=[{"pin": a, "use": b} for a, b in m.get("pins", [])], sample_code=m.get("sample_code", ""), art=d["art"], ship_weight_g=d["w"], ship_length_cm=d["dims"][0], ship_width_cm=d["dims"][1],
                          ship_height_cm=d["dims"][2], shipping_class=d["cls"], variants=rows, specs=d["specs"], tags=[t for t in d["tags"].split(",") if t])
@@ -114,17 +116,25 @@ def demo(db) -> None:
                 if qty // 4:
                     inventory.adjust(db, v.id, second.id, qty // 4, kind="opening", note="Demo opening stock")
     db.flush()
-    for n, (sku, name, cat, art, off, short, parts) in enumerate(KITS):
-        body = ProductIn(name=name, kind="kit", status="active", brand_id=brands["Botandbot Kits"].id, category_id=cats[cat].id, tax_class_id=tax[18], short_description=short, description=f"<p>{short}</p><p>Swap the parts marked as changeable, add the extras you want, and the price updates as you go.</p>", art=art, kit_discount_pct=off, tags=["kit"],
+    for n, (sku, name, cat, art, off, short, parts) in enumerate(kits):
+        body = ProductIn(name=name, kind="kit", status="active", brand_id=brands["Botandbot Kits"].id if full else None, category_id=cats[cat].id, tax_class_id=tax[18], short_description=short, description=f"<p>{short}</p><p>{'Swap the parts marked as changeable, add the extras you want' if full else 'Change how many of each part you want'}, and the price updates as you go.</p>", art=art, kit_discount_pct=off, tags=["kit"],
                          package_contents=[f"{q} × {made[s].label}" for s, q, opt, _n, _a in parts if not opt], variants=[VariantIn(sku=sku, price=0)],
                          kit_items=[dict(variant_id=made[s].id, qty=q, is_optional=bool(opt), note=note, max_qty=max(q, 4), alternatives=[made[a].id for a in alts]) for s, q, opt, note, alts in parts])
         p = save_product(db, Product(is_demo=True), body, None)
         p.published_at = now - timedelta(days=n * 3)
     for a, b, kind in LINKS:
+        if a not in made or b not in made:
+            continue
         db.add(ProductLink(product_id=made[a].product_id, target_id=made[b].product_id, kind=kind))
+    names = {p["sku"]: p["name"] for p in PRODUCTS}
+
+    def part(sku: str) -> dict:
+        """The product, or its name when the store does not sell it yet. Staff choose the product later, in the admin."""
+        base_sku, _, option = sku.partition("#")
+        return dict(variant_id=made[sku].id) if sku in made else dict(name=names[base_sku] + (f" ({option})" if option else ""))
     for t in PROJECTS:
         db.add(ProjectTemplate(**{k: t[k] for k in ("slug", "title", "summary", "overview", "skill_level", "controller", "build_hours", "art", "keywords")}, image_url=f"/studio/scenes/project-{t['slug']}.webp", is_featured=t["featured"], connections=[{"from": a, "to": b, "note": c} for a, b, c in t["connections"]],
-                               items=[ProjectTemplateItem(variant_id=made[s].id, qty=q, reason=why, is_optional=bool(opt), position=i) for i, (s, q, why, opt) in enumerate(t["parts"])]))
+                               items=[ProjectTemplateItem(**part(s), qty=q, reason=why, is_optional=bool(opt), position=i) for i, (s, q, why, opt) in enumerate(t["parts"])]))
     for i, post in enumerate(POSTS):
         db.add(BlogPost(**post, author="Botandbot team", is_published=True, published_at=now - timedelta(days=i * 6)))
     for k in KNOWLEDGE + [dict(title=p["title"], kind="tutorial", body=p["body"], source_url=f"/blog/{p['slug']}") for p in POSTS]:
@@ -139,7 +149,7 @@ def demo(db) -> None:
                 *[Banner(position=i, **b) for i, b in enumerate(BANNERS)]])
     store_settings.save(db, "demo", {"is_demo_catalogue": True})
     db.commit()
-    print(f"Added {len(PRODUCTS)} demo products, {len(KITS)} kits and {len(PROJECTS)} project templates.")
+    print(f"Added {len(products)} demo products, {len(kits)} kits and {len(PROJECTS)} project templates.")
 
 
 def remove_demo(db) -> None:
@@ -175,7 +185,7 @@ def main() -> None:
         if "--remove-demo" in args:
             return remove_demo(db)
         base(db)
-        if "--demo" in args:
+        if "--demo" in args or "--demo-full" in args:
             if config.is_prod and "--yes" not in args:
                 sys.exit("This is a production store. Add --yes if you really want sample products in it.")
-            demo(db)
+            demo(db, full="--demo-full" in args)

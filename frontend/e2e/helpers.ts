@@ -43,7 +43,7 @@ export async function guestDetails(page: Page) {
 
 export async function signIn(page: Page, email: string, to = "/account") {
   await page.goto(`/login?next=${to}`);
-  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.waitForURL((u) => u.pathname.startsWith(to));

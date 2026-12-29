@@ -7,7 +7,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
@@ -1429,7 +1429,8 @@ def run_report(name: str, db: Db, start: date | None = None, end: date | None = 
 
 # --- project template parts ----------------------------------------------------------------------------------------
 class TemplatePart(BaseModel):
-    variant_id: int
+    variant_id: int | None = None
+    name: str = Field("", max_length=240)
     qty: int = Field(1, ge=1)
     reason: str = Field("", max_length=300)
     is_optional: bool = False
@@ -1440,7 +1441,7 @@ def template_parts(template_id: int, db: Db, user: User = P("content.manage")) -
     t = db.get(ProjectTemplate, template_id)
     if not t:
         raise not_found("That project")
-    return [{"variant_id": i.variant_id, "name": i.variant.label, "sku": i.variant.sku, "qty": i.qty, "reason": i.reason, "is_optional": i.is_optional} for i in t.items]
+    return [{"variant_id": i.variant_id, "name": i.name or (i.variant.label if i.variant else ""), "product": i.variant.label if i.variant else None, "sku": i.variant.sku if i.variant else "", "qty": i.qty, "reason": i.reason, "is_optional": i.is_optional} for i in t.items]
 
 
 @router.put("/projects/{template_id}/parts")
@@ -1448,10 +1449,18 @@ def save_parts(template_id: int, body: list[TemplatePart], db: Db, user: User = 
     t = db.get(ProjectTemplate, template_id)
     if not t:
         raise not_found("That project")
+    if any(not i.variant_id and not i.name.strip() for i in body):
+        raise ApiError(422, "part_name", "Give every part a name or choose its product.")
     t.items[:] = [ProjectTemplateItem(**i.model_dump(), position=n) for n, i in enumerate(body)]
-    audit(db, user, "projects.parts", "projects", t.id, {"count": len(body)})
+    db.flush()
+    # The same part usually appears in several projects, so choosing its product once fills in the others.
+    also = 0
+    for i in body:
+        if i.variant_id and i.name.strip():
+            also += db.execute(update(ProjectTemplateItem).where(ProjectTemplateItem.variant_id.is_(None), ProjectTemplateItem.name == i.name).values(variant_id=i.variant_id)).rowcount
+    audit(db, user, "projects.parts", "projects", t.id, {"count": len(body), "also_linked": also})
     db.commit()
-    return {"count": len(body)}
+    return {"count": len(body), "also_linked": also}
 
 
 # --- AI tools ------------------------------------------------------------------------------------------------------

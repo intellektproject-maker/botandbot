@@ -13,7 +13,7 @@ import { Notice, Skeleton } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { Check, Input, Select, Textarea } from "@/components/ui/field";
 import { api } from "@/lib/api";
-import { dayTime, inr, titleCase } from "@/lib/format";
+import { dayTime, inr, plural, titleCase } from "@/lib/format";
 import { Confirm, ImageField, List, Page, Panel, RemoveButton, Status, useRefs, VariantPicker, type Col } from "./ui";
 
 const RichText = dynamic(() => import("./rich-text").then((m) => m.RichText), { ssr: false, loading: () => <Skeleton className="h-60" /> });
@@ -81,8 +81,8 @@ export function RegistryForm({ name, id }: { name: string; id: string }) {
       <Page title={fresh ? `New in ${m.label.toLowerCase()}` : title || m.label} back={{ href: `/admin/r/${name}`, name: m.label }}
         actions={<>{!fresh && <Confirm label={<><Trash2 className="size-4" aria-hidden />Delete</>} title={`Delete ${title || "this"}?`} yes="Delete" danger onYes={async () => { await api("DELETE", `/admin/r/${name}/${id}`); toast.success("Deleted"); router.replace(`/admin/r/${name}`); }}>This cannot be undone. If something else uses it, we keep it and tell you.</Confirm>}<Button type="submit" busy={busy}>Save</Button></>}>
         {error && !error.field && <Notice tone="bad" className="mb-4">{error.message}</Notice>}
-        <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
-          <Panel><div className="grid gap-5 sm:grid-cols-2">{main.map((f) => <div key={f.name} className={["textarea", "html", "json", "list", "states"].includes(f.kind) || ["title", "name", "question", "label"].includes(f.name) ? "sm:col-span-2" : ""}><FieldInput f={f} value={form[f.name]} set={(v) => set(f.name, v)} error={errorFor(f.name)} /></div>)}</div></Panel>
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
+          <Panel><div className="grid grid-cols-1 gap-5 sm:grid-cols-2">{main.map((f) => <div key={f.name} className={["textarea", "html", "json", "list", "states"].includes(f.kind) || ["title", "name", "question", "label"].includes(f.name) ? "sm:col-span-2" : ""}><FieldInput f={f} value={form[f.name]} set={(v) => set(f.name, v)} error={errorFor(f.name)} /></div>)}</div></Panel>
           {aside.length > 0 && <Panel className="space-y-5">{aside.map((f) => <FieldInput key={f.name} f={f} value={form[f.name]} set={(v) => set(f.name, v)} error={errorFor(f.name)} />)}</Panel>}
         </div>
         {name === "projects" && !fresh && <TemplateParts id={id} />}
@@ -118,7 +118,7 @@ export function ListField({ label, value, set, hint }: { label: string; value: s
 export function RowsField({ label, keys, value, set }: { label: string; keys: string[]; value: Record<string, string>[]; set: (v: Record<string, string>[]) => void }) {
   const rows = value ?? [];
   return (
-    <fieldset><legend className="mb-1.5 text-sm font-semibold">{label}</legend><div className="space-y-2">
+    <fieldset className="min-w-0"><legend className="mb-1.5 text-sm font-semibold">{label}</legend><div className="space-y-2">
       {rows.map((r, i) => <div key={i} className="flex items-center gap-2">{keys.map((k) => <input key={k} aria-label={`${titleCase(k)}, row ${i + 1}`} placeholder={titleCase(k)} value={r[k] ?? ""} onChange={(e) => set(rows.map((x, n) => (n === i ? { ...x, [k]: e.target.value } : x)))} className="h-10 min-w-0 flex-1 rounded-md border bg-bg px-3 text-[15px] outline-none focus:border-link" />)}<RemoveButton label={`Remove row ${i + 1}`} onClick={() => set(rows.filter((_, n) => n !== i))} /></div>)}
       <Button size="sm" variant="outline" onClick={() => set([...rows, Object.fromEntries(keys.map((k) => [k, ""]))])}><Plus className="size-4" aria-hidden />Add a row</Button></div></fieldset>
   );
@@ -129,13 +129,14 @@ export function ProductRef({ label, value, set }: { label: string; value: number
   return value ? <div><span className="mb-1.5 block text-sm font-semibold">{label}</span><div className="flex h-11 items-center justify-between rounded-md border bg-surface pl-3.5 pr-1"><span className="truncate">{name || "Loading"}</span><RemoveButton label={`Clear ${label.toLowerCase()}`} onClick={() => set(null)} /></div></div> : <VariantPicker label={label} onPick={(v) => { setName(v.name); set(v.product_id); }} />;
 }
 
-type TPart = { variant_id: number; name: string; sku: string; qty: number; reason: string; is_optional: boolean };
+type TPart = { variant_id: number | null; name: string; product: string | null; sku: string; qty: number; reason: string; is_optional: boolean };
 function TemplateParts({ id }: { id: string }) {
   const q = useLoad<TPart[]>(`/admin/projects/${id}/parts`), { busy, run } = useAction(), rows = q.data ?? [], edit = (i: number, p: Partial<TPart>) => q.setData(rows.map((r, n) => (n === i ? { ...r, ...p } : r)));
   return (
-    <Panel title="Parts" className="mt-4" action={<Button size="sm" busy={busy} onClick={async () => { const r = await run(() => api("PUT", `/admin/projects/${id}/parts`, { body: rows.map(({ variant_id, qty, reason, is_optional }) => ({ variant_id, qty, reason, is_optional })) })); if (r) toast.success("Parts saved"); }}>Save parts</Button>}>
-      <ul className="mb-4 divide-y">{rows.map((r, i) => <li key={r.variant_id} className="grid items-center gap-2 py-2.5 sm:grid-cols-[1fr_80px_1.2fr_auto_auto]"><span><span className="block font-medium">{r.name}</span><span className="font-mono text-xs text-muted">{r.sku}</span></span><Input label={`Quantity of ${r.name}`} hideLabel type="number" min={1} value={r.qty} onChange={(e) => edit(i, { qty: Number(e.target.value) || 1 })} /><Input label={`Why ${r.name}`} hideLabel placeholder="Why the build needs it" value={r.reason} onChange={(e) => edit(i, { reason: e.target.value })} /><Check label="Optional" checked={r.is_optional} onChange={(e) => edit(i, { is_optional: e.target.checked })} /><RemoveButton label={`Remove ${r.name}`} onClick={() => q.setData(rows.filter((_, n) => n !== i))} /></li>)}</ul>
-      <VariantPicker label="Add a part" onPick={(v) => { if (!rows.some((r) => r.variant_id === v.id)) q.setData([...rows, { variant_id: v.id, name: v.name, sku: v.sku, qty: 1, reason: "", is_optional: false }]); }} />
+    <Panel title="Parts" className="mt-4" action={<Button size="sm" busy={busy} onClick={async () => { const r = await run(() => api("PUT", `/admin/projects/${id}/parts`, { body: rows.map(({ variant_id, name, qty, reason, is_optional }) => ({ variant_id, name, qty, reason, is_optional })) })) as { also_linked: number } | undefined; if (r) toast.success(r.also_linked ? `Parts saved. ${plural(r.also_linked, "part")} in other projects ${r.also_linked === 1 ? "was" : "were"} linked too.` : "Parts saved"); }}>Save parts</Button>}>
+      {rows.some((r) => !r.variant_id) && <Notice className="mb-3">Shoppers see the parts you don&rsquo;t sell yet by name, without a price. When you add one, choose it here. The same part in your other projects is filled in too.</Notice>}
+      <ul className="mb-4 divide-y">{rows.map((r, i) => <li key={`${r.variant_id}-${r.name}`} className="grid grid-cols-1 items-center gap-2 py-2.5 sm:grid-cols-[1fr_80px_1.2fr_auto_auto]"><span><span className="block font-medium">{r.product ?? r.name}</span>{r.variant_id ? <span className="font-mono text-xs text-muted">{r.sku}</span> : <span className="text-sm text-warn">Not in your store yet</span>}</span><Input label={`Quantity of ${r.name}`} hideLabel type="number" min={1} value={r.qty} onChange={(e) => edit(i, { qty: Number(e.target.value) || 1 })} /><Input label={`Why ${r.name}`} hideLabel placeholder="Why the build needs it" value={r.reason} onChange={(e) => edit(i, { reason: e.target.value })} /><Check label="Optional" checked={r.is_optional} onChange={(e) => edit(i, { is_optional: e.target.checked })} /><RemoveButton label={`Remove ${r.name}`} onClick={() => q.setData(rows.filter((_, n) => n !== i))} />{!r.variant_id && <div className="sm:col-span-5 sm:max-w-md"><VariantPicker label={`Choose your product for ${r.name}`} hideLabel placeholder="Choose your product: name or SKU" onPick={(v) => edit(i, { variant_id: v.id, product: v.name, sku: v.sku })} /></div>}</li>)}</ul>
+      <VariantPicker label="Add a part" onPick={(v) => { if (!rows.some((r) => r.variant_id === v.id)) q.setData([...rows, { variant_id: v.id, name: v.name, product: v.name, sku: v.sku, qty: 1, reason: "", is_optional: false }]); }} />
     </Panel>
   );
 }

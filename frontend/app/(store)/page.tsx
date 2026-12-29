@@ -41,7 +41,7 @@ function Categories({ s }: { s: Store }) {
         {s.categories.map((c) => (
           <li key={c.slug}><Link href={`/category/${c.slug}`} className="card group panel block h-full overflow-hidden transition-shadow duration-300 hover:shadow-lift">
             <span className="relative block aspect-[4/3] overflow-hidden bg-tile"><Image src={c.image || studio(c.art)} alt="" fill sizes="(min-width:1024px) 330px, 48vw" className="shot object-cover" /></span>
-            <span className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4 sm:py-3.5"><span className="min-w-0"><span className="block text-[15px] font-semibold leading-snug sm:text-base">{c.name}</span><span className="num text-[13px] text-muted">{plural(c.count, "product")}</span></span><ArrowRight className="size-4.5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-link" aria-hidden /></span>
+            <span className="flex items-center justify-between gap-2 px-3 py-3 sm:px-4 sm:py-3.5"><span className="min-w-0"><span className="block text-[15px] font-semibold leading-snug sm:text-base">{c.name}</span>{c.count > 0 && <span className="num text-[13px] text-muted">{plural(c.count, "product")}</span>}</span><ArrowRight className="size-4.5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-link" aria-hidden /></span>
           </Link></li>
         ))}
       </ul>
@@ -79,7 +79,7 @@ function Business({ s }: { s: Store }) {
 
 export default async function HomePage() {
   const [s, home] = await Promise.all([getStore(), get<Home>("/home")]);
-  const robot = home.kits.find((k) => k.art === "robot"), kit = robot && (await get<Product>(`/products/${robot.slug}`).catch(() => null)); // the kit our 3D robot shows
+  const robot = home.kits.find((k) => k.art === "robot") ?? home.kits[0], kit = robot && (await get<Product>(`/products/${robot.slug}`).catch(() => null)); // the kit our 3D robot shows
   const tab = (key: string, title: string, href: string, items: Home["deals"]) => (s.home.sections.includes(key) ? [{ title, href, items }] : []);
   const blocks: Record<string, React.ReactNode> = {
     hero: <><h1 className="sr-only">{s.branding.name}: {s.branding.tagline}</h1><Hero banners={home.banners} /><Service s={s} /></>,
@@ -87,9 +87,9 @@ export default async function HomePage() {
     best_sellers: <TabbedShelf tabs={[...tab("best_sellers", "Best sellers", "/best-sellers", home.best_sellers), ...tab("new_arrivals", "New arrivals", "/new-arrivals", home.new_arrivals), ...tab("deals", "On offer", "/offers", home.deals)]} />,
     projects: <><IdeaBar /><Projects home={home} /></>,
     deals: <Business s={s} />,
-    kits: <>{kit && <RobotExplorer kit={kit} />}<Shelf title="Robotics kits" href="/kits" items={home.kits} /></>,
+    kits: <>{kit && <RobotExplorer kit={kit} />}{!(kit && home.kits.length === 1) && <Shelf title="Robotics kits" href="/kits" items={home.kits} />}</>,
     new_arrivals: s.home.sections.includes("best_sellers") ? null : <Shelf title="New arrivals" href="/new-arrivals" items={home.new_arrivals} />, // otherwise a tab beside the best sellers
-    brands: home.brands.length > 0 && (
+    brands: home.brands.length > 2 && (
       <section className="wrap reveal py-8 sm:py-10"><Heading title="Brands" href="/brands" cta="All brands" /><ul className="panel -mb-px flex flex-wrap overflow-hidden">{home.brands.map((b) => <li key={b.slug} className="-mb-px -mr-px min-w-1/2 flex-1 border-b border-r sm:min-w-[190px]"><Link href={`/brands/${b.slug}`} className="display flex h-20 items-center justify-center px-4 text-center text-lg text-muted transition hover:bg-surface hover:text-ink">{b.logo_url ? <Image src={b.logo_url} alt={b.name} width={120} height={40} className="max-h-9 w-auto object-contain" /> : b.name}</Link></li>)}</ul></section>
     ),
     guides: home.posts.length > 0 && (

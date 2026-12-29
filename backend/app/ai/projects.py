@@ -12,15 +12,21 @@ from .providers import AIError
 
 
 def template_json(db: Session, t: ProjectTemplate, full: bool = False) -> dict[str, Any]:
-    need = [(i.variant, i.qty, i.reason) for i in t.items if not i.is_optional and i.variant.is_active and i.variant.product.status == "active"]
+    must = [i for i in t.items if not i.is_optional]
+    need = [(i.variant, i.qty, i.reason) for i in must if i.on_sale]
     bom = assistant.build_bom(db, need, t.title)
     out = {"slug": t.slug, "title": t.title, "summary": t.summary, "skill_level": t.skill_level, "controller": t.controller, "build_hours": t.build_hours, "art": t.art, "image": t.image_url,
-           "is_featured": t.is_featured, "cost": bom["total"], "part_count": len(bom["items"]), "all_in_stock": bom["all_in_stock"]}
+           "is_featured": t.is_featured, "cost": bom["total"], "part_count": len(must), "complete": len(need) == len(must), "all_in_stock": bom["all_in_stock"] and len(need) == len(must)}
     if full:
-        extra = [(i.variant, i.qty, i.reason) for i in t.items if i.is_optional and i.variant.is_active and i.variant.product.status == "active"]
+        extra = [(i.variant, i.qty, i.reason) for i in t.items if i.is_optional and i.on_sale]
         out |= {"overview": t.overview, "connections": t.connections, "resources": t.resources, "required": bom["items"],
-                "optional": assistant.build_bom(db, extra)["items"], "checks": compat.check([i.variant.product for i in t.items if not i.is_optional])}
+                "optional": assistant.build_bom(db, extra)["items"], "missing": missing(t), "checks": compat.check([v.product for v, _, _ in need])}
     return out
+
+
+def missing(t: ProjectTemplate) -> list[dict[str, Any]]:
+    """Parts the build needs that the store does not sell yet. They are named, never priced."""
+    return [{"name": i.name or (i.variant.label if i.variant else "Part"), "qty": i.qty, "reason": i.reason, "is_optional": i.is_optional} for i in t.items if not i.on_sale]
 
 
 def replacements(db: Session, variant_id: int, limit: int = 6) -> list[dict[str, Any]]:
@@ -52,9 +58,11 @@ def build(db: Session, *, name: str, requirements: str, budget: Decimal | None, 
     notes: list[str] = []
     rows: list[tuple[ProductVariant, int, str, bool]] = []
     overview, connections, resources, mode = "", [], [], "template"
+    gone: list[dict[str, Any]] = []
     if t:
         overview, connections, resources = t.overview or t.summary, list(t.connections), list(t.resources)
-        rows = [(i.variant, i.qty, i.reason, i.is_optional) for i in t.items if i.variant.is_active and i.variant.product.status == "active"]
+        rows = [(i.variant, i.qty, i.reason, i.is_optional) for i in t.items if i.on_sale]
+        gone = missing(t)
         if controller:
             for n, (v, q, _why, opt) in enumerate(rows):
                 if (v.product.electrical or {}).get("role") == "controller":
@@ -89,6 +97,10 @@ def build(db: Session, *, name: str, requirements: str, budget: Decimal | None, 
             if all(w.rstrip("s") in hay for w in item.split()):
                 rows.remove(r)
                 skipped.append(r[0].label)
+        for g in list(gone):
+            if all(w.rstrip("s") in g["name"].lower() for w in item.split()):
+                gone.remove(g)
+                skipped.append(g["name"])
     required = assistant.build_bom(db, [(v, q, w) for v, q, w, o in rows if not o], name)
     optional = assistant.build_bom(db, [(v, q, w) for v, q, w, o in rows if o])
     verdict = None
@@ -97,6 +109,6 @@ def build(db: Session, *, name: str, requirements: str, budget: Decimal | None, 
         verdict = {"budget": budget, "within": gap <= 0, "difference": abs(gap)}
     return {"mode": mode, "template": t.slug if t else None, "title": name or (t.title if t else "Your project"), "overview": overview, "required": required["items"],
             "optional": optional["items"], "total": required["total"], "budget": verdict, "owned_removed": skipped, "connections": connections, "resources": resources,
-            "notes": notes, "checks": compat.check([v.product for v, _, _, o in rows if not o])}
+            "notes": notes, "missing": gone, "checks": compat.check([v.product for v, _, _, o in rows if not o])}
 
 

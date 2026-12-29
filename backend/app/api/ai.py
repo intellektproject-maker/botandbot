@@ -70,6 +70,7 @@ def _bom(db: Any, items: list[Any], title: str = "") -> dict[str, Any]:
 def bom_pdf(body: BomPdf, db: Db) -> Response:
     b = _bom(db, body.items, body.title)
     rows = [[f"{i['name']}\n{i['sku']}", str(i["qty"]), inr(i["unit_price"], ""), inr(i["line_total"], ""), "In stock" if i["in_stock"] else "Short"] for i in b["items"]]
+    rows += [[a.name, str(a.qty), "", "", "Not sold here"] for a in body.also]
     data = invoicing.simple_pdf(db, "Bill of materials", [("Project", body.title), ("Prices as of", f"{utcnow().astimezone(invoicing.IST):%d %b %Y, %I:%M %p}")], ["Item", "Qty", "Unit price", "Amount", "Stock"], [88, 16, 27, 29, 20], rows, 1,
                                 ["Prices are in rupees, include GST, and can change until you order."], ("Total", inr(b["total"])))
     return Response(data, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="bill-of-materials.pdf"'})

@@ -1,4 +1,6 @@
 """Creates and fills the browser-test database. Accounts here exist only in that database."""
+import os
+
 from sqlalchemy import create_engine, select, text
 
 from app.config import config
@@ -25,7 +27,7 @@ def main() -> None:
     from app.seed import run
     with SessionLocal() as db:
         run.base(db)
-        run.demo(db)
+        run.demo(db, full=os.environ.get("CATALOGUE") != "starter")  # the tests need the full sample catalogue
         new_user(db, email=STAFF, name="Test Owner", is_staff=True, email_verified_at=utcnow(), password_hash=hash_password(PASSWORD), roles=[db.scalar(select(Role).where(Role.name == "Owner"))])
         new_user(db, email=CUSTOMER, name="Asha Maker", email_verified_at=utcnow(), password_hash=hash_password(PASSWORD))
         db.commit()
