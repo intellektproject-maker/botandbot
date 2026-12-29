@@ -58,13 +58,13 @@ export type Me = {
   referral_code: string; permissions: string[]; has_password: boolean;
 };
 export type Address = { id?: number; label?: string; is_default?: boolean; name: string; phone: string; line1: string; line2: string; city: string; state_code: string; pincode: string };
-export type OrderSummary = { number: string; status: string; status_label: string; payment_status: string; payment_method: string; grand_total: Money; created_at: string; item_count: number; preview: { name: string; qty: number }[] };
+export type OrderSummary = { number: string; status: string; status_label: string; payment_status: string; payment_method: string; grand_total: Money; created_at: string; item_count: number; preview: { name: string; qty: number; slug: string | null; image: string | null; art: string }[] };
 export type ShipmentView = { direction: string; courier: string; awb: string | null; tracking_url: string; status: string; events: { status: string; location: string; description: string; at: string }[] };
 export type TimelineEntry = { status: string; label: string; note: string; at: string };
 export type Order = OrderSummary & {
   customer_name: string; email: string; phone: string; company_name: string; gstin: string; shipping_address: Address; billing_address: Address; shipping_method: string; eta_text: string; items_total: Money; coupon_code: string;
   coupon_discount: Money; points_discount: Money; shipping_total: Money; cod_fee: Money; tax_total: Money; tax_breakup: TaxBreakup; delivered_at: string | null;
-  items: { id: number; name: string; sku: string; slug: string | null; kit_name: string; qty: number; returnable_qty: number; unit_price: Money; line_total: Money; gst_rate: string }[];
+  items: { id: number; name: string; sku: string; slug: string | null; image: string | null; art: string; kit_name: string; qty: number; returnable_qty: number; unit_price: Money; line_total: Money; gst_rate: string }[];
   timeline: TimelineEntry[]; shipments: ShipmentView[]; invoice: { number: string; date: string } | null; refunds: { amount: Money; status: string; at: string }[];
   returns: { number: string; kind: string; status: string; reason: string; note: string; at: string }[]; can_pay: boolean; can_cancel: boolean; cancel_pending: boolean; can_return: boolean;
 };

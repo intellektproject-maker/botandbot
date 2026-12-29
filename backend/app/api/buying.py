@@ -6,6 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile
 from sqlalchemy import func, select
+from sqlalchemy.orm import joinedload, selectinload
 
 from ..config import config
 from ..errors import ApiError, not_found
@@ -19,6 +20,7 @@ from ..models import (
     LoyaltyTransaction,
     Order,
     Payment,
+    Product,
     Quotation,
     QuotationItem,
     Refund,
@@ -241,24 +243,32 @@ async def shipping_webhook(request: Request) -> dict[str, str]:
 STEPS = ("confirmed", "packed", "shipped", "out_for_delivery", "delivered")
 
 
-def order_json(db: Any, o: Order, full: bool = True) -> dict[str, Any]:
+def looks(db: Any, *rows: Order) -> dict[int, dict[str, Any]]:
+    """Slug and picture of each product in these orders. A product that was deleted since is left out."""
+    ids = {i.product_id for o in rows for i in o.items if i.product_id}
+    found = db.scalars(select(Product).where(Product.id.in_(ids)).options(selectinload(Product.images), joinedload(Product.category))).unique() if ids else ()
+    return {p.id: {"slug": p.slug, "image": p.images[0].url if p.images else None, "art": p.art or p.category.art} for p in found}
+
+
+NO_LOOK: dict[str, Any] = {"slug": None, "image": None, "art": ""}
+
+
+def order_json(db: Any, o: Order, full: bool = True, seen: dict[int, dict[str, Any]] | None = None) -> dict[str, Any]:
+    seen = looks(db, o) if seen is None else seen
     out: dict[str, Any] = {"number": o.number, "status": o.status, "status_label": orders.LABELS[o.status], "payment_status": o.payment_status, "payment_method": o.payment_method,
                            "grand_total": o.grand_total, "created_at": o.created_at, "item_count": sum(i.qty for i in o.items),
-                           "preview": [{"name": i.name, "qty": i.qty} for i in o.items[:3]]}
+                           "preview": [{"name": i.name, "qty": i.qty, **seen.get(i.product_id or 0, NO_LOOK)} for i in o.items[:4]]}
     if not full:
         return out
     invoice = db.scalar(select(Invoice).where(Invoice.order_id == o.id))
     window = int(store_settings.get(db, "shipping")["return_window_days"])
     pending = db.scalar(select(ReturnRequest.id).where(ReturnRequest.order_id == o.id, ReturnRequest.kind == "cancel", ReturnRequest.status == "requested"))
-    products = {i.product_id: None for i in o.items}
-    from ..models import Product
-    slugs = dict(db.execute(select(Product.id, Product.slug).where(Product.id.in_([p for p in products if p]))).all())
     return {**out, "customer_name": o.customer_name, "email": o.email, "phone": o.phone, "company_name": o.company_name, "gstin": o.gstin, "shipping_address": o.shipping_address,
             "billing_address": o.billing_address, "shipping_method": o.shipping_method, "eta_text": o.shipping_meta.get("eta_text", ""), "items_total": o.items_total, "coupon_code": o.coupon_code, "coupon_discount": o.coupon_discount,
             "points_discount": o.points_discount, "shipping_total": o.shipping_total, "cod_fee": o.cod_fee, "tax_total": o.tax_total, "tax_breakup": o.tax_breakup, "delivered_at": o.delivered_at,
-            "items": [{"id": i.id, "name": i.name, "sku": i.sku, "slug": slugs.get(i.product_id), "kit_name": i.kit_name, "qty": i.qty, "returnable_qty": i.qty - i.returned_qty, "unit_price": i.unit_price,
+            "items": [{"id": i.id, "name": i.name, "sku": i.sku, **seen.get(i.product_id or 0, NO_LOOK), "kit_name": i.kit_name, "qty": i.qty, "returnable_qty": i.qty - i.returned_qty, "unit_price": i.unit_price,
                        "line_total": i.line_total, "gst_rate": i.gst_rate} for i in o.items],
-            "timeline": [{"kind": h.kind, "status": h.to_status, "label": orders.LABELS.get(h.to_status, h.to_status.replace("_", " ").capitalize()), "note": "" if h.actor not in ("system", "courier", "customer") else h.note, "at": h.created_at}
+            "timeline": [{"kind": h.kind, "status": h.to_status, "label": orders.LABELS.get(h.to_status, h.to_status.replace("_", " ").capitalize()), "note": h.note if h.actor in ("courier", "customer") else "", "at": h.created_at}
                          for h in o.history if h.kind == "order"],
             "shipments": [{"direction": s.direction, "courier": s.courier, "awb": s.awb, "tracking_url": s.tracking_url, "status": s.status, "events": [
                 {"status": e.status, "location": e.location, "description": e.description, "at": e.occurred_at} for e in s.events]} for s in o.shipments if s.status != "cancelled"],

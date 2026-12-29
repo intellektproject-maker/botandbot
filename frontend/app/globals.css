@@ -33,6 +33,7 @@
   --animate-drift: drift 9s ease-out both;
   --animate-drop: drop .22s var(--ease-snap);
 }
+@keyframes nav-busy { 0% { transform: scaleX(.04); } 40% { transform: scaleX(.6); } 100% { transform: scaleX(.93); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } }
 @keyframes fade { from { opacity: 0; } }
@@ -63,7 +64,8 @@
   .shot { transition: transform .5s var(--ease-snap); }
   .card:hover .shot, .card:focus-within .shot { transform: scale(1.045); }
   /* Lets a render melt into the page instead of ending in a hard edge. */
-  .soft-edge { mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, #000 72%, transparent); mask-composite: intersect; }
+  .nav-busy { animation: nav-busy 6s cubic-bezier(.1,.7,.2,1) both; }
+.soft-edge { mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, #000 72%, transparent); mask-composite: intersect; }
   .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); }
 
   .link { color: var(--link); font-weight: 600; text-underline-offset: 3px; }

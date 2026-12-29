@@ -1,5 +1,5 @@
 "use client";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { ChevronDown, Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -34,7 +34,8 @@ export function Footer() {
             <p className="mt-2 text-sm text-muted">Unsubscribe with one tap, any time.</p>
           </form>
         </div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">{COLUMNS.map(([name, items]) => <nav key={name} aria-label={name}><h2 className="mb-2 text-base">{name}</h2><ul>{items.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-9 items-center text-muted hover:text-link hover:underline">{label}</Link></li>)}</ul></nav>)}</div>
+        <div className="border-t sm:hidden">{COLUMNS.map(([name, items]) => <details key={name} className="group border-b"><summary className="flex min-h-13 cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">{name}<ChevronDown className="size-5 text-muted transition-transform group-open:rotate-180" aria-hidden /></summary><ul className="pb-3">{items.map(([href, label]) => <li key={href}><Link href={href} className="flex min-h-11 items-center text-muted hover:text-link">{label}</Link></li>)}</ul></details>)}</div>
+        <div className="hidden grid-cols-4 gap-8 sm:grid">{COLUMNS.map(([name, items]) => <nav key={name} aria-label={name}><h2 className="mb-2 text-base">{name}</h2><ul>{items.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-9 items-center text-muted hover:text-link hover:underline">{label}</Link></li>)}</ul></nav>)}</div>
       </div>
       <div className="wrap grid gap-6 border-t pt-8 text-sm text-muted md:grid-cols-2">
         <address className="space-y-1.5 not-italic">

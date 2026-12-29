@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ProductArt } from "@/components/art";
+import { Picture } from "@/components/shop/bits";
 import { useAction, useShop } from "@/components/shop/provider";
 import { Badge, Empty, Notice, Skeleton, type Tone } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
@@ -23,14 +24,17 @@ const ICONS = [ClipboardCheck, Package, Truck, MapPin, House];
 const AT: Record<string, number> = { pending_payment: -1, payment_failed: -1, confirmed: 0, processing: 0, packed: 1, ready: 1, shipped: 2, in_transit: 2, out_for_delivery: 3, delivered: 4, return_requested: 4, return_approved: 4, returned: 4 };
 export const orderTone = (s: string): Tone => (["cancelled", "payment_failed"].includes(s) ? "bad" : ["pending_payment", "return_requested", "refund_initiated"].includes(s) ? "warn" : s === "delivered" || s === "refunded" ? "ok" : "neutral");
 
+/** The line on its own, for places that show where an order is without its history. */
+export const OrderLine = ({ status }: { status: string }) => { const at = AT[status]; return at !== undefined && at >= 0 ? <TrackLine steps={STEPS} icons={ICONS} at={at} done={at === STEPS.length - 1} /> : null; };
+
 export function Progress({ status, timeline, shipments }: { status: string; timeline: TimelineEntry[]; shipments: ShipmentView[] }) {
   const at = AT[status];
   return (
     <div>
-      {at !== undefined && at >= 0 && <div className="panel px-2 py-6 sm:px-6 sm:py-8"><TrackLine steps={STEPS} icons={ICONS} at={at} done={at === STEPS.length - 1} /></div>}
-      <div className="mt-8 grid gap-8 md:grid-cols-2">
-        <section><h2 className="mb-3 text-lg">Order history</h2><ol className="space-y-4 border-l-2 pl-5">{[...timeline].reverse().map((t, i) => <li key={i} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}><span aria-hidden className={cn("absolute -left-[28px] top-1 size-3.5 rounded-full border-[3px] border-bg", i === 0 ? "bg-brand ring-3 ring-brand/20" : "bg-muted/50")} /><b>{t.label}</b>{t.note && <span className="block text-sm text-muted">{t.note}</span>}<time dateTime={t.at} className="block text-sm text-muted">{dayTime(t.at)}</time></li>)}</ol></section>
-        {shipments.length > 0 && <section><h2 className="mb-3 text-lg">Parcel</h2>{shipments.map((s, i) => <div key={i} className="panel mb-4 p-4 sm:p-5"><p className="flex flex-wrap items-center justify-between gap-2"><b>{s.direction === "return" ? "Return parcel, " : ""}{s.courier || "Courier"}</b><Badge>{titleCase(s.status)}</Badge></p>{s.awb && <p className="mt-1 text-sm text-muted">Tracking number <span className="font-mono text-ink">{s.awb}</span></p>}{/^https:\/\//.test(s.tracking_url) && <a href={s.tracking_url} target="_blank" rel="noreferrer" className="link mt-2 inline-flex min-h-9 items-center gap-2">Track with the courier<ExternalLink className="size-4" aria-hidden /></a>}<ul className="mt-2 space-y-2 text-sm">{s.events.map((e, j) => <li key={j}><b>{e.status}</b>{e.location && `, ${e.location}`}{e.description && e.description !== e.status && <span className="block text-muted">{e.description}</span>}<span className="block text-muted">{dayTime(e.at)}</span></li>)}</ul>{!s.events.length && <p className="mt-2 text-sm text-muted">The courier has not scanned this parcel yet.</p>}</div>)}</section>}
+      {at !== undefined && at >= 0 && <div className="panel px-2 py-6 sm:px-6 sm:py-8"><OrderLine status={status} /></div>}
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-2">
+        <section className="panel p-5 sm:p-6"><h2 className="mb-3 text-lg">Order history</h2><ol className="space-y-4 border-l-2 pl-5">{[...timeline].reverse().map((t, i) => <li key={i} className="relative animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}><span aria-hidden className={cn("absolute -left-[28px] top-1 size-3.5 rounded-full border-[3px] border-bg", i === 0 ? "bg-brand ring-3 ring-brand/20" : "bg-muted/50")} /><b>{t.label}</b>{t.note && <span className="block text-sm text-muted">{t.note}</span>}<time dateTime={t.at} className="block text-sm text-muted">{dayTime(t.at)}</time></li>)}</ol></section>
+        {shipments.length > 0 && <section className="panel p-5 sm:p-6"><h2 className="mb-3 text-lg">Parcel</h2>{shipments.map((s, i) => <div key={i} className="border-t py-4 first-of-type:border-0 first-of-type:pt-0 last:pb-0"><p className="flex flex-wrap items-center justify-between gap-2"><b>{s.direction === "return" ? "Return parcel, " : ""}{s.courier || "Courier"}</b><Badge>{titleCase(s.status)}</Badge></p>{s.awb && <p className="mt-1 text-sm text-muted">Tracking number <span className="font-mono text-ink">{s.awb}</span></p>}{/^https:\/\//.test(s.tracking_url) && <a href={s.tracking_url} target="_blank" rel="noreferrer" className="link mt-2 inline-flex min-h-9 items-center gap-2">Track with the courier<ExternalLink className="size-4" aria-hidden /></a>}<ul className="mt-2 space-y-2 text-sm">{s.events.map((e, j) => <li key={j}><b>{e.status}</b>{e.location && `, ${e.location}`}{e.description && e.description !== e.status && <span className="block text-muted">{e.description}</span>}<span className="block text-muted">{dayTime(e.at)}</span></li>)}</ul>{!s.events.length && <p className="mt-2 text-sm text-muted">The courier has not scanned this parcel yet.</p>}</div>)}</section>}
       </div>
     </div>
   );
@@ -43,7 +47,7 @@ function Hero({ o, result, onPay, busy }: { o: Order; result: string | null; onP
   if (o.can_pay) {
     const checking = result === "pending";
     return (
-      <div className="rounded-xl bg-warn-bg p-6 text-warn sm:p-8">{checking ? <Clock3 className="size-9" aria-hidden /> : <CircleX className="size-9" aria-hidden />}
+      <div className="rounded-lg bg-warn-bg p-6 text-warn sm:p-8">{checking ? <Clock3 className="size-9" aria-hidden /> : <CircleX className="size-9" aria-hidden />}
         <h1 className="mt-3 text-2xl sm:text-3xl">{checking ? "We are checking your payment" : o.status === "payment_failed" ? "Your payment did not go through" : "This order is waiting for payment"}</h1>
         <p className="mt-2 max-w-xl">{checking ? "Your bank can take a few minutes to confirm. This page updates by itself. Please do not pay twice." : "Nothing has been charged. If money left your account, the bank returns it by itself. We hold your items for a short time so that you can try again."}</p>
         {!checking && <Button className="mt-5" size="lg" variant="dark" busy={busy} onClick={onPay}>Pay {inr(o.grand_total)}</Button>}
@@ -90,10 +94,10 @@ export function OrderView({ number, account }: { number: string; account?: boole
       {o.returns.filter((r) => r.kind !== "cancel").map((r) => <Notice key={r.number}><b>Return {r.number}:</b> {titleCase(r.status)}. {r.note}</Notice>)}
       {o.refunds.map((r, i) => <Notice key={i} tone="ok"><PackageCheck className="mr-1 inline size-4" aria-hidden />Refund of {inr(r.amount)}: {titleCase(r.status)}. Banks usually take 5 to 7 working days to show it.</Notice>)}
       {!o.can_pay && <Progress status={o.status} timeline={o.timeline} shipments={o.shipments} />}
-      <div className="grid items-start gap-8 border-t pt-8 md:grid-cols-[1fr_320px]">
-        <section><h2 className="mb-2 text-lg">{plural(o.item_count, "item")}</h2><ul className="divide-y">{o.items.map((i) => <li key={i.id} className="flex justify-between gap-4 py-3"><div>{i.slug ? <Link href={`/products/${i.slug}`} className="font-semibold hover:text-link">{i.name}</Link> : <b>{i.name}</b>}<p className="text-sm text-muted"><span className="font-mono">{i.sku}</span>, quantity {i.qty}, {pct(i.gst_rate)}% GST{i.kit_name && <><br />Part of {i.kit_name}</>}</p></div><b className="num">{inr(i.line_total)}</b></li>)}</ul></section>
-        <aside className="space-y-5 rounded-xl bg-surface p-5">
-          <dl>{line("Items", inr(o.items_total))}{Number(o.coupon_discount) > 0 && line(`Coupon ${o.coupon_code}`, `−${inr(o.coupon_discount)}`)}{Number(o.points_discount) > 0 && line("Reward points", `−${inr(o.points_discount)}`)}{line("Delivery", Number(o.shipping_total) ? inr(o.shipping_total) : "Free")}{Number(o.cod_fee) > 0 && line("Cash on delivery fee", inr(o.cod_fee))}<div className="mt-1 border-t pt-2 text-lg">{line("Total", inr(o.grand_total))}</div><p className="text-sm text-muted">Includes {inr(o.tax_total)} GST. {o.payment_method === "cod" ? "Cash on delivery" : o.payment_method === "offline" ? "Paid by bank transfer" : `Paid online: ${titleCase(o.payment_status).toLowerCase()}`}.</p></dl>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="panel p-5 sm:p-6"><h2 className="mb-2 text-lg">{plural(o.item_count, "item")}</h2><ul className="divide-y">{o.items.map((i) => <li key={i.id} className="flex items-center gap-4 py-3">{i.art && <Picture image={i.image} alt="" art={i.art} className="size-16 shrink-0" sizes="64px" />}<div className="min-w-0 flex-1">{i.slug ? <Link href={`/products/${i.slug}`} className="font-semibold hover:text-link">{i.name}</Link> : <b>{i.name}</b>}<p className="text-sm text-muted"><span className="font-mono">{i.sku}</span>, quantity {i.qty}, {pct(i.gst_rate)}% GST{i.kit_name && <><br />Part of {i.kit_name}</>}</p></div><b className="num">{inr(i.line_total)}</b></li>)}</ul></section>
+        <aside className="panel space-y-5 p-5 sm:p-6">
+          <dl>{line("Items", inr(o.items_total))}{Number(o.coupon_discount) > 0 && line(`Coupon ${o.coupon_code}`, `−${inr(o.coupon_discount)}`)}{Number(o.points_discount) > 0 && line("Reward points", `−${inr(o.points_discount)}`)}{line("Delivery", Number(o.shipping_total) ? inr(o.shipping_total) : "Free")}{Number(o.cod_fee) > 0 && line("Cash on delivery fee", inr(o.cod_fee))}<div className="mt-1 border-t pt-2 text-lg">{line("Total", inr(o.grand_total))}</div><p className="text-sm text-muted">Includes {inr(o.tax_total)} GST. {o.payment_method === "cod" ? "Cash on delivery" : o.payment_method === "offline" ? "Paid by bank transfer" : o.payment_status === "paid" ? "Paid online" : `Online payment: ${titleCase(o.payment_status).toLowerCase()}`}.</p></dl>
           <div><h3 className="mb-1 text-base">Delivering to</h3><AddressLines a={o.shipping_address} className="text-sm not-italic text-muted" /></div>
           {o.eta_text && <p className="text-sm">Courier estimate: <b>{o.eta_text}</b></p>}
           <Link href={`/support?order=${o.number}`} className="link inline-block min-h-6 text-sm">Get help with this order</Link>

@@ -19,11 +19,12 @@ export function AccountShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (me === null) router.replace(`/login?next=${encodeURIComponent(path)}`); }, [me, path, router]);
   const items = NAV.filter(([h]) => h !== "/account/rewards" || store.loyalty.enabled);
   return (
-    <div className="wrap grid gap-8 pb-10 pt-6 lg:grid-cols-[230px_1fr]">
-      <nav aria-label="Account" className="no-bar -mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
-        <ul className="flex gap-1 lg:sticky lg:top-36 lg:flex-col">
-          {items.map(([href, name, Icon]) => { const on = href === "/account" ? path === href : path.startsWith(href); return <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 whitespace-nowrap rounded-md px-3.5 font-medium transition", on ? "bg-tile font-semibold text-link" : "text-muted hover:bg-surface hover:text-ink")}><Icon className="size-4.5" aria-hidden />{name}</Link></li>; })}
-          <li><button type="button" onClick={signOut} className="flex min-h-11 w-full items-center gap-3 whitespace-nowrap rounded-md px-3.5 font-medium text-muted hover:bg-surface hover:text-ink"><LogOut className="size-4.5" aria-hidden />Sign out</button></li>
+    <div className="wrap grid gap-8 pb-10 pt-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[250px_minmax(0,1fr)]">
+      <nav aria-label="Account" className="no-bar -mx-4 overflow-x-auto border-b px-4 pb-3 lg:sticky lg:top-36 lg:mx-0 lg:self-start lg:overflow-visible lg:rounded-lg lg:border lg:p-3">
+        {me && <div className="mb-3 hidden items-center gap-3 border-b px-2 pb-4 pt-1.5 lg:flex"><span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-brand font-semibold text-brand-ink">{me.name.trim()[0]?.toUpperCase()}</span><span className="min-w-0"><b className="block truncate">{me.name}</b><span className="block truncate text-sm text-muted">{me.email}</span></span></div>}
+        <ul className="flex gap-1 lg:flex-col">
+          {items.map(([href, name, Icon]) => { const on = href === "/account" ? path === href : path.startsWith(href); return <li key={href}><Link href={href} aria-current={on ? "page" : undefined} className={cn("flex min-h-10 items-center gap-3 whitespace-nowrap rounded-md px-3.5 font-medium transition", on ? "bg-tile font-semibold text-link" : "text-muted hover:bg-surface hover:text-ink")}><Icon className="size-4.5" aria-hidden />{name}</Link></li>; })}
+          <li><button type="button" onClick={signOut} className="flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-md px-3.5 font-medium text-muted hover:bg-surface hover:text-ink"><LogOut className="size-4.5" aria-hidden />Sign out</button></li>
         </ul>
       </nav>
       <div className="min-w-0">{me ? <>{!me.email_verified && <Verify />}{children}</> : <div className="space-y-4"><Skeleton className="h-10 w-60" /><Skeleton className="h-64" /></div>}</div>

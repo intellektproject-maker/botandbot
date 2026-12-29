@@ -1,7 +1,9 @@
 import { cookies, headers } from "next/headers";
+import { Suspense } from "react";
 import { CartSheet } from "@/components/shop/cart-sheet";
 import { Analytics, CompareBar } from "@/components/shop/extras";
 import { Footer } from "@/components/shop/footer";
+import { NavProgress } from "@/components/shop/nav-progress";
 import { Header, TabBar } from "@/components/shop/header";
 import { ShopProvider } from "@/components/shop/provider";
 import { MotionRoot } from "@/components/ui/motion";
@@ -18,6 +20,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   return (
     <MotionRoot><ShopProvider store={store} lang={lang}>
       <script nonce={nonce} suppressHydrationWarning type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(org) }} />
+      <Suspense fallback={null}><NavProgress /></Suspense>
       <Header />
       {store.demo.is_demo_catalogue && <p className="bg-warn-bg py-2 text-center text-sm font-medium text-warn"><span className="wrap block">Preview store. Products, prices and stock are samples, so please do not order yet.</span></p>}
       <main id="main" tabIndex={-1} className="min-h-[60dvh] outline-none">{children}</main>

@@ -721,7 +721,7 @@ def list_orders(db: Db, q: str = "", status: str = "", payment: str = "", attent
     if start or end:
         a, b = reports.bounds(*_range(start, end))
         stmt = stmt.where(Order.created_at >= a, Order.created_at < b)
-    return paginate(db, stmt, page, 30, lambda o: {**order_json(db, o, False), "customer": o.customer_name, "email": o.email, "state": o.shipping_address.get("state_code"), "attention": o.attention})
+    return paginate(db, stmt, page, 30, lambda o: {**order_json(db, o, False, {}), "customer": o.customer_name, "email": o.email, "state": o.shipping_address.get("state_code"), "attention": o.attention})
 
 
 def _order(db: Any, number: str) -> Order:

@@ -32,7 +32,7 @@ export function Gallery({ p }: { p: Product }) {
         </div>
         {p.images.length === 0 && <p className="mt-3 text-center text-sm text-muted">Illustration. The item you receive may look different.</p>}
       </div>
-      <Overlay open={full} onOpenChange={setFull} title={p.name} className="h-dvh max-h-dvh rounded-none sm:h-[94dvh] sm:max-h-[94dvh] sm:w-[94vw] sm:rounded-xl">
+      <Overlay open={full} onOpenChange={setFull} title={p.name} className="h-dvh max-h-dvh rounded-none sm:h-[94dvh] sm:max-h-[94dvh] sm:w-[94vw] sm:rounded-lg">
         <Viewer key={at} src={img?.url ?? studio(p.art)} alt={img?.alt ?? p.name} step={many ? step : undefined} />
       </Overlay>
     </div>

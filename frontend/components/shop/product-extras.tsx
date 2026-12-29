@@ -33,7 +33,7 @@ export function Bundle({ p }: { p: Product }) {
   const picked = all.filter((x) => on.includes(x.id)), total = picked.reduce((a, x) => a + Number(x.price) * x.min_qty, 0);
   return (
     <section className="wrap py-10"><h2 className="mb-5 text-2xl">Works well with</h2>
-      <div className="flex flex-col gap-6 rounded-xl bg-tile p-5 sm:p-7 lg:flex-row lg:items-center">
+      <div className="flex flex-col gap-6 rounded-lg bg-tile p-5 sm:p-7 lg:flex-row lg:items-center">
         <ul className="grid flex-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">{all.map((x) => <li key={x.id}><label className="flex cursor-pointer items-center gap-3"><input type="checkbox" checked={on.includes(x.id)} disabled={x.id === p.id} onChange={() => setOn((o) => (o.includes(x.id) ? o.filter((y) => y !== x.id) : [...o, x.id]))} className="size-5 shrink-0 accent-[var(--brand)]" /><Picture image={x.image} alt="" art={x.art} className="size-14 shrink-0 bg-bg" sizes="56px" /><span className="min-w-0"><span className="line-clamp-2 text-sm font-semibold">{x.name}</span><span className="num text-sm text-muted">{inr(x.price)}</span></span></label></li>)}</ul>
         <div className="shrink-0 lg:text-right"><p className="num text-2xl font-bold">{inr(total)}</p><Button className="mt-2" busy={busy} disabled={!picked.length} onClick={async () => { setBusy(true); await addMany(picked.map((x) => ({ variant_id: x.variant_id, qty: x.min_qty }))); setBusy(false); }}>Add {picked.length} to cart</Button></div>
       </div>

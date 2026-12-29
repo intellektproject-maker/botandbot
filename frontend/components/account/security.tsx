@@ -13,7 +13,7 @@ import { Load, Title } from "./load";
 import { useLoad } from "./use-load";
 
 type Session = { id: number; device: string; ip: string; since: string; current: boolean };
-const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="rounded-xl border p-5 sm:p-6"><h2 className="mb-4 text-lg">{title}</h2>{children}</section>;
+const Card = ({ title, children }: { title: string; children: React.ReactNode }) => <section className="rounded-lg border p-5 sm:p-6"><h2 className="mb-4 text-lg">{title}</h2>{children}</section>;
 
 export function Security() {
   const { me } = useShop();

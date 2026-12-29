@@ -26,8 +26,8 @@ export function Builder({ templates }: { templates: ProjectCard[] }) {
   const addOwned = () => { const x = typing.split(",").map((s) => s.trim()).filter((s) => s && !owned.includes(s)); if (x.length) setOwned([...owned, ...x].slice(0, 30)); setTyping(""); };
   return (
     <>
-      <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
-        <form ref={form} className="space-y-4 rounded-xl border p-5 shadow-card sm:p-7" onSubmit={(e) => { e.preventDefault(); void build(read()); }}>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-2 lg:gap-10">
+        <form ref={form} className="panel space-y-4 p-5 sm:p-7 lg:sticky lg:top-36" onSubmit={(e) => { e.preventDefault(); void build(read()); }}>
           <Input label="What do you want to build?" name="name" required minLength={3} maxLength={160} defaultValue={q.get("idea") ?? ""} placeholder="A robot that follows my hand" />
           <Textarea label="What should it do?" name="requirements" rows={3} maxLength={2000} placeholder="Size, sensors, battery or indoor use, anything that matters" />
           <div className="grid gap-4 sm:grid-cols-3"><Input label="Budget (₹)" name="budget" inputMode="decimal" pattern="\d+(\.\d{1,2})?" placeholder="2500" /><Select label="Your level" name="skill" required><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></Select><Select label="Controller" name="controller"><option value="">Any</option>{BOARDS.map((b) => <option key={b}>{b}</option>)}</Select></div>
@@ -37,7 +37,7 @@ export function Builder({ templates }: { templates: ProjectCard[] }) {
         </form>
         <div><h2 className="mb-4 text-xl">Or start from a tested build</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{templates.map((t) => <li key={t.slug}><button type="button" disabled={busy} onClick={() => { router.replace(`/project-builder?template=${t.slug}`, { scroll: false }); started.current = true; void build(read(t.slug)); }} className={cn("card group panel h-full w-full overflow-hidden text-left transition hover:border-ink/25 hover:shadow-lift", plan?.template === t.slug && "ring-2 ring-brand")}><span className="relative block aspect-[4/3] overflow-hidden bg-tile"><Image src={t.image || studio(t.art)} alt="" fill sizes="220px" className={cn("shot", t.image ? "object-cover" : "object-contain")} /></span><span className="block p-3"><span className="block text-[15px] font-semibold leading-snug">{t.title}</span><span className="num text-sm text-muted">{inr(t.cost)}</span></span></button></li>)}</ul></div>
       </div>
-      {busy && !plan && <div role="status" className="py-14 text-center"><div className="mx-auto w-32"><ProductArt name="robot" /></div><p className="mt-3 font-semibold">Picking parts that work together…</p></div>}
+      {busy && !plan && <div role="status" className="py-14 text-center"><div className="mx-auto w-32 animate-drift"><ProductArt name="kit-arduino" /></div><p className="mt-3 font-semibold">Picking parts that work together…</p></div>}
       {plan && (
         <div ref={out} tabIndex={-1} className={cn("mt-14 scroll-mt-36 outline-none transition-opacity", busy && "opacity-50")} aria-live="polite">
           <h2 className="text-3xl">{plan.title}</h2><p className="mt-3 max-w-3xl whitespace-pre-line text-muted">{plan.overview.replace(/\*\*/g, "")}</p>
