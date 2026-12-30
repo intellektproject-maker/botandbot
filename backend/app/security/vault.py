@@ -114,11 +114,12 @@ def reseal(connection: Any, undo: bool = False) -> int:
     return done
 
 
-def reseal_files() -> int:
+def reseal_files(only_plain: bool = False) -> int:
+    """The worker calls this once a day with only_plain, because a host may run the database update without the disk of the store."""
     from ..integrations.storage import ROOT
     done = 0
     for path in (ROOT / "private").rglob("*"):
-        if path.is_file() and path.suffix == ".pdf":
+        if path.is_file() and path.suffix == ".pdf" and not (only_plain and path.read_bytes()[:len(MARK)] == MARK.encode()):
             path.write_bytes(seal_bytes(unseal_bytes(path.read_bytes())))
             done += 1
     return done

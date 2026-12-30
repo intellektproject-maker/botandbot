@@ -644,3 +644,14 @@ def test_a_part_that_does_not_exist_is_refused_politely(staff):
         tid = t.id
     r = staff().request("PUT", f"/api/v1/admin/projects/{tid}/parts", json=[{"variant_id": 987654321, "name": "x", "qty": 1}])
     assert r.status_code == 422, r.text
+
+
+def test_private_files_from_before_encryption_are_sealed_once(tmp_path, monkeypatch):
+    from app.integrations import storage
+    from app.security import vault
+    monkeypatch.setattr(storage, "ROOT", tmp_path)
+    old = tmp_path / "private" / "invoices" / "a.pdf"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(b"%PDF Asha, 12 North Street")
+    assert vault.reseal_files(only_plain=True) == 1 and b"Asha" not in old.read_bytes()
+    assert vault.reseal_files(only_plain=True) == 0 and vault.unseal_bytes(old.read_bytes()).startswith(b"%PDF Asha")

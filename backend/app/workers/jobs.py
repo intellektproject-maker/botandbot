@@ -35,6 +35,7 @@ from ..models import (
     UserSession,
     utcnow,
 )
+from ..security import vault
 from ..services import catalog, invoicing, notify, orders, payments, privacy, reports, shipping, store_settings
 from ..services.invoicing import IST
 
@@ -285,7 +286,7 @@ def security_watch() -> int:
 
 def privacy_tidy() -> int:
     with SessionLocal() as db:
-        return privacy.tidy(db)
+        return privacy.tidy(db) + vault.reseal_files(only_plain=True)
 
 
 def cleanup() -> int:
