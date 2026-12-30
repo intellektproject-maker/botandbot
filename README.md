@@ -42,7 +42,10 @@ No keys are needed to look around. To try payments or couriers, copy `.env.examp
 | [Architecture](docs/architecture.md) | You change the code: modules, decisions, entity diagram |
 | [Flows and sitemap](docs/flows.md) | You need the purchase, payment, delivery, return or admin flow |
 | [API](docs/api.md) and [database](database/schema.md) | You need an address, a field or a table |
-| [Security](docs/security.md) | You review or extend anything that touches accounts or money |
+| [Security checklist](docs/security.md) and [test report](docs/security-tests.md) | You want to know what protects the store, and what is proven |
+| [Cloudflare](docs/cloudflare.md) | You connect the domain: firewall, robots, certificate |
+| [Incident plan](docs/incident-response.md) | Something is wrong: a break-in, leaked data, a fake site |
+| [Privacy](docs/privacy.md) | Someone asks for their data, or you add a tool that sees customers |
 | [Design](docs/design.md) | You add a page: colours, type, motion, sources and licences |
 | [Testing](docs/testing.md) | You run the checks, or want to know what is proven |
 | [Roadmap](docs/roadmap.md) | What is done, and what could come next |

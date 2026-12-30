@@ -1,0 +1,72 @@
+# Cloudflare: firewall, robots and fast pictures
+
+The free plan is enough. It has [the managed firewall rules, 5 custom rules and 1 rate limit](https://developers.cloudflare.com/waf/), [protection against floods, and a CDN](https://www.cloudflare.com/personal/). The robot check [Turnstile is free too](https://developers.cloudflare.com/turnstile/plans). About 30 minutes, plus the wait for the names to spread.
+
+Do the steps in this order. The store stays reachable at its Railway address until step 6.
+
+## 1. Move the name to Cloudflare
+
+1. Open a free account at [dash.cloudflare.com](https://dash.cloudflare.com), with two-step sign-in.
+2. **Add a domain**: `botandbot.in`, Free plan. Cloudflare copies the records it finds. **Compare them with the list at your domain seller, above all the MX and TXT records for email.**
+3. At the domain seller, replace the nameservers with the two that Cloudflare shows.
+
+## 2. Connect Railway
+
+1. Railway, `store-web`, **Settings**, **Public Networking**, **Custom Domain**: `botandbot.in`, port 3000. Then the same for `www.botandbot.in`.
+2. Cloudflare, **DNS**: add the CNAME **and** the TXT record that Railway shows, for each name. Cloud icon orange for the CNAME.
+3. **SSL/TLS**, **Overview**: mode **Full**. Railway asks for [Full, and not Full (Strict)](https://docs.railway.com/networking/domains/working-with-domains). "Flexible" would make an endless loop.
+4. **SSL/TLS**, **Edge Certificates**: **Always Use HTTPS** on, **Minimum TLS Version** 1.2, **TLS 1.3** on.
+5. Wait for the green tick in Railway.
+
+## 3. Tell the store
+
+| Service | Variable | Value |
+| --- | --- | --- |
+| store-api, store-web | `SITE_URL` | `https://botandbot.in` |
+| store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
+
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. Open `https://botandbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+
+## 4. Firewall rules
+
+**Security**, **Security rules**. The free managed rules are on by themselves.
+
+| Rule | Expression | Action |
+| --- | --- | --- |
+| Let the payment and courier messages through. Place it first | `starts_with(http.request.uri.path, "/api/v1/webhooks/")` | Skip: all remaining custom rules, rate limiting rules, managed rules |
+| Admin only from India | `(starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/api/v1/admin")) and ip.geoip.country ne "IN"` | Managed challenge |
+| Paths that only robots ask for | `http.request.uri.path contains "/wp-" or http.request.uri.path contains ".php" or http.request.uri.path contains "/.env" or http.request.uri.path contains "/.git"` | Block |
+| Odd tools at the forms | `starts_with(http.request.uri.path, "/api/v1/auth/") and http.user_agent eq ""` | Block |
+| Rate limit | `starts_with(http.request.uri.path, "/api/v1/auth/")`, by IP, 20 requests in 10 seconds | Block for 10 seconds |
+
+**Bot Fight Mode: leave it off.** It works on [all traffic of the domain](https://developers.cloudflare.com/bots/plans/free), and its puzzle can stop Razorpay's messages, Shiprocket and the hourly check from GitHub. Turnstile and the store's own limits do this work. If robots become a problem, turn it on and send one test payment message from Razorpay's dashboard.
+
+**Caching:** leave the standard. Pictures and scripts are kept near the visitor by themselves. Pages, prices and carts are marked as private and are never stored.
+
+## 5. Robot check on the forms
+
+1. Cloudflare, **Turnstile**, **Add widget**: name `Botandbot`, hostname `botandbot.in`, mode **Managed**.
+2. Put both keys into the variables of `store-api`: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Deploy.
+3. Open the registration page. The small box appears above the button.
+
+## 6. Lock the back door
+
+Everyone who knows the Railway address could still walk around the firewall. This closes it.
+
+1. Railway, `store-web`, **Variables**: `ORIGIN_KEY` = `${{secret(40)}}`. Do not deploy yet. Copy the value with the eye icon.
+2. Cloudflare, **Rules**, **Transform Rules**, **Modify Request Header**: all incoming requests, **Set static**, header `x-origin-key`, and the copied value.
+3. Now deploy `store-web`.
+4. `https://botandbot.in` works. The address that ends in `up.railway.app` answers "Please open the store at its own address." Only `/healthz` stays open, for Railway.
+
+If the store answers "Please open the store at its own address" at its own name, the two values differ. Remove `ORIGIN_KEY` and deploy, then try again.
+
+## 7. Watch it
+
+- Free monitor every five minutes, for example [UptimeRobot](https://uptimerobot.com): `https://botandbot.in/healthz`, with an email or a message to your phone.
+- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botandbot.in`. GitHub then checks the store and its certificate every hour.
+- Cloudflare, **Notifications**: turn on "HTTP DDoS attack alert".
+- Once a week, look at **Security**, **Events** in Cloudflare and at **Security** in the admin.
+
+## During an attack
+
+**Security**, **Settings**, **Under Attack Mode**. Every visitor waits five seconds. Payment messages may be stopped too, so use **Check with Razorpay now** in the admin afterwards. Turn it off again when it is quiet.

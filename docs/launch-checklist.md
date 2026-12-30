@@ -4,13 +4,15 @@ The same list, easier to tick off, is in the [shared document](https://claude.ai
 
 ## 1. Products and business details
 
-- [ ] Sign in with the one-time link and turn on two-step sign-in
+- [ ] Sign in and set up two-step sign-in. The admin stays closed until then. Print the recovery codes
+- [ ] Copy `DATA_KEY` (store-api) and `BACKUP_KEY` (store-backup) from Railway into a password manager
 - [ ] Add the real products with photos, weight, HSN code and GST rate, and their stock
 - [ ] Take the five samples off sale, or remove them all with `python -m app.seed --remove-demo`, and turn off the preview notice in Settings
 - [ ] Add the GSTIN. Without it, invoices are not valid tax invoices
 - [ ] Accountant confirms HSN codes and GST rates
-- [ ] Policy pages read and approved
-- [ ] Grievance officer named
+- [ ] A lawyer has read the seven policy pages. Approve them in the admin
+- [ ] Country of origin, manufacturer and importer on every product
+- [ ] Grievance officer named, and the names in the [incident plan](incident-response.md) filled in
 - [ ] Delivery charges, free delivery limit and cash on delivery decided
 
 ## 2. Credentials
@@ -21,7 +23,8 @@ All of these go into the variables of `store-api`. Never into this repository, a
 | --- | --- | --- |
 | Razorpay | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Yes. All three together |
 | Email | `RESEND_API_KEY`, `MAIL_FROM` (or `SMTP_*` on a host that allows it) | Yes |
-| Own secret | `SECRET_KEY` | Yes |
+| Own secrets | `SECRET_KEY`, `DATA_KEY`, and `BACKUP_KEY` on `store-backup` | Yes. Set on 30 December 2026 |
+| Robot check | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Recommended, free |
 | Shiprocket | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_WEBHOOK_TOKEN` | Recommended |
 | Assistant | `AI_PROVIDER` with `GEMINI_API_KEY` or `GROQ_API_KEY` | Optional |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional |
@@ -39,10 +42,11 @@ All of these go into the variables of `store-api`. Never into this repository, a
 
 ## 4. Domain and launch
 
-- [ ] botandbot.in connected, as in [deployment.md](deployment.md)
+- [ ] botandbot.in connected through Cloudflare, with the firewall rules, as in [cloudflare.md](cloudflare.md)
 - [ ] Webhook addresses changed to the new name
 - [ ] Domain verified in Resend
-- [ ] Security list in [security.md](security.md) done
+- [ ] Part 18 of the [security checklist](security.md) done
+- [ ] An independent person has tried to break in
 - [ ] `ALLOW_INDEXING=true` on `store-web`, then the sitemap at `/sitemap.xml` added in Google Search Console
 
 ## Monthly cost

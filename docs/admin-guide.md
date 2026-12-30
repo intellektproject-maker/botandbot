@@ -5,7 +5,7 @@ The guide with links and tables to print or share is the [Botandbot admin guide]
 ## First day
 
 1. Open the one-time link, choose a password, and sign in.
-2. Turn on two-step sign-in under your account, **Security**.
+2. Set up two-step sign-in with an authenticator app. The admin opens only after it. Print the ten recovery codes.
 3. Open **Launch checklist** in the admin. It shows what is still missing.
 
 ## Products
@@ -37,6 +37,14 @@ Coupons, sales, banners, pages, articles and projects all work the same way: **A
 ## Staff
 
 **Staff and roles**, **Invite someone**. Roles: Owner, Catalogue manager, Operations, Finance, Support, Marketing, or your own. The **Audit log** shows who did what.
+
+## Security and privacy
+
+- **Security** shows failed sign-ins, refused requests and changes of access, and what still needs a key. **Sign everyone out** is for emergencies.
+- You get an email when something looks like an attack, for each new order, and each morning with the numbers of yesterday.
+- A complaint has two clocks: answer in 48 hours, solve in a month. The ticket shows both.
+- Someone asks for their data or its deletion: make sure who is asking, then use **Data** or **Erase** next to the name under **Customers**.
+- **Incident plan:** [incident-response.md](incident-response.md). Print it.
 
 ## When something is wrong
 

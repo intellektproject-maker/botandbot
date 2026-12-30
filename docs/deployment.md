@@ -16,8 +16,8 @@ Project "robotics website", environment production, region Singapore. The servic
 
 ### Release a new version
 
-1. Push to `main` and wait until the four checks on GitHub are green.
-2. In Railway, open `store-api` and choose **Deploy latest commit**. Then do the same for `store-web`, and for `store-backup` if its files changed.
+1. Push to `main` and wait until the five checks on GitHub are green.
+2. In Railway, open `store-api` and choose **Deploy latest commit**. Directly after it, do the same for `store-web`, and for `store-backup` if its files changed.
 
 Railway puts the new version live only after its health check passes, so a broken build leaves the old one running. To go back, open **Deployments**, find the last good one, and choose **Rollback**.
 
@@ -32,11 +32,16 @@ Set them in the service's **Variables** tab, never in the repository.
 | store-api | `ENVIRONMENT` | `production` |
 | store-api | `DATABASE_URL` | By reference to `store-db`, starting with `postgresql+psycopg://` |
 | store-api, store-web | `SITE_URL` | The public address with `https://` and no slash at the end |
-| store-api | `SECRET_KEY` | At least 32 random characters. Replace the first value before launch |
+| store-api | `SECRET_KEY` | At least 32 random characters. In Railway, type `${{secret(48)}}` and it makes them |
+| store-api | `DATA_KEY` | The same way, another value. Encrypts phone numbers, addresses and private files. **Keep a copy in a password manager.** Without it, that data is lost |
+| store-api | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Free robot check, see [cloudflare.md](cloudflare.md) |
+| store-web | `TRUSTED_PROXY_COUNT` | `2` behind Cloudflare. Leave it out before that |
+| store-web | `ORIGIN_KEY` | Closes the direct address once Cloudflare is in front |
 | store-api | `MEDIA_DIR` | `/data/media` |
 | store-api | `UPLOADS_BACKUP_BUCKET`, `_ENDPOINT`, `_KEY_ID`, `_SECRET` | By reference to the bucket |
 | store-web | `API_URL` | The private address of `store-api` with its port |
 | store-web | `ALLOW_INDEXING` | `false` until launch day, then `true` |
+| store-backup | `BACKUP_KEY` | At least 32 random characters. Encrypts the backups. **Keep a copy in a password manager.** The backup refuses to run without it |
 | store-backup | `PGHOST`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` | By reference to `store-db` |
 | store-backup | `BUCKET`, `KEEP_DAYS`, `RCLONE_CONFIG_STORE_TYPE`, `_PROVIDER`, `_ENDPOINT`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY` | The bucket by reference, and 30 days |
 
@@ -54,13 +59,11 @@ Read the result in the deploy log, then set the command back to `alembic upgrade
 
 ## Connect botandbot.in
 
-1. Open `store-web`, **Settings**, **Public Networking**, **Custom Domain**. Add `botandbot.in` and `www.botandbot.in`.
-2. Add the CNAME and the TXT record that Railway shows for each name at your domain seller. [Both are needed](https://docs.railway.com/networking/domains/working-with-domains).
-3. Some sellers, GoDaddy and Hostinger among them, do not allow a CNAME on the main name. Then move the nameservers to a free Cloudflare account and add the records there, with the cloud icon grey. Copy any email records first.
-4. Wait for the certificate. Railway makes and renews it.
-5. Set `SITE_URL=https://botandbot.in` on `store-api` and `store-web`, and deploy both. The www name then forwards to the main one. Everyone signs in again once, because the address changed.
-6. Change the webhook addresses at Razorpay and Shiprocket.
-7. Check `https://botandbot.in/healthz`, sign in, and place one test order.
+Follow [cloudflare.md](cloudflare.md). It brings the domain, the certificate, the firewall and the robot check in one go, for free. Then:
+
+1. Change the webhook addresses at Razorpay and Shiprocket to the ones below.
+2. Everyone signs in again once, because the address changed.
+3. Check `https://botandbot.in/healthz`, sign in, and place one test order.
 
 ## Webhooks
 
