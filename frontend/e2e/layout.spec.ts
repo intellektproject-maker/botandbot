@@ -6,7 +6,7 @@ import { signIn } from "./helpers";
 const STORE = ["/", "/products", "/category/sensors", "/products/hc-sr04-ultrasonic-distance-sensor", "/products/build-your-own-robot-kit", "/kits", "/search?q=motor", "/projects", "/projects/line-follower-robot", "/project-builder", "/assistant", "/bom", "/bulk-orders",
   "/compare", "/cart", "/checkout", "/track", "/login", "/register", "/support", "/faq", "/about", "/guides", "/brands", "/wishlist", "/contact", "/privacy-policy", "/terms-and-conditions", "/grievance-redressal", "/cancellation-policy", "/no-such-page"];
 const ACCOUNT = ["/account", "/account/orders", "/account/addresses", "/account/invoices", "/account/projects", "/account/security", "/account/privacy", "/account/support"];
-const ADMIN = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/inventory", "/admin/customers", "/admin/images", "/admin/settings", "/admin/reports", "/admin/setup", "/admin/security", "/admin/tickets", "/admin/r/coupons", "/admin/ai"];
+const ADMIN = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/products/import", "/admin/inventory", "/admin/customers", "/admin/images", "/admin/settings", "/admin/reports", "/admin/setup", "/admin/security", "/admin/tickets", "/admin/r/coupons", "/admin/ai"];
 const WIDTHS = [360, 768, 1024, 1440];
 
 async function check(page: Page, path: string, dark = false) {

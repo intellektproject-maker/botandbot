@@ -11,7 +11,12 @@ The guide with links and tables to print or share is the [Botandbot admin guide]
 ## Products
 
 - **One:** **Products**, **Add product**. Fill name, category, price, SKU, photos, specifications, weight, HSN and GST. **Save** keeps a draft. **Save and put on sale** shows it to customers. Then set the stock with **Change stock**.
-- **Many:** **Products**, **Import from Excel**. A new product needs `sku`, `name`, `category`, `price` and `gst_rate`. You see every change before anything is saved.
+- **Many:** **Products**, **Import from Excel**.
+  1. **Download the empty form** for new products, or **Download my products** to change what you have.
+  2. Fill it in. The sheet "How to" explains every column and has an example. Dark blue columns are needed for a new product. Brown columns are what the law asks for: country of origin, manufacturer, importer, net quantity and HSN code.
+  3. Choose the file. You see every change and every mistake before anything is saved. If one row is wrong, nothing is saved.
+  - An empty cell changes nothing. The word `clear` empties a field. New products stay hidden until their status is `active`.
+  - One file holds up to 5,000 rows. Colours and sizes of one product are added on its own page; after that their price and stock are in the file.
 - **Photos for many products:** name the files `SKU-1.jpg`, `SKU-2.jpg` and drop them on **Pictures**.
 - **Kits:** choose "Kit made of other products" and pick the parts. Stock and GST come from the parts.
 

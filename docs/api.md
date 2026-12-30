@@ -1,6 +1,6 @@
 # API
 
-Made from the running code by `scripts/docs.py`: 202 operations. Do not edit by hand.
+Made from the running code by `scripts/docs.py`: 203 operations. Do not edit by hand.
 
 - **Address:** `/api/v1` on the store's own domain. The website passes these calls to the backend, so there is no second public address and no CORS to set up.
 - **Sign-in:** a session cookie that scripts cannot read (`HttpOnly`, `Secure`, `SameSite=Lax`). There are no API keys for customers or staff.
@@ -228,7 +228,8 @@ Made from the running code by `scripts/docs.py`: 202 operations. Do not edit by 
 | PUT | `/api/v1/admin/pictures/{key}` | Place |
 | GET | `/api/v1/admin/products` | Products |
 | POST | `/api/v1/admin/products` | Create Product |
-| POST | `/api/v1/admin/products/import` | Two steps: a dry run that lists every change and problem, then the same file with apply=true. New SKUs need name, category (slug) and price. |
+| POST | `/api/v1/admin/products/import` | Two steps: a dry run that lists every change and problem, then the same file with apply=true. The columns are in GET /admin/products/sheet. |
+| GET | `/api/v1/admin/products/sheet` | The Excel form for new products, or with filled=true every product and its present values, ready to change and import. |
 | DELETE | `/api/v1/admin/products/{product_id}` | Archive Product |
 | GET | `/api/v1/admin/products/{product_id}` | Get Product |
 | PUT | `/api/v1/admin/products/{product_id}` | Update Product |

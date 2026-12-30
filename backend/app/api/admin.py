@@ -1,5 +1,4 @@
 """Admin modules with real workflows. Each route names the permission it needs."""
-import csv
 import io
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -77,6 +76,7 @@ from ..services import (
     orders,
     payments,
     privacy,
+    product_sheet,
     reports,
     search,
     shipping,
@@ -313,6 +313,17 @@ def refs(name: str, db: Db, user: User = Depends(require_staff)) -> list[dict[st
     return [{"id": r.id, "label": r.name} for r in db.scalars(select(model).order_by(model.name))]
 
 
+@router.get("/products/sheet")
+def products_sheet(db: Db, filled: bool = False, category_id: int | None = None, user: User = P("products.manage")) -> Response:
+    """The Excel form for new products, or with filled=true every product and its present values, ready to change and import."""
+    data = product_sheet.write(db, user, filled, category_id)
+    if filled:
+        audit(db, user, "product.export", "product", "", {"category_id": category_id})
+        db.commit()
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f'attachment; filename="{"botandbot-products" if filled else "botandbot-product-form"}.xlsx"', "Cache-Control": "private, no-store"})
+
+
 @router.get("/products/{product_id}")
 def get_product(product_id: int, db: Db, user: User = P("products.manage")) -> dict[str, Any]:
     p = db.scalars(select(Product).where(Product.id == product_id).options(*catalog.PRODUCT_LOAD)).unique().first()
@@ -466,117 +477,13 @@ def knowledge_pdf(file: Annotated[UploadFile, File()], user: User = P("content.m
     return {"url": storage.save_pdf(data, "documents"), "text": storage.pdf_text(data)}
 
 
-IMPORT_FIELDS = {"price": "price", "sale_price": "sale_price", "cost_price": "cost_price", "stock": "stock", "name": "name", "status": "status", "hsn_code": "hsn_code", "barcode": "barcode", "low_stock_threshold": "low_stock_threshold"}
-
-
-def _sheet(file: UploadFile) -> list[dict[str, Any]]:
-    data = file.file.read(8 * 1024 * 1024 + 1)
-    if len(data) > 8 * 1024 * 1024:
-        raise ApiError(413, "too_large", "Files can be up to 8 MB.")
-    try:
-        if (file.filename or "").lower().endswith(".xlsx"):
-            import zipfile
-
-            from openpyxl import load_workbook
-            if sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(data)).infolist()) > 120 * 1024 * 1024:  # a small file can unpack to fill the memory
-                raise ApiError(413, "too_large", "That workbook is too large when opened. Split it into smaller files.")
-            grid = [list(r) for r in load_workbook(io.BytesIO(data), read_only=True, data_only=True).active.iter_rows(values_only=True)]
-        else:
-            grid = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
-    except ApiError:
-        raise
-    except Exception as e:
-        raise ApiError(415, "bad_file", "That file could not be read. Use CSV (UTF-8) or .xlsx.") from e
-    if not grid:
-        raise ApiError(422, "empty", "That file is empty.")
-    head = [str(h or "").strip().lower().replace(" ", "_") for h in grid[0]]
-    return [{h: ("" if c is None else str(c).strip()) for h, c in zip(head, r, strict=False) if h} for r in grid[1:5001] if any(c not in (None, "") for c in r)]
-
-
 @router.post("/products/import")
 def import_products(db: Db, file: Annotated[UploadFile, File()], apply: bool = False, warehouse_id: int | None = None, user: User = P("products.manage")) -> dict[str, Any]:
-    """Two steps: a dry run that lists every change and problem, then the same file with apply=true. New SKUs need name, category (slug) and price."""
-    rows = _sheet(file)
-    if not rows or "sku" not in rows[0]:
-        raise ApiError(422, "no_sku", "The first row must have column names, including “sku”.")
-    perms = user.permission_codes
-    tree = {c.slug: c for c in db.scalars(select(Category))}
-    from ..models import TaxClass
-    taxes = {t.rate: t for t in db.scalars(select(TaxClass))}
-    wh = db.get(Warehouse, warehouse_id) if warehouse_id else db.scalar(select(Warehouse).where(Warehouse.is_active).order_by(Warehouse.priority.desc()))
-    found = {v.sku.lower(): v for v in db.scalars(select(ProductVariant).where(func.lower(ProductVariant.sku).in_([r["sku"].lower() for r in rows])))}
-    errors, changes, created, touched, seen = [], [], 0, {}, set()
-    for n, r in enumerate(rows, 2):
-        sku = r["sku"]
-        try:
-            if sku.lower() in seen:
-                raise ValueError("this SKU is in the file twice")
-            seen.add(sku.lower())
-            def num(k: str, row: dict = r) -> Decimal | None:
-                return Decimal(row[k].replace(",", "").replace("₹", "")) if row.get(k) else None
-            v = found.get(sku.lower())
-            if not v:
-                cat, price = tree.get(r.get("category", "")), num("price")
-                tax = taxes.get(num("gst_rate")) if r.get("gst_rate") else None
-                if not (sku and r.get("name") and cat and price is not None and tax):
-                    raise ValueError("new SKU needs name, category (slug), price and a gst_rate that exists in GST rates")
-                if price < 0 or (num("sale_price") or 0) > price:
-                    raise ValueError("sale price is above the regular price")
-                created += 1
-                changes.append({"sku": sku, "field": "new product", "from": "", "to": r["name"]})
-                if apply:
-                    p = Product(name=r["name"][:200], slug=clean.slugify(f"{r['name']}-{sku}"), category_id=cat.id, tax_class_id=tax.id, hsn_code=r.get("hsn_code", "")[:8], short_description=r.get("short_description", "")[:400], status="draft",
-                                variants=[ProductVariant(sku=sku[:60], price=price, sale_price=num("sale_price"), cost_price=num("cost_price") if "costs.view" in perms else None)])
-                    db.add(p)
-                    db.flush()
-                    touched[p.id] = p
-                    v = p.variants[0]
-                    found[sku.lower()] = v
-                    if r.get("stock"):
-                        inventory.adjust(db, v.id, wh.id, int(num("stock")), kind="import", note="Bulk import", actor_id=user.id)
-                continue
-            for col in IMPORT_FIELDS:
-                if not r.get(col):
-                    continue
-                if col == "stock":
-                    if "inventory.manage" not in perms:
-                        raise ValueError("your role cannot change stock")
-                    level = db.scalar(select(InventoryLevel).where(InventoryLevel.variant_id == v.id, InventoryLevel.warehouse_id == wh.id))
-                    old, new = level.on_hand if level else 0, int(num("stock"))
-                    if old != new:
-                        changes.append({"sku": sku, "field": f"stock ({wh.code})", "from": old, "to": new})
-                        if apply:
-                            inventory.adjust(db, v.id, wh.id, new - old, kind="import", note="Bulk import", actor_id=user.id)
-                    continue
-                target = v.product if col in ("name", "status", "hsn_code") else v
-                if col == "cost_price" and "costs.view" not in perms:
-                    raise ValueError("your role cannot change cost prices")
-                value: Any = num(col) if col in ("price", "sale_price", "cost_price") else int(num(col)) if col == "low_stock_threshold" else r[col]
-                if col == "status" and value not in ("draft", "active", "archived"):
-                    raise ValueError("status must be draft, active or archived")
-                if getattr(target, col) != value:
-                    changes.append({"sku": sku, "field": col, "from": str(getattr(target, col)), "to": str(value)})
-                    if apply:
-                        setattr(target, col, value)
-                        touched[v.product_id] = v.product
-            price, sale = num("price") or v.price, num("sale_price") if r.get("sale_price") else v.sale_price
-            if price < 0 or (sale is not None and sale > price):
-                raise ValueError("sale price is above the regular price")
-        except (ValueError, InvalidOperation, ApiError) as e:
-            errors.append({"row": n, "sku": sku, "message": e.message if isinstance(e, ApiError) else str(e) if type(e) is ValueError else "a number is not valid"})
-    if apply:
-        if errors:
-            db.rollback()
-            raise ApiError(422, "import_errors", f"Nothing was changed. Fix {len(errors)} rows first.", errors[:100])
-        try:
-            for p in touched.values():
-                search.reindex(db, p)
-            audit(db, user, "product.import", "product", "", {"rows": len(rows), "changes": len(changes), "created": created})
-            db.commit()
-        except IntegrityError as e:
-            db.rollback()
-            raise ApiError(409, "conflict", "Nothing was changed. Two rows share a SKU, barcode or web address.") from e
-    return {"applied": apply, "rows": len(rows), "created": created, "changes": changes[:300], "change_count": len(changes), "errors": errors[:100]}
+    """Two steps: a dry run that lists every change and problem, then the same file with apply=true. The columns are in GET /admin/products/sheet."""
+    rows = product_sheet.read(file.filename or "", file.file.read(8 * 1024 * 1024 + 1))
+    if not rows:
+        raise ApiError(422, "empty", "There are no products in that file yet. Fill in at least one row.")
+    return product_sheet.Sheet(db, user, rows, warehouse_id, apply).run()
 
 
 @router.get("/products/{product_id}/label.pdf")

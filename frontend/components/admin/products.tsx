@@ -1,5 +1,5 @@
 "use client";
-import { Barcode, FileUp, GripVertical, Plus, Trash2 } from "lucide-react";
+import { Barcode, FileDown, FileUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { useAction } from "@/components/shop/provider";
 import { Badge, Notice, Skeleton } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
 import { Check, Input, Select, Textarea } from "@/components/ui/field";
-import { api, message } from "@/lib/api";
+import { api, download, message } from "@/lib/api";
 import { cn, inr, plural, titleCase } from "@/lib/format";
 import type { Money } from "@/lib/types";
 import { save } from "./orders";
@@ -166,24 +166,31 @@ function Files({ docs, set, code, setCode }: { docs: P["documents"]; set: (v: P[
     <Textarea wrap="mt-5" label="Example code" rows={8} className="font-mono text-[13px]" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} /></Panel>;
 }
 
-type Dry = { applied: boolean; rows: number; created: number; changes: { sku: string; field: string; from: string | number; to: string | number }[]; change_count: number; errors: { row: number; sku: string; message: string }[] };
+type Dry = { applied: boolean; rows: number; created: number; changes: { sku: string; field: string; from: string | number; to: string | number }[]; change_count: number; errors: { row: number; sku: string; message: string }[]; hints: string[] };
 export function ImportProducts() {
-  const [file, setFile] = useState<File | null>(null), [house, setHouse] = useState(""), [d, setD] = useState<Dry | null>(null), { busy, run } = useAction(), houses = useRefs("warehouses"), cats = useRefs("categories");
+  const [file, setFile] = useState<File | null>(null), [house, setHouse] = useState(""), [cat, setCat] = useState(""), [d, setD] = useState<Dry | null>(null), { busy, run } = useAction(), houses = useRefs("warehouses"), cats = useRefs("categories");
   const send = (f: File, apply: boolean) => run(async () => { const form = new FormData(); form.append("file", f); const r = await api<Dry>("POST", `/admin/products/import?apply=${apply}${house ? `&warehouse_id=${house}` : ""}`, { form }); setD(r); if (r.applied) toast.success(`${plural(r.change_count, "change")} saved`); return r; });
-  const sample = () => { const url = URL.createObjectURL(new Blob(["sku,name,category,price,sale_price,gst_rate,hsn_code,stock,short_description\nMY-SKU-1,Example sensor module," + (cats[0]?.slug ?? "sensors") + ",199,,18,9026,25,One line about the product\n"], { type: "text/csv" })); Object.assign(document.createElement("a"), { href: url, download: "product-import.csv" }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000); };
+  const get = (filled: boolean) => run(() => download(`/admin/products/sheet?filled=${filled}${filled && cat ? `&category_id=${cat}` : ""}`, filled ? "products.xlsx" : "product-form.xlsx"));
   return (
-    <Page back={{ href: "/admin/products", name: "Products" }} title="Import from Excel" sub="Change prices, stock and names of many products at once, or add new ones. You see every change before anything is saved." actions={<Button variant="outline" onClick={sample}>Download an example</Button>}>
+    <Page back={{ href: "/admin/products", name: "Products" }} title="Import from Excel" sub="Change prices, stock and names of many products at once, or add new ones. You see every change before anything is saved.">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">
-          <Panel title="1. Choose the file"><div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><Input label="CSV or Excel file" required type="file" accept=".csv,.xlsx" className="py-2" onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setD(null); if (f) void send(f, false); }} /><Select label="Warehouse for the stock column" value={house} onChange={(e) => setHouse(e.target.value)}><option value="">Default warehouse</option>{houses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}</Select></div></Panel>
+          <Panel title="1. Get the Excel file">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+              <div><h3 className="font-semibold">For new products</h3><p className="mb-3 mt-1 text-[length:var(--body)] text-muted">An empty form with lists to choose from, an example and help for every column.</p><Button variant="outline" busy={busy} onClick={() => get(false)}><FileDown className="size-4" aria-hidden />Download the empty form</Button></div>
+              <div><h3 className="font-semibold">For products you have</h3><p className="mb-3 mt-1 text-[length:var(--body)] text-muted">All your products with their present prices, stock and details. Change what you want.</p><div className="flex flex-wrap gap-2"><Select label="Which products" hideLabel wrap="min-w-44 flex-1" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">All categories</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select><Button variant="outline" busy={busy} onClick={() => get(true)}><FileDown className="size-4" aria-hidden />Download my products</Button></div></div>
+            </div>
+          </Panel>
+          <Panel title="2. Choose the filled file"><div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><Input label="CSV or Excel file" required type="file" accept=".csv,.xlsx" className="py-2" onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); setD(null); if (f) void send(f, false); }} /><Select label="Warehouse for the stock column" value={house} onChange={(e) => setHouse(e.target.value)}><option value="">Default warehouse</option>{houses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}</Select></div></Panel>
           {busy && !d && <Skeleton className="h-40" />}
-          {d && <Panel title={d.applied ? "Done" : "2. Check the changes"} action={!d.applied && <Button busy={busy} disabled={d.errors.length > 0 || d.change_count === 0} onClick={() => file && send(file, true)}>Save {plural(d.change_count, "change")}</Button>}>
+          {d && <Panel title={d.applied ? "Done" : "3. Check the changes"} action={!d.applied && <Button busy={busy} disabled={d.errors.length > 0 || d.change_count === 0} onClick={() => file && send(file, true)}>Save {plural(d.change_count, "change")}</Button>}>
             <p className="num mb-3">{plural(d.rows, "row")} read, {plural(d.created, "new product")}, {plural(d.change_count, "change")}.{d.created > 0 && " New products start as drafts."}</p>
             {d.errors.length > 0 && <Notice tone="bad" className="mb-4"><b className="font-semibold">Fix these rows in the file, then choose it again.</b><ul className="mt-1">{d.errors.map((e) => <li key={e.row}>Row {e.row}, <span className="font-mono text-sm">{e.sku}</span>: {e.message}</li>)}</ul></Notice>}
+            {d.hints.map((h) => <Notice key={h} tone="warn" className="mb-4">{h}</Notice>)}
             {d.changes.length > 0 && <Table rows={d.changes} cols={[{ head: "SKU", cell: (c) => <span className="font-mono text-sm">{c.sku}</span> }, { head: "Field", cell: (c) => titleCase(c.field) }, { head: "Now", cell: (c) => <span className="text-muted">{String(c.from) || "Empty"}</span> }, { head: "Changes to", wide: true, cell: (c) => <b className="font-medium">{String(c.to)}</b> }]} />}
           </Panel>}
         </div>
-        <Panel title="Columns"><dl className="space-y-3 text-[length:var(--body)]">{[["sku", "Needed. Finds the product, or makes a new one."], ["name, category, price, gst_rate", "Needed for new products. Category is the web address name, such as sensors."], ["sale_price, cost_price", "Rupees, with or without paise."], ["stock", "The counted quantity in the warehouse."], ["low_stock_threshold", "When to warn you."], ["status", "draft, active or archived."], ["hsn_code, short_description", "Text."]].map(([k, v]) => <div key={k}><dt className="font-mono text-sm">{k}</dt><dd className="text-muted">{v}</dd></div>)}</dl></Panel>
+        <Panel title="Good to know"><ul className="list-disc space-y-2.5 pl-4 text-[length:var(--body)] text-muted">{["The store finds a product by its SKU. A SKU it does not know becomes a new product, hidden until you make it active.", "A new product needs a SKU, name, category, price and GST rate. These columns are dark blue.", "Brown columns hold what the law asks for: origin, manufacturer, importer, net quantity and HSN code.", "An empty cell changes nothing. Type clear to empty a field.", "If one row has a mistake, nothing is saved, and you see which row to fix.", "Photos are not in the file. Name them after the SKU, such as SKU-1.jpg, and drop them all on Pictures."].map((t) => <li key={t}>{t}</li>)}</ul></Panel>
       </div>
     </Page>
   );

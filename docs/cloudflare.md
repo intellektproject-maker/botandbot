@@ -12,8 +12,17 @@ Do the steps in this order. The store stays reachable at its Railway address unt
 
 ## 2. Connect Railway
 
-1. Railway, `store-web`, **Settings**, **Public Networking**, **Custom Domain**: `botandbot.in`, port 3000. Then the same for `www.botandbot.in`.
-2. Cloudflare, **DNS**: add the CNAME **and** the TXT record that Railway shows, for each name. Cloud icon orange for the CNAME.
+1. Railway already knows both names (added on 30 December 2026 to `store-web`). Nothing to do there.
+2. Cloudflare, **DNS**, **Records**, **Add record**. Delete an old A, AAAA or CNAME record of `@` and `www` first, if there is one. Leave MX and other TXT records alone.
+
+   | Type | Name | Content | Cloud |
+   | --- | --- | --- | --- |
+   | CNAME | `@` | `vm5g18hl.up.railway.app` | orange (Proxied) |
+   | TXT | `_railway-verify` | `railway-verify=36ed06950098c938362ed5aba595a584168f0ceb4688e49aa6c8ba7c5cb8bfd1` | |
+   | CNAME | `www` | `m2flu9so.up.railway.app` | orange (Proxied) |
+   | TXT | `_railway-verify.www` | `railway-verify=5cda5d14fcf1db39502e48c1a0b8bc7b42867263cb42652ca6cad2bbc1a6ef8a` | |
+
+   These are not secrets. Everyone can read DNS records.
 3. **SSL/TLS**, **Overview**: mode **Full**. Railway asks for [Full, and not Full (Strict)](https://docs.railway.com/networking/domains/working-with-domains). "Flexible" would make an endless loop.
 4. **SSL/TLS**, **Edge Certificates**: **Always Use HTTPS** on, **Minimum TLS Version** 1.2, **TLS 1.3** on.
 5. Wait for the green tick in Railway.

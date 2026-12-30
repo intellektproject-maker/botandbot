@@ -25,4 +25,4 @@ Decide with real numbers from the first two months, not before.
 3. **Tamil and Hindi product text:** the menus are ready. Product names and descriptions still need a person to translate them.
 4. **Meaning-based search:** PostgreSQL text search with synonyms is enough for a few thousand products. Add `pgvector` if shoppers search by task, such as "measure water level".
 5. **Second warehouse:** the tables and screens support it. Rules for splitting an order between warehouses do not exist yet.
-6. **Marketplace feeds:** Google Merchant Center first, because product data already carries price, stock and brand.
+6. **Marketplace feeds:** the Google Merchant Center feed is ready at `/api/v1/feeds/google-merchant.xml` and needs only a Merchant Center account. Amazon and Flipkart come after it.
