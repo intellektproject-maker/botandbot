@@ -1,0 +1,21 @@
+name: Is the store up?
+# GitHub asks the live store every hour if it works, and emails you when a run fails. (Every hour keeps a private repository inside its free minutes.)
+# After the domain is connected, set the address under Settings, Secrets and variables, Actions, Variables: STORE_URL = https://botandbot.in
+# GitHub may start scheduled runs late and stops them after 60 days without a commit in a public repository, so add a free outside monitor
+# such as UptimeRobot as well: see docs/cloudflare.md.
+on:
+  schedule: [{ cron: "17 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env: { URL: "${{ vars.STORE_URL || 'https://store-web-production-34ec1069.up.railway.app' }}" }
+        run: |
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -m 20 -o /dev/null -w "Page: %{http_code} in %{time_total}s\n" "$URL/healthz"
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -m 20 -o /dev/null -w "Shop data: %{http_code} in %{time_total}s\n" "$URL/api/v1/search?per_page=1"
+          host=$(echo "$URL" | sed -E 's#https?://([^/]+).*#\1#')
+          end=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 )); echo "The certificate is good for $days more days"; test "$days" -gt 7

@@ -7,7 +7,7 @@ import type { Cart, Me, Store } from "@/lib/types";
 
 type Ctx = {
   store: Store; t: (k: Key) => string; lang: string;
-  me: Me | null | undefined; setMe: (m: Me | null) => void; googleEnabled: boolean;
+  me: Me | null | undefined; setMe: (m: Me | null) => void; googleEnabled: boolean; humanCheck: string;
   cart: Cart | null; setCart: (c: Cart) => void; add: (a: { variant_id: number; qty?: number; kit_config?: { variant_id: number; qty: number }[]; name: string; from?: HTMLElement | null }) => Promise<boolean>; addMany: (items: { variant_id: number; qty: number }[]) => Promise<boolean>;
   bump: number; cartOpen: boolean; setCartOpen: (v: boolean) => void;
   wish: Set<number>; toggleWish: (id: number, name: string) => void;
@@ -35,7 +35,7 @@ function fly(from: HTMLElement | null | undefined) {
 }
 
 export function ShopProvider({ store, lang, children }: { store: Store; lang: string; children: React.ReactNode }) {
-  const [me, setMeState] = useState<Me | null | undefined>(undefined), [googleEnabled, setGoogle] = useState(false), [cart, setCart] = useState<Cart | null>(null);
+  const [me, setMeState] = useState<Me | null | undefined>(undefined), [googleEnabled, setGoogle] = useState(false), [humanCheck, setHuman] = useState(""), [cart, setCart] = useState<Cart | null>(null);
   const [bump, setBump] = useState(0), [cartOpen, setCartOpen] = useState(false), [wish, setWish] = useState<Set<number>>(new Set()), [compare, setCompare] = useState<number[]>([]), [recent, setRecent] = useState<number[]>([]);
   const meRef = useRef<Me | null | undefined>(undefined);
 
@@ -52,7 +52,7 @@ export function ShopProvider({ store, lang, children }: { store: Store; lang: st
     // Lists kept in this browser are read once after hydration, because the server cannot see them.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCompare(read("compare").slice(0, 4)); setRecent(read("recent"));
-    api<{ user: Me | null; google_enabled: boolean }>("GET", "/auth/me").then((r) => { setGoogle(r.google_enabled); setMe(r.user); }).catch(() => setMe(null));
+    api<{ user: Me | null; google_enabled: boolean; human_check: string }>("GET", "/auth/me").then((r) => { setGoogle(r.google_enabled); setHuman(r.human_check); setMe(r.user); }).catch(() => setMe(null));
   }, [setMe]);
 
   const add = useCallback<Ctx["add"]>(async ({ variant_id, qty = 1, kit_config, name, from }) => {
@@ -92,8 +92,8 @@ export function ShopProvider({ store, lang, children }: { store: Store; lang: st
   const clearCompare = useCallback(() => { setCompare([]); write("compare", []); }, []);
   const see = useCallback((id: number) => { const next = [id, ...read("recent").filter((x) => x !== id)].slice(0, 12); write("recent", next); setRecent(next); }, []);
 
-  const value = useMemo<Ctx>(() => ({ store, lang, t: translator(lang), me, setMe, googleEnabled, cart, setCart, add, addMany, bump, cartOpen, setCartOpen, wish, toggleWish, compare, toggleCompare, clearCompare, recent, see }),
-    [store, lang, me, setMe, googleEnabled, cart, add, addMany, bump, cartOpen, wish, toggleWish, compare, toggleCompare, clearCompare, recent, see]);
+  const value = useMemo<Ctx>(() => ({ store, lang, t: translator(lang), me, setMe, googleEnabled, humanCheck, cart, setCart, add, addMany, bump, cartOpen, setCartOpen, wish, toggleWish, compare, toggleCompare, clearCompare, recent, see }),
+    [store, lang, me, setMe, googleEnabled, humanCheck, cart, add, addMany, bump, cartOpen, wish, toggleWish, compare, toggleCompare, clearCompare, recent, see]);
   return <Shop.Provider value={value}>{children}</Shop.Provider>;
 }
 

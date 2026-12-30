@@ -1,9 +1,10 @@
 "use client";
-import { BadgePercent, BarChart3, Bot, Boxes, ClipboardList, ExternalLink, FileText, FolderTree, Images, LayoutDashboard, LifeBuoy, LogOut, Mail, Menu, MessageSquareQuote, Package, PackagePlus, Percent, ReceiptText, RotateCcw, Rocket, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, Star, Truck, Users, WalletCards, X } from "lucide-react";
+import { BadgePercent, BarChart3, Bot, Boxes, ClipboardList, ExternalLink, FileText, FolderTree, Images, LayoutDashboard, LifeBuoy, LockKeyhole, LogOut, Mail, Menu, MessageSquareQuote, Package, PackagePlus, Percent, ReceiptText, RotateCcw, Rocket, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, Star, Truck, Users, WalletCards, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Mark } from "@/components/art";
+import { TwoStep } from "@/components/account/security";
 import { signOut } from "@/components/account/shell";
 import { ThemeToggle } from "@/components/shop/header";
 import { useShop } from "@/components/shop/provider";
@@ -27,7 +28,7 @@ export const NAV: { group: string; items: Item[] }[] = [
   { group: "Content", items: [{ href: "/admin/r/pages", name: "Pages and policies", icon: FileText, perm: "content.manage", also: ["/admin/r/faqs"] }, { href: "/admin/r/posts", name: "Blogs and tutorials", icon: ScrollText, perm: "content.manage" }, { href: "/admin/r/projects", name: "Project templates", icon: ClipboardList, perm: "content.manage" }, { href: "/admin/ai", name: "AI tools", icon: Bot, perm: "ai.use", also: ["/admin/r/knowledge"] }] },
   { group: "Manage", items: [
     { href: "/admin/reports", name: "Reports", icon: BarChart3, perm: "reports.view" }, { href: "/admin/r/tax-classes", name: "GST and delivery rates", icon: Percent, perm: "settings.manage", also: ["/admin/r/shipping-rules", "/admin/r/shipping-restrictions"] },
-    { href: "/admin/staff", name: "Staff and roles", icon: ShieldCheck, perm: "staff.manage" }, { href: "/admin/audit", name: "Audit log", icon: ScrollText, perm: ["audit.view", "support.manage"] }, { href: "/admin/settings", name: "Settings", icon: Settings, perm: "settings.manage" }] },
+    { href: "/admin/staff", name: "Staff and roles", icon: ShieldCheck, perm: "staff.manage" }, { href: "/admin/audit", name: "Audit log", icon: ScrollText, perm: ["audit.view", "support.manage"] }, { href: "/admin/security", name: "Security", icon: LockKeyhole, perm: "audit.view" }, { href: "/admin/settings", name: "Settings", icon: Settings, perm: "settings.manage" }] },
 ];
 export const useCan = () => { const { me } = useShop(); return (p?: string | string[]) => !p || (Array.isArray(p) ? p : [p]).some((x) => me?.permissions.includes(x)); };
 
@@ -36,6 +37,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (me === null) router.replace(`/login?next=${encodeURIComponent(path)}`); }, [me, path, router]);
   useEffect(() => { setOpen(false); }, [path]); // eslint-disable-line react-hooks/set-state-in-effect
   if (me && !me.is_staff) return <div className="pt-20"><Empty title="This area is for store staff" action={<Link href="/" className={buttonStyles()}>Back to the store</Link>}>Your account does not have staff access. Ask an owner to add you.</Empty></div>;
+  if (me?.two_step_needed) return <main id="main" className="grid min-h-dvh place-items-center bg-surface p-4"><div className="w-full max-w-lg space-y-4"><h1 className="text-2xl">Protect the admin first</h1><p className="text-muted">Everyone on the store team signs in with a password and a code from their phone. Set it up once. You need an authenticator app, such as Google Authenticator or Microsoft Authenticator.</p><TwoStep me={me} /><button type="button" onClick={signOut} className="link min-h-10">Sign out</button></div></main>;
   const on = (i: Item) => (i.href === "/admin" ? path === i.href : path.startsWith(i.href) || i.also?.some((x) => path.startsWith(x)));
   const nav = (
     <nav aria-label="Admin" className="no-bar flex-1 overflow-y-auto px-3 pb-6">
@@ -57,7 +59,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Search className="size-4.5 text-muted" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a product, order number or customer email" placeholder="Find a product, order or customer" className="h-full min-w-0 flex-1 bg-transparent px-2.5 outline-none placeholder:text-muted" />
         </form>
         <ThemeToggle className="ml-auto shrink-0 hover:bg-tile" />
-        {me && <Link href="/account/security" className="hidden items-center gap-2.5 sm:flex"><span aria-hidden className="grid size-9 place-items-center rounded-md bg-tile font-semibold">{me.name.slice(0, 1).toUpperCase()}</span><span className="text-sm leading-tight"><span className="block font-semibold">{me.name}</span><span className="block text-muted">{me.totp_enabled ? "Two-factor on" : "Turn on two-factor"}</span></span></Link>}
+        {me && <Link href="/account/security" className="hidden items-center gap-2.5 sm:flex"><span aria-hidden className="grid size-9 place-items-center rounded-md bg-tile font-semibold">{me.name.slice(0, 1).toUpperCase()}</span><span className="text-sm leading-tight"><span className="block font-semibold">{me.name}</span><span className="block text-muted">{me.totp_enabled ? "Two-step sign-in on" : "Turn on two-step sign-in"}</span></span></Link>}
       </header>
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1320px] px-4 py-6 outline-none sm:px-6">{me ? children : <div className="space-y-4"><Skeleton className="h-10 w-60" /><Skeleton className="h-80" /></div>}</main>
     </div>

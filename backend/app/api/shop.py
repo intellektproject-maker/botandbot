@@ -1,11 +1,14 @@
 """Public catalogue and content."""
+import time
 from decimal import Decimal
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from ..ai import assistant, projects, providers
 from ..ai.providers import AIError
@@ -30,11 +33,12 @@ from ..models import (
     Question,
     Review,
     StockAlert,
+    User,
     WishlistItem,
     utcnow,
 )
 from ..security.core import rate_limit
-from ..services import catalog, search, shipping, store_settings
+from ..services import catalog, notify, privacy, search, shipping, store_settings
 from .deps import CurrentUser, Db, MaybeUser, Page, paginate
 from .schemas import BomIn, QuestionIn, ReviewIn
 
@@ -60,7 +64,7 @@ def store(db: Db) -> dict[str, Any]:
         children = [node(k) for k in kids.get(c.id, [])]
         return {"name": c.name, "slug": c.slug, "art": c.art, "image": c.image_url, "count": counts.get(c.id, 0) + sum(k["count"] for k in children), "children": children}
     seller = s["seller"]
-    return {**{g: s[g] for g in store_settings.PUBLIC_GROUPS}, "seller": {k: seller[k] for k in ("legal_name", "address", "gstin", "cin", "grievance_officer", "grievance_contact")},
+    return {**{g: s[g] for g in store_settings.PUBLIC_GROUPS}, "seller": {k: seller[k] for k in ("legal_name", "address", "gstin", "cin", "grievance_officer", "grievance_title", "grievance_contact")},
             "checkout": {k: s["checkout"][k] for k in ("free_shipping_above", "guest_checkout", "cod_enabled")}, "return_window_days": s["shipping"]["return_window_days"],
             "loyalty": {"enabled": s["loyalty"]["enabled"], "earn_per_100": s["loyalty"]["earn_per_100"], "point_value": s["loyalty"]["point_value"]},
             "assistant": {"enabled": s["ai"]["assistant_enabled"], "greeting": s["ai"]["greeting"], "mode": "ai" if providers.provider_name() else "catalogue",
@@ -70,8 +74,21 @@ def store(db: Db) -> dict[str, Any]:
             "states": [{"code": k, "name": v} for k, v in sorted(STATES.items(), key=lambda x: x[1])]}
 
 
+_front: dict[str, Any] = {"until": 0.0, "page": None}
+
+
 @router.get("/home")
 def home(db: Db) -> dict[str, Any]:
+    """The most expensive answer of the store, and the same for everyone. Kept for ten seconds, so that a rush does not work it out again and again."""
+    if not config.is_prod:  # tests and local work see each change at once
+        return _home(db)
+    if time.monotonic() > _front["until"]:
+        _front["until"] = time.monotonic() + 10  # first, so that only one request does the work while the others get the last answer
+        _front["page"] = _home(db)
+    return _front["page"] or _home(db)
+
+
+def _home(db: Session) -> dict[str, Any]:
     def shelf(**kw: Any) -> list[dict]:
         return search.search(db, per_page=10, log_for=False, facets=False, **kw)["items"]
     def parts_first(**kw: Any) -> list[dict]:
@@ -92,14 +109,14 @@ def home(db: Db) -> dict[str, Any]:
 def list_products(request: Request, db: Db, user: MaybeUser, q: Annotated[str, Query(max_length=200)] = "", category: str | None = None, brand: Annotated[list[str] | None, Query()] = None,
                   tag: str | None = None, collection: str | None = None, kind: Annotated[str | None, Query(pattern="^(simple|kit)$")] = None, min_price: Annotated[Decimal | None, Query(ge=0, le=10_000_000)] = None,
                   max_price: Annotated[Decimal | None, Query(ge=0, le=10_000_000)] = None, in_stock: bool = False, min_rating: Annotated[float | None, Query(ge=1, le=5)] = None, offer: bool = False,
-                  voltage: str | None = None, current: str | None = None, sort: Annotated[str, Query(pattern="^(relevance|popularity|newest|price_asc|price_desc|rating)$")] = "relevance", page: Page = 1,
+                  voltage: str | None = None, current: str | None = None, origin: Annotated[list[str] | None, Query()] = None, sort: Annotated[str, Query(pattern="^(relevance|popularity|newest|price_asc|price_desc|rating|origin)$")] = "relevance", page: Page = 1,
                   per_page: Annotated[int, Query(ge=1, le=60)] = 24) -> dict[str, Any]:
     specs: dict[str, list[str]] = {}
     for k, v in request.query_params.multi_items():
         if k.startswith("spec_") and len(specs) < 12:
             specs.setdefault(k[5:], []).append(v[:300])
     return search.search(db, q=q, category=category, brand=brand, tag=tag, collection=collection, kind=kind, min_price=min_price, max_price=max_price, in_stock=in_stock, min_rating=min_rating,
-                         on_offer=offer, voltage=voltage, current=current, specs=specs, sort=sort, page=page, per_page=per_page, log_for=user)
+                         on_offer=offer, voltage=voltage, current=current, origin=origin, specs=specs, sort=sort, page=page, per_page=per_page, log_for=user)
 
 
 @router.get("/search/suggest", dependencies=[Depends(rate_limit("suggest", 240, 60))])
@@ -330,24 +347,50 @@ class NewsletterIn(BaseModel):
     email: EmailStr
 
 
+class NewsletterConfirm(NewsletterIn):
+    sig: str = Field(max_length=100)
+
+
 @router.post("/newsletter", status_code=201, dependencies=[Depends(rate_limit("newsletter", 5, 3600))])
 def newsletter(body: NewsletterIn, db: Db) -> dict[str, str]:
-    db.execute(insert(NewsletterSubscriber).values(email=body.email.lower()).on_conflict_do_update(index_elements=["email"], set_={"is_active": True}))
+    """Asks the owner of the address first. Nobody can sign up someone else."""
+    from ..security.core import new_token, sign
+    email = body.email.lower()
+    row = db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email == email))
+    if not (row and row.is_active):
+        db.execute(insert(NewsletterSubscriber).values(email=email, is_active=False).on_conflict_do_nothing(index_elements=["email"]))
+        notify.queue(db, key=f"newsletter:{new_token()[:16]}", channel="email", template="newsletter_confirm", recipient=email, subject="Do you want our emails?",
+                     body="Someone, probably you, asked for new parts and project ideas at this address. Open the link to say yes. If it was not you, do nothing and we will not write again.",
+                     link=f"{config.site_url}/unsubscribe?{urlencode({'email': email, 'sig': sign(email, 'newsletter'), 'join': 1})}")
     db.commit()
-    return {"message": "You are on the list."}
+    return {"message": "Check your email and open the link to finish."}
 
 
-@router.get("/newsletter/unsubscribe")
-def unsubscribe(email: str, sig: str, db: Db) -> dict[str, str]:
-    import hmac
+@router.post("/newsletter/confirm", dependencies=[Depends(rate_limit("newsletter-confirm", 20, 3600))])
+def confirm_newsletter(body: NewsletterConfirm, request: Request, db: Db) -> dict[str, str]:
+    from ..security.core import same, sign
+    email = body.email.lower()
+    if not same(body.sig, sign(email, "newsletter")):
+        raise ApiError(400, "bad_link", "That link is not valid.")
+    db.execute(insert(NewsletterSubscriber).values(email=email, is_active=True).on_conflict_do_update(index_elements=["email"], set_={"is_active": True}))
+    privacy.consent(db, request, "newsletter", email, newsletter=True)
+    db.commit()
+    return {"message": "You are on the list. Every email has a link to stop."}
 
-    from ..security.core import sign
-    if not hmac.compare_digest(sig, sign(email.lower(), "unsubscribe")):
+
+@router.get("/newsletter/unsubscribe", dependencies=[Depends(rate_limit("unsubscribe", 30, 3600))])
+def unsubscribe(email: Annotated[str, Query(max_length=254)], sig: Annotated[str, Query(max_length=100)], request: Request, db: Db) -> dict[str, str]:
+    from ..security.core import same, sign
+    if not same(sig, sign(email.lower(), "unsubscribe")):
         raise ApiError(400, "bad_link", "That link is not valid.")
     row = db.scalar(select(NewsletterSubscriber).where(NewsletterSubscriber.email == email.lower()))
-    if row:
+    if row and row.is_active:
         row.is_active = False
-        db.commit()
+    who = db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+    if who and (who.preferences.get("marketing") or who.preferences.get("cart_reminders")):
+        who.preferences = {**who.preferences, "marketing": False, "cart_reminders": False}
+    privacy.consent(db, request, "unsubscribe", email, who.id if who else None, newsletter=False, marketing=False)
+    db.commit()
     return {"message": "You will not receive any more marketing emails."}
 
 

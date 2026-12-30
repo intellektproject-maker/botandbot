@@ -12,7 +12,7 @@ export type KitItem = KitOption & { qty: number; max_qty: number; is_optional: b
 export type Crumb = { name: string; slug: string };
 export type Product = Card & {
   description: string; video_url: string | null; model_number: string; brand_slug: string | null; power_rating: string; dimensions: string; weight: string; material: string; compatibility: string; package_contents: string[];
-  pin_configuration: { pin: string; use: string }[]; sample_code: string; manufacturer: string; country_of_origin: string; warranty: string; hsn_code: string; gst_rate: string; shipping_class: string;
+  pin_configuration: { pin: string; use: string }[]; sample_code: string; manufacturer: string; importer: string; net_quantity: string; country_of_origin: string; warranty: string; hsn_code: string; gst_rate: string; shipping_class: string;
   images: { url: string; alt: string }[]; documents: { kind: string; title: string; url: string }[]; tags: Crumb[]; specs: { key: string; label: string; value: string; unit: string; group: string }[];
   breadcrumb: Crumb[]; variants: Variant[]; kit: { discount_pct: string; items: KitItem[] } | null; related: Card[]; accessories: Card[]; bought_together: Card[]; replacements: Card[];
   seo_title: string; seo_description: string; updated_at: string; rating_spread: Record<string, number>; ai_available: boolean;
@@ -20,7 +20,7 @@ export type Product = Card & {
 export type Facet = { value: string; count: number };
 export type Listing = {
   items: Card[]; total: number; page: number; per_page: number; pages: number; understood: Record<string, unknown>;
-  facets: { brands: (Crumb & { count: number })[]; categories: (Crumb & { count: number })[]; price: { min: Money; max: Money }; voltage: Facet[]; current: Facet[]; specs: { key: string; label: string; unit: string; values: Facet[] }[] };
+  facets: { brands: (Crumb & { count: number })[]; categories: (Crumb & { count: number })[]; price: { min: Money; max: Money }; voltage: Facet[]; current: Facet[]; origins: Facet[]; specs: { key: string; label: string; unit: string; values: Facet[] }[] };
 };
 export type CategoryNode = { name: string; slug: string; art: string; image: string | null; count: number; children: CategoryNode[] };
 export type Store = {
@@ -28,7 +28,7 @@ export type Store = {
   contact: { email: string; phone: string; phone_alt: string; whatsapp: string; hours: string; address: string }; social: Record<string, string>;
   home: { sections: string[]; builder_image: string; bulk_image: string; about_image: string }; seo: { default_description: string; google_site_verification: string; ga_measurement_id: string };
   artwork: { pictures: Record<string, string> }; localisation: { languages: string[] }; demo: { is_demo_catalogue: boolean };
-  seller: { legal_name: string; address: string; gstin: string; cin: string; grievance_officer: string; grievance_contact: string }; checkout: { free_shipping_above: number; guest_checkout: boolean; cod_enabled: boolean };
+  seller: { legal_name: string; address: string; gstin: string; cin: string; grievance_officer: string; grievance_title: string; grievance_contact: string }; checkout: { free_shipping_above: number; guest_checkout: boolean; cod_enabled: boolean };
   return_window_days: number; loyalty: { enabled: boolean; earn_per_100: number; point_value: number }; assistant: { enabled: boolean; greeting: string; mode: "ai" | "catalogue"; helper: { enabled: boolean; seconds: number; message: string } }; payments_mode: string;
   categories: CategoryNode[]; announcements: { title: string; link_url: string | null }[]; states: { code: string; name: string }[];
 };
@@ -57,7 +57,7 @@ export type ShippingMethod = { code: string; name: string; price: Money; cod: bo
 export type Delivery = { pincode: string; weight_g: number; notice: string; cod_available: boolean; methods: ShippingMethod[]; serviceable: boolean; message: string; states?: string[]; payment_methods?: { code: string; name: string; mode?: string; fee?: Money }[]; selected?: string };
 export type Me = {
   id: number; name: string; email: string; phone: string | null; email_verified: boolean; is_staff: boolean; account_type: string; company_name: string; gstin: string; preferences: Record<string, boolean>; totp_enabled: boolean;
-  referral_code: string; permissions: string[]; has_password: boolean;
+  referral_code: string; permissions: string[]; has_password: boolean; two_step_needed: boolean; recovery_codes_left: number; phone_verified: boolean; phone_codes: boolean;
 };
 export type Address = { id?: number; label?: string; is_default?: boolean; name: string; phone: string; line1: string; line2: string; city: string; state_code: string; pincode: string };
 export type OrderSummary = { number: string; status: string; status_label: string; payment_status: string; payment_method: string; grand_total: Money; created_at: string; item_count: number; preview: { name: string; qty: number; slug: string | null; image: string | null; art: string }[] };
@@ -80,4 +80,4 @@ export type Quotation = {
   created_at: string; has_po: boolean; shipping_charge: Money; order_id: number | null; total: Money | null;
   items: { variant_id: number; name: string; sku: string; slug: string; qty: number; list_price: Money; unit_price: Money | null }[];
 };
-export type Ticket = { id: number; number: string; subject: string; category: string; status: string; name: string; email: string; created_at: string; updated_at: string; messages: { from_staff: boolean; internal: boolean; body: string; at: string }[] };
+export type Ticket = { id: number; number: string; subject: string; category: string; status: string; name: string; email: string; created_at: string; updated_at: string; answer_by: string | null; solve_by: string | null; answered_at: string | null; messages: { from_staff: boolean; internal: boolean; body: string; at: string }[] };

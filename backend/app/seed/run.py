@@ -3,6 +3,7 @@
   python -m app.seed --demo               the same, plus five sample products, the projects and the guides. Refused in production unless you add --yes.
   python -m app.seed --demo-full          the same with 111 sample products. For the automated tests and for trying the store at full size.
   python -m app.seed --remove-demo        takes the demo products off sale.
+  python -m app.seed reset-two-step EMAIL for a staff member who lost the phone and the recovery codes. They must set it up again.
   python -m app.seed create-admin EMAIL   makes the first owner account and prints a one-time link to choose a password."""
 import sys
 from datetime import timedelta
@@ -177,12 +178,27 @@ def create_admin(db, email: str) -> None:
     print(f"Open this link within 24 hours to choose the password:\n{config.site_url}/reset-password?token={raw}")
 
 
+def reset_two_step(db, email: str) -> None:
+    from ..models import UserSession
+    from ..security.core import audit
+    user = db.scalar(select(User).where(func.lower(User.email) == email.lower(), User.is_staff))
+    if not user:
+        sys.exit("No staff account has that email.")
+    user.totp_enabled, user.totp_secret, user.recovery_codes = False, None, []
+    db.query(UserSession).filter(UserSession.user_id == user.id).delete()
+    audit(db, None, "2fa.reset", "user", user.id, {"how": "command line"})
+    db.commit()
+    print(f"{user.email} can sign in with the password and must set up two-step sign-in again.")
+
+
 def main() -> None:
     args = sys.argv[1:]
     with SessionLocal() as db:
         if args[:1] == ["create-admin"] and len(args) == 2:
             base(db)
             return create_admin(db, args[1])
+        if args[:1] == ["reset-two-step"] and len(args) == 2:
+            return reset_two_step(db, args[1])
         if "--remove-demo" in args:
             return remove_demo(db)
         base(db)

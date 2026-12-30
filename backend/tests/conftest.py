@@ -16,7 +16,8 @@ _url = f"http://127.0.0.1:{_server.server_port}"
 os.environ["NO_PROXY"] = os.environ["no_proxy"] = "127.0.0.1,localhost"
 _base = os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://shop:shop@localhost:5432/shop_test")
 _worker = os.environ.get("PYTEST_XDIST_WORKER", "")  # each parallel worker gets its own database
-os.environ.update(ENVIRONMENT="test", DATABASE_URL=f"{_base}_{_worker}" if _worker else _base, REDIS_URL="", SITE_URL="http://localhost:3000", SECRET_KEY="test-only-secret-key-that-is-long-enough-000",
+os.environ.update(ENVIRONMENT="test", DATABASE_URL=f"{_base}_{_worker}" if _worker else _base, REDIS_URL="", SITE_URL="http://localhost:3000", SECRET_KEY="test-only-secret-key-that-is-long-enough-000", DATA_KEY="test-only-data-key-that-is-long-enough-00000",
+                  STAFF_TWO_STEP="false", CHECK_LEAKED_PASSWORDS="false", TURNSTILE_SITE_KEY="", TURNSTILE_SECRET_KEY="",
                   RAZORPAY_KEY_ID=doubles.KEY_ID, RAZORPAY_KEY_SECRET=doubles.KEY_SECRET, RAZORPAY_WEBHOOK_SECRET=doubles.HOOK_SECRET, RAZORPAY_BASE_URL=_url, SHIPROCKET_EMAIL="test@example.invalid", SHIPROCKET_PASSWORD="x", SHIPROCKET_WEBHOOK_TOKEN="ship-token", SHIPROCKET_BASE_URL=_url,
                   AI_PROVIDER="", GEMINI_API_KEY="", GROQ_API_KEY="", SMTP_HOST="", RESEND_API_KEY="", GOOGLE_CLIENT_ID="", STORAGE_BACKEND="local", MEDIA_DIR=tempfile.mkdtemp())
 assert "test" in os.environ["DATABASE_URL"], "Refusing to run tests on a database that is not named as a test database"
@@ -28,6 +29,7 @@ from sqlalchemy import create_engine, select, text  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Category, InventoryLevel, Order, Product, ProductVariant, Role, TaxClass, Warehouse, utcnow  # noqa: E402
+from app.security import events  # noqa: E402
 from app.security.core import hash_password, limiter  # noqa: E402
 from app.services import inventory, search, store_settings  # noqa: E402
 
@@ -61,6 +63,7 @@ def database():
 @pytest.fixture(autouse=True)
 def fresh():
     limiter.clear()
+    events._seen.clear()
     doubles.state.__init__()
     store_settings.clear_cache()
     yield
@@ -89,7 +92,7 @@ class Shopper(TestClient):
         return self.api("POST", "/cart/items", expect, json={"variant_id": v.id, "qty": qty, **kw})
 
     def checkout(self, expect: int = 201, address: dict | None = None, method: str = "razorpay", key: str | None = None, **kw):
-        return self.api("POST", "/checkout", expect, headers={"Idempotency-Key": key or f"key-{next(count):08d}"}, json={"email": getattr(self, "email", "guest@example.com"), "shipping_address": address or TN, "payment_method": method, **kw})
+        return self.api("POST", "/checkout", expect, headers={"Idempotency-Key": key or f"key-{next(count):08d}"}, json={"email": getattr(self, "email", "guest@example.com"), "shipping_address": address or TN, "payment_method": method, "accept_terms": True, **kw})
 
     def verify(self, order: dict, proof: dict, expect: int = 200):
         return self.api("POST", f"/payments/{order['order_number']}/verify", expect, json=proof, headers={"X-Order-Token": order["access_token"]})

@@ -49,11 +49,11 @@ services:
     ports: ["127.0.0.1:8025:8025"]
 
   backup: # docker compose run --rm backup            restore: docker compose run --rm -e CONFIRM=yes backup restore 20270101-0200
-    image: postgres:18-alpine
+    build: { context: ., dockerfile: docker/backup.Dockerfile }
+    user: root # so that it can write to ./backups on every computer
     profiles: [tools]
-    environment: { PGHOST: db, PGUSER: shop, PGDATABASE: shop, PGPASSWORD: "${POSTGRES_PASSWORD:-local-only-password}", KEEP_DAYS: "${BACKUP_KEEP_DAYS:-14}" }
-    volumes: ["./scripts:/scripts:ro", "./backups:/backups", "media:/media"]
-    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment: { PGHOST: db, PGUSER: shop, PGDATABASE: shop, PGPASSWORD: "${POSTGRES_PASSWORD:-local-only-password}", KEEP_DAYS: "${BACKUP_KEEP_DAYS:-14}", BACKUP_KEY: "${BACKUP_KEY:-}" }
+    volumes: ["./backups:/backups", "media:/media"]
     depends_on: { db: { condition: service_healthy } }
 
   redis: # optional: shared rate limits when more than one API container runs. Set REDIS_URL=redis://redis:6379/0

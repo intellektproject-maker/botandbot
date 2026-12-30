@@ -17,10 +17,11 @@ declare global { interface Window { dataLayer?: unknown[]; gtag?: (...a: unknown
 export function Analytics({ nonce }: { nonce?: string }) {
   const { store } = useShop(), id = store.seo.ga_measurement_id, path = usePathname(), [choice, setChoice] = useState<string | null>("unknown");
   useEffect(() => { try { setChoice(localStorage.getItem("analytics")); } catch { setChoice("no"); } }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  useEffect(() => { const ask = () => { try { if (localStorage.getItem("analytics") === "yes") for (const c of document.cookie.split("; ")) if (c.startsWith("_ga")) document.cookie = `${c.split("=")[0]}=; Max-Age=0; path=/; domain=.${location.hostname.replace(/^www\./, "")}`; } catch { /* not available */ } setChoice(null); }; window.addEventListener("cookie-settings", ask); return () => window.removeEventListener("cookie-settings", ask); }, []);
   const hidden = /^\/(account|checkout|order|admin|login|register|quotations|reset-password|verify-email)/.test(path);
   useEffect(() => { if (id && choice === "yes" && !hidden) window.gtag?.("event", "page_view", { page_path: path }); }, [id, choice, hidden, path]);
   if (!/^G-[A-Z0-9]+$/.test(id)) return null;
-  const pick = (v: string) => { try { localStorage.setItem("analytics", v); } catch { /* not available */ } setChoice(v); };
+  const pick = (v: string) => { try { localStorage.setItem("analytics", v); } catch { /* not available */ } setChoice(v); if (v === "no" && window.gtag) window.location.reload(); };
   if (choice === "yes") return hidden ? null : <><Script nonce={nonce} src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="lazyOnload" /><Script nonce={nonce} id="ga" strategy="lazyOnload">{`window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config','${id}',{send_page_view:true,allow_google_signals:false});`}</Script></>;
   if (choice !== null) return null;
   return (

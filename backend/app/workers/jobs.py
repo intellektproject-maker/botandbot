@@ -6,14 +6,16 @@ import smtplib
 import ssl
 from datetime import timedelta
 from email.message import EmailMessage
+from typing import Any
 
 import httpx
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from .. import uploads_backup
+from .. import logs_archive, uploads_backup
 from ..config import config
 from ..db import SessionLocal
+from ..india import inr
 from ..models import (
     AIConversation,
     AuthToken,
@@ -25,16 +27,21 @@ from ..models import (
     Product,
     ProductVariant,
     SearchLog,
+    SecurityEvent,
     Shipment,
     StockAlert,
+    SupportTicket,
     User,
     UserSession,
     utcnow,
 )
-from ..services import catalog, invoicing, notify, orders, payments, shipping, store_settings
+from ..services import catalog, invoicing, notify, orders, payments, privacy, reports, shipping, store_settings
 from ..services.invoicing import IST
 
 log = logging.getLogger("shop.worker")
+
+
+SECRET_LINKS = {"reset_password", "verify_email", "staff_invite", "quote_received", "quote_ready", "phone_code", "newsletter_confirm"}
 
 
 # --- delivery ------------------------------------------------------------------------------------------------------
@@ -51,6 +58,8 @@ def deliver(limit: int = 40) -> int:
                 n.sent_at = utcnow() if done else None
                 n.attempts += 1
                 sent += done
+                if done and n.template in SECRET_LINKS:
+                    n.link = ""  # nobody who reads the message log later can use it
             except Exception as e:  # one bad address must not block the queue
                 log.warning("Notification %s failed: %s", n.id, type(e).__name__)
                 notify.schedule_retry(n, f"{type(e).__name__}: {e}")
@@ -101,6 +110,14 @@ def _smtp(sender: str, to: str, subject: str, text: str, page: str, key: str, fi
 def _whatsapp(db: Session, n: Notification) -> bool:
     if not (config.whatsapp_token and config.whatsapp_phone_number_id):
         return False
+    if n.payload.get("one_time_code"):  # an "authentication" template: the code goes in the text and in the copy button
+        text = [{"type": "text", "text": n.link}]
+        parts: list[dict[str, Any]] = [{"type": "body", "parameters": text}, {"type": "button", "sub_type": "url", "index": "0", "parameters": text}]
+        r = httpx.post(f"https://graph.facebook.com/{config.whatsapp_api_version}/{config.whatsapp_phone_number_id}/messages", timeout=15, headers={"Authorization": f"Bearer {config.whatsapp_token}"},
+                       json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": n.recipient.lstrip("+"), "type": "template",
+                             "template": {"name": n.payload["template"], "language": {"code": "en"}, "components": parts}})
+        r.raise_for_status()
+        return True
     r = httpx.post(f"https://graph.facebook.com/{config.whatsapp_api_version}/{config.whatsapp_phone_number_id}/messages", timeout=15, headers={"Authorization": f"Bearer {config.whatsapp_token}"},
                    json={"messaging_product": "whatsapp", "to": n.recipient.lstrip("+"), "type": "template", "template": {"name": n.payload["template"], "language": {"code": "en"}, "components": [
                        {"type": "body", "parameters": [{"type": "text", "text": str(p)} for p in n.payload.get("params", [])]}]}})
@@ -192,7 +209,8 @@ def back_in_stock() -> int:
 
 def low_stock_digest() -> int:
     with SessionLocal() as db:
-        to = store_settings.get(db, "notifications")["low_stock_email"]
+        s = store_settings.all_settings(db)
+        to = s["notifications"]["low_stock_email"] or (notify.staff_address(s) if s["notifications"]["staff_alerts"] else "")
         if not to:
             return 0
         free = func.coalesce(func.sum(InventoryLevel.on_hand - InventoryLevel.reserved), 0)
@@ -203,6 +221,71 @@ def low_stock_digest() -> int:
             notify.queue(db, key=f"low-stock:{day}", channel="email", template="low_stock", recipient=to, subject=f"{len(rows)} products are running low", body="\n\n".join(f"{v.label} ({v.sku}): {n} left" for v, n in rows), link=f"{config.site_url}/admin/inventory")
             db.commit()
         return len(rows)
+
+
+# --- for the shop owner --------------------------------------------------------------------------------------------
+def daily_summary() -> int:
+    """Yesterday in one email, after 8 AM in India."""
+    now = utcnow().astimezone(IST)
+    day = now.date() - timedelta(days=1)
+    with SessionLocal() as db:
+        s = store_settings.all_settings(db)
+        if now.hour < 8 or not s["notifications"]["daily_summary"] or db.scalar(select(Notification.id).where(Notification.dedupe_key == f"email:daily:{day}")):
+            return 0
+        d, week = reports.dashboard(db, day, day), reports.dashboard(db, day - timedelta(days=7), day - timedelta(days=1))
+        waiting = db.scalar(select(func.count()).select_from(SupportTicket).where(SupportTicket.status == "open"))
+        lines = [f"Orders: {d['orders']}, worth {inr(d['sales'])}. The seven days before had {week['orders']} orders, worth {inr(week['sales'])}.",
+                 f"Money received: {inr(d['received'])}. Refunds: {inr(d['refunds'])}. New customers: {d['new_customers']}.",
+                 f"Waiting for you now: {d['to_pack']} orders to pack, {waiting} open messages, {len(d['attention'])} orders that need attention.",
+                 f"Stock: {d['low_stock_count']} products are low and {d['out_of_stock_count']} are out of stock."]
+        if d["best_sellers"]:
+            lines.append("Best sellers: " + ", ".join(f"{b['name']} ({b['qty']})" for b in d["best_sellers"][:5]) + ".")
+        notify.queue(db, key=f"daily:{day}", channel="email", template="daily_summary", recipient=notify.staff_address(s), subject=f"Your store on {day:%d %B}", body="\n\n".join(lines), link=f"{config.site_url}/admin")
+        db.commit()
+        return 1
+
+
+def deadlines() -> int:
+    """Complaints must be answered in 48 hours and solved in a month (E-Commerce Rules 2020). Warn before, and again once late."""
+    now, n = utcnow(), 0
+    with SessionLocal() as db:
+        for t in db.scalars(select(SupportTicket).where(SupportTicket.status != "resolved", SupportTicket.answer_by.is_not(None))):
+            for name, due, done, early in (("reply", t.answer_by, t.answered_at, timedelta(hours=16)), ("solution", t.solve_by, None, timedelta(days=5))):
+                if done or not due or due - early > now:
+                    continue
+                late = due < now
+                notify.staff(db, f"due:{t.id}:{name}:{late}", f"{t.number} {'is late' if late else 'is due soon'}: {t.subject}", f"This {t.category} ticket needs a {name} by {due.astimezone(IST):%d %B, %I:%M %p}.", "/admin/tickets")
+                n += 1
+        db.commit()
+    return n
+
+
+WATCH = {  # kind: (how many in 15 minutes, what it can mean)
+    "sign_in_failed": (30, "Someone may be guessing passwords."), "code_failed": (5, "Someone who knows a password may be guessing the two-step code."), "rate_limited": (200, "One visitor or a robot is sending far too many requests."),
+    "bad_signature": (3, "Someone sent payment messages that did not come from Razorpay, or the webhook secret is wrong."), "bad_origin": (20, "Another website may be trying to act as your customers."), "forbidden": (20, "A staff account is trying things that its role does not allow.")}
+ALWAYS = {"staff_added": "A staff account was added.", "staff_changed": "The access of a staff account changed.", "role_changed": "A staff role changed.", "two_step_off": "A staff member turned off two-step sign-in.",
+          "everyone_signed_out": "Every account was signed out.", "amount_mismatch": "A payment did not match its order.", "payment_mismatch": "A payment was sent for the wrong order."}
+
+
+def security_watch() -> int:
+    """Emails the owner when the security log shows an attack or a change of access."""
+    since, n = utcnow() - timedelta(minutes=15), 0
+    with SessionLocal() as db:
+        counts = dict(db.execute(select(SecurityEvent.kind, func.count()).where(SecurityEvent.created_at > since).group_by(SecurityEvent.kind)).all())
+        for kind, (limit, meaning) in WATCH.items():
+            if counts.get(kind, 0) >= limit:
+                notify.staff(db, f"watch:{kind}:{utcnow():%Y%m%d%H}", "Security alert: " + kind.replace("_", " "), f"{counts[kind]} times in 15 minutes. {meaning}\n\nOpen the security log. If it looks real, follow the incident plan in docs/incident-response.md.", "/admin/security")
+                n += 1
+        for e in db.scalars(select(SecurityEvent).where(SecurityEvent.created_at > since, SecurityEvent.kind.in_(ALWAYS))):
+            notify.staff(db, f"event:{e.id}", "Security notice: " + e.kind.replace("_", " "), f"{ALWAYS[e.kind]} {e.detail}\n\nDone by {e.user.email if e.user else 'an unknown visitor'} from {e.ip or 'an unknown address'}.\n\nIf you did not expect this, sign everyone out from the security page.", "/admin/security")
+            n += 1
+        db.commit()
+    return n
+
+
+def privacy_tidy() -> int:
+    with SessionLocal() as db:
+        return privacy.tidy(db)
 
 
 def cleanup() -> int:
@@ -220,4 +303,5 @@ JOBS = {  # name: (function, seconds between runs)
     "uploads_backup": (uploads_backup.save, 21600),
     "deliver": (deliver, 10), "expire_orders": (expire_orders, 60), "reconcile_payments": (reconcile_payments, 300), "reconcile_refunds": (reconcile_refunds, 900), "back_in_stock": (back_in_stock, 300),
     "poll_tracking": (poll_tracking, 1800), "abandoned_carts": (abandoned_carts, 3600), "low_stock_digest": (low_stock_digest, 21600), "cleanup": (cleanup, 86400),
+    "daily_summary": (daily_summary, 1800), "deadlines": (deadlines, 3600), "security_watch": (security_watch, 300), "privacy_tidy": (privacy_tidy, 86400), "archive_logs": (logs_archive.archive, 21600),
 }

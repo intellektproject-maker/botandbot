@@ -211,7 +211,7 @@ def detail(db: Session, p: Product) -> dict[str, Any]:
         "brand_slug": p.brand.slug if p.brand else None, "power_rating": p.power_rating, "dimensions": p.dimensions,
         "weight": p.weight, "material": p.material, "compatibility": p.compatibility,
         "package_contents": p.package_contents, "pin_configuration": p.pin_configuration, "sample_code": p.sample_code,
-        "manufacturer": p.manufacturer, "country_of_origin": p.country_of_origin, "warranty": p.warranty,
+        "manufacturer": p.manufacturer, "country_of_origin": p.country_of_origin, "importer": p.importer, "net_quantity": p.net_quantity, "warranty": p.warranty,
         "hsn_code": p.hsn_code, "gst_rate": p.tax_class.rate, "shipping_class": p.shipping_class,
         "images": [{"url": i.url, "alt": i.alt or p.name} for i in p.images],
         "documents": [{"kind": d.kind, "title": d.title, "url": d.url} for d in p.documents],

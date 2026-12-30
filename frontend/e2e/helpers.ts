@@ -39,12 +39,16 @@ export async function guestDetails(page: Page) {
   await expect(page.getByLabel("State")).not.toHaveValue("");
   await page.getByRole("button", { name: "Continue to delivery" }).click();
   await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByRole("checkbox", { name: /I agree to the terms/ })).not.toBeChecked(); // the law does not allow a box that is ticked in advance
+  await page.getByRole("checkbox", { name: /I agree to the terms/ }).check();
 }
 
-export async function signIn(page: Page, email: string, to = "/account") {
+/** Staff also need a second step. The test database gives the owner the recovery codes E2E00-CODE00 to E2E00-CODE99, and each works once. */
+export async function signIn(page: Page, email: string, to = "/account", recovery?: number) {
   await page.goto(`/login?next=${to}`);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill("browser-test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  if (recovery !== undefined) { await page.getByLabel("Code from your authenticator app").fill(`E2E00-CODE${String(recovery).padStart(2, "0")}`); await page.getByRole("button", { name: "Sign in", exact: true }).click(); }
   await page.waitForURL((u) => u.pathname.startsWith(to));
 }

@@ -8,7 +8,7 @@ export const SITE = (process.env.SITE_URL || "http://localhost:3000").replace(/\
 
 /** Public catalogue data for server rendering. Cached briefly, so a price change shows within seconds and traffic spikes stay cheap. */
 export async function get<T>(path: string, revalidate = 20): Promise<T> {
-  const res = await fetch(API + path, revalidate ? { next: { revalidate } } : { cache: "no-store" });
+  const res = await fetch(API + path, { ...(revalidate ? { next: { revalidate } } : { cache: "no-store" as const }), signal: AbortSignal.timeout(20_000) });
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`API answered ${res.status} for ${path.split("?")[0]}`);
   return res.json() as Promise<T>;

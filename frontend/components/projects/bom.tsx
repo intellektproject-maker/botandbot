@@ -32,7 +32,7 @@ export function BomTool() {
   };
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-8">
-      <form className="panel space-y-4 p-5 sm:p-6 lg:sticky lg:top-36" onSubmit={(e) => { e.preventDefault(); void match(text); }}>
+      <form method="post" className="panel space-y-4 p-5 sm:p-6 lg:sticky lg:top-36" onSubmit={(e) => { e.preventDefault(); void match(text); }}>
         <label onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void read(e.dataTransfer.files[0]); }} className={cn("flex cursor-pointer items-center gap-4 rounded-md border-2 border-dashed p-4 transition focus-within:border-brand hover:border-ink/40", over && "border-brand bg-tile")}>
           <span className="grid size-11 shrink-0 place-items-center rounded-md bg-tile text-link"><FileUp className="size-5" aria-hidden /></span><span><b className="block">Upload a parts list</b><span className="text-sm text-muted">CSV or text, also from KiCad and EasyEDA</span></span><input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="sr-only" onChange={(e) => { void read(e.target.files?.[0]); e.target.value = ""; }} />
         </label>

@@ -120,7 +120,7 @@ function Ask({ kind, o, done }: { kind: "cancel" | "return"; o: Order; done: (o:
     if (r) done(r);
   };
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form method="post" onSubmit={submit} className="space-y-4">
       {kind === "return" && <fieldset><legend className="mb-1 font-semibold">What are you returning?</legend>{o.items.filter((i) => i.returnable_qty > 0).map((i) => <div key={i.id} className="flex items-center justify-between gap-3 border-b py-2"><Check label={i.name} checked={!!items[i.id]} onChange={(e) => setItems((x) => ({ ...x, [i.id]: e.target.checked ? i.returnable_qty : 0 }))} />{items[i.id] > 0 && i.returnable_qty > 1 && <select aria-label={`How many of ${i.name}`} value={items[i.id]} onChange={(e) => setItems((x) => ({ ...x, [i.id]: Number(e.target.value) }))} className="h-10 rounded-md border bg-bg px-2">{Array.from({ length: i.returnable_qty }, (_, n) => <option key={n}>{n + 1}</option>)}</select>}</div>)}</fieldset>}
       <Textarea label={kind === "cancel" ? "Why are you cancelling?" : "What is wrong with it?"} required minLength={kind === "cancel" ? 3 : 5} maxLength={500} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       {error && <Notice tone="bad">{error.message}</Notice>}

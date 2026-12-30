@@ -86,7 +86,7 @@ export function Confirm({ label, title, children, yes, danger, onYes, disabled, 
     <>
       <Button variant={variant ?? "outline"} size={size ?? "md"} disabled={disabled} onClick={() => setOpen(true)}>{label}</Button>
       <Overlay open={open} onOpenChange={setOpen} title={title}>
-        <form onSubmit={async (e) => { e.preventDefault(); setBusy(true); const ok = await onYes(why.trim()).then(() => true, (x) => { toast.error(message(x)); return false; }); setBusy(false); if (ok) { setOpen(false); setWhy(""); } }}>
+        <form method="post" onSubmit={async (e) => { e.preventDefault(); setBusy(true); const ok = await onYes(why.trim()).then(() => true, (x) => { toast.error(message(x)); return false; }); setBusy(false); if (ok) { setOpen(false); setWhy(""); } }}>
           <div className="text-muted">{children}</div>
           {reason && <Input wrap="mt-4" label={reason} required minLength={3} maxLength={300} value={why} onChange={(e) => setWhy(e.target.value)} autoFocus />}
           <div className="mt-6 flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)}>Go back</Button><Button type="submit" busy={busy} variant={danger ? "danger" : "primary"}>{yes}</Button></div>

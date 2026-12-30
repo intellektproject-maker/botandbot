@@ -45,6 +45,18 @@ jobs:
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: No secret in any version of any file
+        run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest git /repo --redact --no-banner --config /repo/.gitleaks.toml
+      - uses: astral-sh/setup-uv@v7
+      - name: Risky Python code (medium and higher)
+        run: uvx bandit -q -r backend/app -ll -ii
+
   browser:
     needs: [backend, frontend]
     runs-on: ubuntu-latest
@@ -88,6 +100,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker compose build
       - run: docker build -f docker/backup.Dockerfile -t store-backup .
+      - name: No known serious problem that has a fix, in any container
+        run: |
+          for image in $(docker compose config --images | grep -v postgres) store-backup; do
+            echo "== $image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy:/root/.cache aquasec/trivy:latest image --quiet --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$image"
+          done
       - name: The store starts and answers
         run: |
           docker compose up -d --wait
@@ -98,9 +116,13 @@ jobs:
         run: |
           net=$(docker compose ps -q db | xargs docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')
           docker run -d --name bucket --network "$net" --entrypoint sh store-backup -c "mkdir -p /tmp/b/backups && exec rclone serve s3 --addr :9000 --auth-key test-key,test-secret /tmp/b"
-          run() { docker run --rm --network "$net" -e PGHOST=db -e PGUSER=shop -e PGDATABASE=shop -e PGPASSWORD=local-only-password -e BUCKET=backups -e RCLONE_CONFIG_STORE_TYPE=s3 -e RCLONE_CONFIG_STORE_PROVIDER=Rclone \
+          run() { docker run --rm --network "$net" -e PGHOST=db -e PGUSER=shop -e PGDATABASE=shop -e PGPASSWORD=local-only-password -e BUCKET=backups -e BACKUP_KEY="${KEY-only-for-this-test-0123456789-abcdefgh}" -e RCLONE_CONFIG_STORE_TYPE=s3 -e RCLONE_CONFIG_STORE_PROVIDER=Rclone \
             -e RCLONE_CONFIG_STORE_ENDPOINT=http://bucket:9000 -e RCLONE_CONFIG_STORE_ACCESS_KEY_ID=test-key -e RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY=test-secret -e CONFIRM=yes store-backup "$@"; }
           count() { docker compose exec -T db psql -U shop -d shop -tAc "select count(*) from products"; }
+          if KEY= run save; then echo "It must refuse to send customer data without encryption"; exit 1; fi
           before=$(count); at=$(run save | sed -n 's/^Saved //p'); run list
+          docker exec bucket sh -c "ls /tmp/b/backups; head -c 5 /tmp/b/backups/db-$at.dump.gpg" | tee seen; grep -q "db-$at.dump.gpg" seen
+          if grep -q PGDMP seen; then echo "The copy in the bucket is readable"; exit 1; fi
           docker compose exec -T db psql -U shop -d shop -c "truncate products cascade"
+          if KEY=the-wrong-key-0123456789-abcdefghijklm run restore "$at"; then echo "A wrong key opened the backup"; exit 1; fi
           run restore "$at"; test "$before" = "$(count)" && test "$before" -gt 0

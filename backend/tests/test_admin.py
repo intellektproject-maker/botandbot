@@ -1,6 +1,7 @@
 import io
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from urllib.parse import parse_qs, urlparse
 
 from conftest import TN, Shopper, count, get_order, levels, warehouse
 from sqlalchemy import select
@@ -209,7 +210,7 @@ def test_quotation_to_order(shopper, staff, product, db):
     assert Shopper().request("POST", up, files={"file": ("po.pdf", pdf)}, params={"token": "guess"}).status_code == 404
     assert shopper.request("POST", up, files={"file": ("po.pdf", pdf)}, params={"token": token}).status_code == 200
     assert s.get(f"/api/v1/admin/quotations/{row['id']}/po").content == pdf
-    r = shopper.request("POST", f"/api/v1/quotations/{q['number']}/accept", headers=h, params={"token": token}, json={"shipping_address": TN, "payment_method": "offline"})
+    r = shopper.request("POST", f"/api/v1/quotations/{q['number']}/accept", headers=h, params={"token": token}, json={"shipping_address": TN, "payment_method": "offline", "accept_terms": True})
     assert r.status_code == 200, r.text
     order = get_order(db, r.json())
     assert order.grand_total == Decimal(3000) and levels(db, v)[1] == 40
@@ -221,14 +222,19 @@ def test_quotation_to_order(shopper, staff, product, db):
 
 def test_campaign_reaches_only_people_who_agreed(staff, customer, shopper, db):
     yes = f"news{next(count)}@example.com"
-    shopper.api("POST", "/newsletter", 201, json={"email": yes})
+    waiting = f"waiting{next(count)}@example.com"
+    for email in (yes, waiting):
+        shopper.api("POST", "/newsletter", 201, json={"email": email})
+    link = next(n.link for n in db.scalars(select(Notification).where(Notification.recipient == yes)))
+    shopper.api("POST", "/newsletter/confirm", 400, json={"email": waiting, "sig": parse_qs(urlparse(link).query)["sig"][0]})
+    shopper.api("POST", "/newsletter/confirm", json={"email": yes, "sig": parse_qs(urlparse(link).query)["sig"][0]})
     no = customer().email
     s = staff("Marketing")
     c = s.api("POST", "/admin/campaigns", 201, json={"name": "Test", "subject": "Hello makers", "body": "New sensors are here this week."})
     s.api("POST", f"/admin/campaigns/{c['id']}/send")
     s.api("POST", f"/admin/campaigns/{c['id']}/send", 409)
     got = set(db.scalars(select(Notification.recipient).where(Notification.dedupe_key.like(f"email:campaign:{c['id']}:%"))))
-    assert yes in got and no not in got
+    assert yes in got and no not in got and waiting not in got  # signing up is not enough: the address has to say yes itself
 
 
 def test_tickets(customer, staff, db):

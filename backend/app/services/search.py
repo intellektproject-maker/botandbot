@@ -123,7 +123,7 @@ def search(db: Session, *, q: str = "", category: str | None = None, brand: list
            tag: str | None = None, collection: str | None = None, kind: str | None = None, min_price: Decimal | None = None,
            max_price: Decimal | None = None, in_stock: bool = False, min_rating: float | None = None,
            on_offer: bool = False, voltage: str | None = None, current: str | None = None,
-           specs: dict[str, list[str]] | None = None, sort: str = "relevance", page: int = 1, per_page: int = 24,
+           origin: list[str] | None = None, specs: dict[str, list[str]] | None = None, sort: str = "relevance", page: int = 1, per_page: int = 24,
            log_for: Any = None, facets: bool = True) -> dict[str, Any]:
     where: list[Any] = [Product.status == "active"]
     price, parsed, score = price_expr(), None, literal(0.0)
@@ -195,12 +195,15 @@ def search(db: Session, *, q: str = "", category: str | None = None, brand: list
         where.append(Product.voltage == voltage)
     if current:
         where.append(Product.current == current)
+    if origin:  # Legal Metrology (Packaged Commodities) Rules 2011, rule 6(10A): shoppers can filter and sort by country of origin
+        where.append(func.lower(Product.country_of_origin).in_([o.strip().lower()[:60] for o in origin[:20]]))
     for key, values in (specs or {}).items():
         where.append(exists().where(ProductSpec.product_id == Product.id, ProductSpec.definition_id == SpecDefinition.id,
                                     SpecDefinition.key == key, ProductSpec.value.in_(values)))
 
     order = {"newest": [Product.published_at.desc().nulls_last()], "price_asc": [price.asc()], "price_desc": [price.desc()],
              "popularity": [Product.sold_count.desc()],
+             "origin": [case((Product.country_of_origin == "", 1), else_=0), func.lower(Product.country_of_origin), Product.name],
              "rating": [Product.rating_avg.desc(), Product.rating_count.desc()]}.get(
         sort, [score.desc(), Product.sold_count.desc()])
     total = db.scalar(select(func.count()).select_from(Product).where(*where)) or 0
@@ -259,7 +262,7 @@ def _facets(db: Session, where: list, price) -> dict[str, Any]:
             entry["values"].append({"value": value, "count": count})
     return {"brands": [{"slug": s, "name": n, "count": c} for s, n, c in brands],
             "categories": [{"slug": s, "name": n, "count": c} for s, n, c in cats],
-            "price": {"min": rupees(lo or 0), "max": rupees(hi or 0)}, "voltage": column(Product.voltage), "current": column(Product.current),
+            "price": {"min": rupees(lo or 0), "max": rupees(hi or 0)}, "voltage": column(Product.voltage), "current": column(Product.current), "origins": column(Product.country_of_origin),
             "specs": list(spec.values())}
 
 

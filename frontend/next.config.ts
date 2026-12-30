@@ -15,6 +15,8 @@ const config: NextConfig = {
     localPatterns: [{ pathname: "/media/**" }, { pathname: "/studio/**" }],
     remotePatterns: mediaHost ? [{ protocol: "https", hostname: mediaHost }] : [],
   },
+  // proxy.ts sets the headers for pages. These files do not pass through it.
+  headers: async () => ["/:file(robots.txt|sitemap.xml|manifest.webmanifest|icon.svg|favicon.ico)", "/_next/static/:path*", "/_next/image", "/studio/:path*"].map((source) => ({ source, headers: [{ key: "X-Content-Type-Options", value: "nosniff" }] })),
   experimental: { proxyClientMaxBodySize: "13mb", optimizePackageImports: ["lucide-react", "recharts", "radix-ui"] },
 };
 

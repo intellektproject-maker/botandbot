@@ -8,6 +8,7 @@ import razorpay
 
 from ..config import config
 from ..errors import ApiError
+from ..security.core import same
 
 
 class GatewayError(Exception):
@@ -72,10 +73,10 @@ def checkout_signature_ok(order_id: str, payment_id: str, signature: str) -> boo
     """HMAC-SHA256(order_id|payment_id, key secret). Uses our stored order id, never the browser's."""
     secret = (config.razorpay_key_secret or "").encode()
     expected = hmac.new(secret, f"{order_id}|{payment_id}".encode(), hashlib.sha256).hexdigest()
-    return bool(secret) and hmac.compare_digest(expected, signature)
+    return bool(secret) and same(expected, signature)
 
 
 def webhook_signature_ok(raw: bytes, signature: str) -> bool:
     """HMAC-SHA256 of the raw body with the webhook secret. The body must not be parsed first."""
     secret = (config.razorpay_webhook_secret or "").encode()
-    return bool(secret) and hmac.compare_digest(hmac.new(secret, raw, hashlib.sha256).hexdigest(), signature)
+    return bool(secret) and same(hmac.new(secret, raw, hashlib.sha256).hexdigest(), signature)

@@ -216,13 +216,13 @@ def _advance_order(db: Session, order: Order, row: Shipment, new: str, points: l
         orders.mark_delivered(db, order, what, actor)
     elif new == "ndr":
         row.ndr_reason = (points[0].description if points else "Delivery attempt failed")[:200]
-        order.attention = f"Delivery attempt failed: {row.ndr_reason}"
+        notify.attention(db, order, f"Delivery attempt failed: {row.ndr_reason}")
         notify.order_event(db, order, "delivery_failed", f"We could not deliver order {order.number}",
                            "The courier could not complete the delivery. They will normally try again. Reply to this email if your address or phone number needs a correction.",
                            key=str(utcnow().date()))
     elif new in ("rto", "rto_delivered", "lost"):
-        order.attention = {"rto": "Parcel is returning to origin.", "rto_delivered": "Parcel came back. Inspect it, restock it and refund if prepaid.",
-                           "lost": "Courier reports the parcel lost or damaged."}[new]
+        notify.attention(db, order, {"rto": "Parcel is returning to origin.", "rto_delivered": "Parcel came back. Inspect it, restock it and refund if prepaid.",
+                                     "lost": "Courier reports the parcel lost or damaged."}[new])
 
 
 def refresh(db: Session, row: Shipment) -> Shipment:
@@ -273,6 +273,7 @@ def request_return(db: Session, order: Order, items: list[tuple[int, int]], reas
     db.add(ret)
     orders.transition(db, order, "return_requested", reason, "customer")
     notify.order_event(db, order, "return_requested", f"Return {ret.number} received", "We will review your request and email you the next step.", key=ret.number)
+    notify.staff(db, f"return:{ret.id}", f"Return request for {order.number}", f"{order.customer_name} wants to return items. Reason: {reason}", "/admin/returns")
     db.commit()
     return ret
 
@@ -286,6 +287,9 @@ def decide_return(db: Session, ret: ReturnRequest, approve: bool, note: str, act
     if ret.kind == "cancel":
         if approve:
             orders.cancel(db, order, f"Cancellation approved. {note}".strip(), actor)
+        else:
+            orders.add_history(db, order, order.status, f"Cancellation declined. {note}".strip(), actor)
+            notify.order_event(db, order, "cancel_declined", f"We could not cancel order {order.number}", note or "The order is already being prepared. You can return it after delivery.", key=ret.number)
     else:
         orders.transition(db, order, "return_approved" if approve else "delivered", note, actor)
         notify.order_event(db, order, "return_status", f"Return {ret.number} {'approved' if approve else 'declined'}",

@@ -77,7 +77,7 @@ export function RegistryForm({ name, id }: { name: string; id: string }) {
     if (r) { setDirty(false); toast.success("Saved. The store shows it within a minute."); if (fresh) router.replace(`/admin/r/${name}/${r.id}`); else row.setData(r); }
   };
   return (
-    <form onSubmit={save}>
+    <form method="post" onSubmit={save}>
       <Page title={fresh ? `New in ${m.label.toLowerCase()}` : title || m.label} back={{ href: `/admin/r/${name}`, name: m.label }}
         actions={<>{!fresh && <Confirm label={<><Trash2 className="size-4" aria-hidden />Delete</>} title={`Delete ${title || "this"}?`} yes="Delete" danger onYes={async () => { await api("DELETE", `/admin/r/${name}/${id}`); toast.success("Deleted"); router.replace(`/admin/r/${name}`); }}>This cannot be undone. If something else uses it, we keep it and tell you.</Confirm>}<Button type="submit" busy={busy}>Save</Button></>}>
         {error && !error.field && <Notice tone="bad" className="mb-4">{error.message}</Notice>}

@@ -13,7 +13,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
-from sqlalchemy.exc import DataError, OperationalError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
+from sqlalchemy.exc import TimeoutError as NoConnection
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -21,7 +23,8 @@ from .api import account, admin, admin_crud, ai, auth, buying, pictures, shop
 from .config import config
 from .db import SessionLocal, engine
 from .errors import ApiError
-from .security.core import check_csrf
+from .security import events, gate
+from .security.core import check_csrf, client_ip, limiter
 
 log = logging.getLogger("shop")
 SAFE = {"GET", "HEAD", "OPTIONS"}
@@ -41,7 +44,13 @@ class JsonLog(logging.Formatter):
 def setup_logging() -> None:
     h = logging.StreamHandler()
     h.setFormatter(JsonLog() if config.is_prod else logging.Formatter("%(levelname)s %(name)s: %(message)s"))
-    logging.basicConfig(level=logging.INFO, handlers=[h], force=True)
+    handlers: list[logging.Handler] = [h]
+    if config.is_prod:
+        from .logs_archive import DayFile
+        day = DayFile()
+        day.setFormatter(JsonLog())
+        handlers.append(day)
+    logging.basicConfig(level=logging.INFO, handlers=handlers, force=True)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO lines include full URLs
     logging.getLogger("uvicorn.access").disabled = True
 
@@ -50,8 +59,14 @@ def error_body(code: str, message: str, details: Any = None, request_id: str = "
     return jsonable_encoder({"error": {"code": code, "message": message, "details": details, "request_id": request_id}})
 
 
+async def note(request: Request, e: ApiError) -> None:
+    """Keep refusals that can be an attack in the security log."""
+    if level := events.REFUSALS.get(e.code):
+        await run_in_threadpool(events.record, e.code, level, request)
+
+
 class Guard:
-    """Request id, size limit, CSRF, security headers and the access log, in one plain ASGI layer."""
+    """Request id, size limit, overall limits, CSRF, security headers and the access log, in one plain ASGI layer."""
 
     def __init__(self, app: ASGIApp):
         self.app = app
@@ -68,7 +83,8 @@ class Guard:
             nonlocal status
             if message["type"] == "http.response.start":
                 status = message["status"]
-                h = [(b"x-request-id", rid.encode()), (b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"x-frame-options", b"DENY")]
+                h = [(b"x-request-id", rid.encode()), (b"x-content-type-options", b"nosniff"), (b"referrer-policy", b"strict-origin-when-cross-origin"), (b"x-frame-options", b"DENY"),
+                     (b"cross-origin-opener-policy", b"same-origin"), (b"x-permitted-cross-domain-policies", b"none")]
                 if path.startswith(PREFIX):
                     h.append((b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"))
                     if not any(k == b"cache-control" for k, _ in message["headers"]):
@@ -90,14 +106,27 @@ class Guard:
             length = request.headers.get("content-length", "")
             if length.isdigit() and int(length) > limit:
                 raise ApiError(413, "too_large", f"Requests can be up to {config.max_request_mb} MB.")
-            if request.method not in SAFE and path.startswith(PREFIX) and not path.startswith(PREFIX + "/webhooks/"):
+            hook = path.startswith(PREFIX + "/webhooks/")
+            if path.startswith(PREFIX) and request.headers.get("x-forwarded-for"):  # without it, the caller is our own web server
+                ip = client_ip(request)
+                limiter.hit(f"all:{ip}", 900, 60)
+                if request.method not in SAFE and not hook:
+                    limiter.hit(f"write:{ip}", 150, 60)
+            if request.method not in SAFE and path.startswith(PREFIX) and not hook:
                 check_csrf(request)
-            await self.app(scope, body, out)
+            if not path.startswith(PREFIX):  # health checks and pictures do not wait
+                return await self.app(scope, body, out)
+            small = request.method in SAFE or (length.isdigit() and int(length) <= gate.SMALL)
+            lines = (["ai"] if path.startswith(PREFIX + "/ai/") and request.method not in SAFE else []) + ([] if small else ["upload"]) + ["all"]
+            source = await gate.whole(body) if small and request.method not in SAFE else body
+            async with gate.turn(*lines):
+                await self.app(scope, source, out)
         except ApiError as e:
+            await note(request, e)
             await JSONResponse(error_body(e.code, e.message, e.details, rid), e.status, e.headers)(scope, receive, out)
         finally:
             if not path.startswith("/health"):
-                log.info("%s %s %s", request.method, path, status, extra={"extra_fields": {"request_id": rid, "status": status, "ms": round((time.monotonic() - started) * 1000)}})
+                log.info("%s %s %s", request.method, path, status, extra={"extra_fields": {"request_id": rid, "status": status, "ip": client_ip(request), "user_id": scope["state"].get("user_id"), "ms": round((time.monotonic() - started) * 1000)}})
 
 
 @asynccontextmanager
@@ -117,6 +146,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, e: ApiError):
+        await note(request, e)
         return JSONResponse(error_body(e.code, e.message, e.details, rid(request)), e.status, e.headers)
 
     @app.exception_handler(RequestValidationError)
@@ -129,8 +159,9 @@ def create_app() -> FastAPI:
         text_ = {404: "That page or item could not be found.", 405: "That action is not supported here."}.get(e.status_code, "The request could not be completed.")
         return JSONResponse(error_body(f"http_{e.status_code}", text_, None, rid(request)), e.status_code, e.headers)
 
+    @app.exception_handler(NoConnection)
     @app.exception_handler(OperationalError)
-    async def db_down(request: Request, e: OperationalError):
+    async def db_down(request: Request, e: OperationalError | NoConnection):
         log.error("Database error", exc_info=e, extra={"extra_fields": {"request_id": rid(request)}})
         return JSONResponse(error_body("unavailable", "The store is briefly unavailable. Please try again.", None, rid(request)), 503, {"Retry-After": "5"})
 
@@ -138,6 +169,13 @@ def create_app() -> FastAPI:
     async def bad_data(request: Request, e: DataError):
         """Input PostgreSQL cannot store, such as a NUL character or a number that is out of range."""
         return JSONResponse(error_body("invalid", "One of those values is not valid.", None, rid(request)), 422)
+
+    @app.exception_handler(IntegrityError)
+    async def conflict(request: Request, e: IntegrityError):
+        """The database refused something that points at a missing row, or that already exists. Ordinary cases have their own message before this."""
+        log.warning("The database refused a change: %s", getattr(e.orig, "diag", None) and e.orig.diag.constraint_name, extra={"extra_fields": {"request_id": rid(request)}})
+        missing = getattr(e.orig, "sqlstate", "") == "23503"
+        return JSONResponse(error_body("missing_reference" if missing else "conflict", "Something that this refers to does not exist, or is still in use." if missing else "That already exists, or it conflicts with something else.", None, rid(request)), 422 if missing else 409)
 
     @app.exception_handler(Exception)
     async def crash(request: Request, e: Exception):

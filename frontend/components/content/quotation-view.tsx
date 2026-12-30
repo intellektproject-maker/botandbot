@@ -1,5 +1,6 @@
 "use client";
 import { FileDown, Upload } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,19 +10,20 @@ import { orderToken, pay } from "@/components/checkout/pay";
 import { useAction, useShop } from "@/components/shop/provider";
 import { Badge, Empty, Notice, Skeleton } from "@/components/ui/bits";
 import { Button } from "@/components/ui/button";
+import { Check } from "@/components/ui/field";
 import { api, download, message } from "@/lib/api";
 import { day, inr, titleCase } from "@/lib/format";
 import type { Address, Placed, Quotation } from "@/lib/types";
 
 export function QuotationView({ number }: { number: string }) {
   const token = useSearchParams().get("token") ?? "", tail = token ? `?token=${encodeURIComponent(token)}` : "", { store, me } = useShop(), router = useRouter(), { data: q, error, setData } = useLoad<Quotation>(me === undefined ? null : `/quotations/${number}${tail}`), { busy, run, error: failed, errorFor } = useAction();
-  const [ship, setShip] = useState<Address>(blank), [open, setOpen] = useState(false), [how, setHow] = useState<"razorpay" | "offline">("razorpay");
+  const [ship, setShip] = useState<Address>(blank), [open, setOpen] = useState(false), [how, setHow] = useState<"razorpay" | "offline">("razorpay"), [agree, setAgree] = useState(false);
   if (error) return <Empty title="We could not open this quotation">Use the link from your email, or sign in with the account that asked for it.</Empty>;
   if (!q) return <Skeleton className="h-96" />;
   const live = q.status === "sent" && (!q.valid_until || new Date(`${q.valid_until}T23:59:59+05:30`) > new Date());
   const accept = async (e: React.FormEvent) => {
     e.preventDefault();
-    const o = await run(() => api<Placed>("POST", `/quotations/${number}/accept${tail}`, { body: { shipping_address: { name: ship.name, phone: ship.phone, line1: ship.line1, line2: ship.line2, city: ship.city, state_code: ship.state_code, pincode: ship.pincode }, payment_method: how } }), { quiet: true });
+    const o = await run(() => api<Placed>("POST", `/quotations/${number}/accept${tail}`, { body: { shipping_address: { name: ship.name, phone: ship.phone, line1: ship.line1, line2: ship.line2, city: ship.city, state_code: ship.state_code, pincode: ship.pincode }, payment_method: how, accept_terms: agree } }), { quiet: true });
     if (!o) return;
     orderToken.set(o.order_number, o.access_token);
     let result = "placed";
@@ -38,7 +40,7 @@ export function QuotationView({ number }: { number: string }) {
       {(q.valid_until || q.terms) && <p className="whitespace-pre-line text-muted">{q.valid_until && <>Valid until {day(q.valid_until)}. </>}{q.terms}</p>}
       {["sent", "accepted"].includes(q.status) && <label className="link inline-flex min-h-11 cursor-pointer items-center gap-2"><Upload className="size-4" aria-hidden />{q.has_po ? "Purchase order attached. Replace it" : "Attach your purchase order (PDF)"}<input type="file" accept="application/pdf" className="sr-only" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; const form = new FormData(); form.set("file", file); if (await run(() => api("POST", `/quotations/${number}/purchase-order${tail}`, { form }))) { setData({ ...q, has_po: true }); toast.success("Purchase order attached"); } e.target.value = ""; }} /></label>}
       {live && !open && <div><Button size="lg" onClick={() => setOpen(true)}>Accept and order</Button></div>}
-      {live && open && <form onSubmit={accept} className="space-y-5 rounded-lg border p-5 sm:p-7"><h2 className="text-xl">Where should it go?</h2><AddressFields value={ship} onChange={setShip} errorFor={errorFor} /><fieldset className="space-y-2"><legend className="mb-1 font-semibold">Payment</legend><label className="flex min-h-10 items-center gap-3"><input type="radio" name="how" checked={how === "razorpay"} onChange={() => setHow("razorpay")} className="size-4.5 accent-[var(--brand)]" />Pay online now</label><label className="flex min-h-10 items-center gap-3"><input type="radio" name="how" checked={how === "offline"} onChange={() => setHow("offline")} className="size-4.5 accent-[var(--brand)]" />Bank transfer or purchase order. We send the details and ship after we receive payment.</label></fieldset>{failed && !failed.field && <Notice tone="bad">{failed.message}</Notice>}<Button type="submit" size="lg" busy={busy} disabled={!complete(ship)}>Place order for {inr(q.total)}</Button></form>}
+      {live && open && <form method="post" onSubmit={accept} className="space-y-5 rounded-lg border p-5 sm:p-7"><h2 className="text-xl">Where should it go?</h2><AddressFields value={ship} onChange={setShip} errorFor={errorFor} /><fieldset className="space-y-2"><legend className="mb-1 font-semibold">Payment</legend><label className="flex min-h-10 items-center gap-3"><input type="radio" name="how" checked={how === "razorpay"} onChange={() => setHow("razorpay")} className="size-4.5 accent-[var(--brand)]" />Pay online now</label><label className="flex min-h-10 items-center gap-3"><input type="radio" name="how" checked={how === "offline"} onChange={() => setHow("offline")} className="size-4.5 accent-[var(--brand)]" />Bank transfer or purchase order. We send the details and ship after we receive payment.</label></fieldset><Check required checked={agree} onChange={(e) => setAgree(e.target.checked)} label={<>I agree to the <Link href="/terms-and-conditions" target="_blank" className="link">terms</Link>, the <Link href="/cancellation-refund-policy" target="_blank" className="link">return policy</Link> and the <Link href="/privacy-policy" target="_blank" className="link">privacy policy</Link>.</>} />{failed && !failed.field && <Notice tone="bad">{failed.message}</Notice>}<Button type="submit" size="lg" busy={busy} disabled={!complete(ship)}>Place order for {inr(q.total)}</Button></form>}
     </div>
   );
 }

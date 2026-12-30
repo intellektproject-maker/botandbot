@@ -1,6 +1,6 @@
 # API
 
-Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by hand.
+Made from the running code by `scripts/docs.py`: 202 operations. Do not edit by hand.
 
 - **Address:** `/api/v1` on the store's own domain. The website passes these calls to the backend, so there is no second public address and no CORS to set up.
 - **Sign-in:** a session cookie that scripts cannot read (`HttpOnly`, `Secure`, `SameSite=Lax`). There are no API keys for customers or staff.
@@ -21,6 +21,9 @@ Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by 
 | GET | `/api/v1/loyalty` | Loyalty |
 | GET | `/api/v1/notifications` | Notifications |
 | POST | `/api/v1/notifications/read` | Mark Read |
+| GET | `/api/v1/privacy/consents` | Consents |
+| POST | `/api/v1/privacy/erase` | Erase |
+| POST | `/api/v1/privacy/export` | The password is asked for again, because this one file holds everything. |
 
 ## Ai
 
@@ -41,15 +44,20 @@ Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by 
 |---|---|---|
 | POST | `/api/v1/auth/2fa/disable` | Totp Disable |
 | POST | `/api/v1/auth/2fa/enable` | Totp Enable |
+| POST | `/api/v1/auth/2fa/recovery-codes` | Fresh Recovery Codes |
 | POST | `/api/v1/auth/2fa/setup` | Totp Setup |
 | POST | `/api/v1/auth/change-password` | Change Password |
 | GET | `/api/v1/auth/csrf` | Csrf |
+| POST | `/api/v1/auth/email` | The address changes only after someone opens the link that we send to the new one. |
+| POST | `/api/v1/auth/email/confirm` | Confirm Email |
 | POST | `/api/v1/auth/forgot-password` | Always the same answer, so this cannot be used to find out who has an account. |
 | GET | `/api/v1/auth/google/callback` | Google Callback |
-| GET | `/api/v1/auth/google/start` | Google Start |
+| GET | `/api/v1/auth/google/start` | `agree` says that the visitor ticked the terms and age boxes on the sign-up page. Without it, only existing accounts can sign in. |
 | POST | `/api/v1/auth/login` | Login |
 | POST | `/api/v1/auth/logout` | Logout |
 | GET | `/api/v1/auth/me` | Me |
+| POST | `/api/v1/auth/phone/confirm` | Confirm Phone |
+| POST | `/api/v1/auth/phone/send` | Send Phone Code |
 | PUT | `/api/v1/auth/preferences` | Preferences |
 | PUT | `/api/v1/auth/profile` | Profile |
 | POST | `/api/v1/auth/register` | Register |
@@ -82,8 +90,9 @@ Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by 
 | GET | `/api/v1/collections/{slug}` | Collection |
 | GET | `/api/v1/faqs` | Faqs |
 | GET | `/api/v1/feeds/google-merchant.xml` | Google Merchant Center product feed. Products without a photo are left out, because Google rejects them. |
-| GET | `/api/v1/home` | Home |
-| POST | `/api/v1/newsletter` | Newsletter |
+| GET | `/api/v1/home` | The most expensive answer of the store, and the same for everyone. Kept for ten seconds, so that a rush does not work it out again and again. |
+| POST | `/api/v1/newsletter` | Asks the owner of the address first. Nobody can sign up someone else. |
+| POST | `/api/v1/newsletter/confirm` | Confirm Newsletter |
 | GET | `/api/v1/newsletter/unsubscribe` | Unsubscribe |
 | GET | `/api/v1/pages/{slug}` | Page Content |
 | GET | `/api/v1/posts` | Posts |
@@ -190,6 +199,8 @@ Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by 
 | GET | `/api/v1/admin/credit-notes/{note_id}/pdf` | Credit Pdf |
 | GET | `/api/v1/admin/customers` | Customers |
 | PUT | `/api/v1/admin/customers/{user_id}/active` | Set Active |
+| GET | `/api/v1/admin/customers/{user_id}/data` | For a privacy request that arrives by email or phone. The customer can also download this alone. |
+| POST | `/api/v1/admin/customers/{user_id}/erase` | Customer Erase |
 | GET | `/api/v1/admin/dashboard` | Dashboard |
 | GET | `/api/v1/admin/inventory` | Stock |
 | POST | `/api/v1/admin/inventory/adjust` | Adjust |
@@ -253,6 +264,8 @@ Made from the running code by `scripts/docs.py`: 189 operations. Do not edit by 
 | PUT | `/api/v1/admin/reviews/{review_id}` | Moderate |
 | POST | `/api/v1/admin/roles` | Save Role |
 | PUT | `/api/v1/admin/roles/{role_id}` | Save Role |
+| GET | `/api/v1/admin/security` | Security Log |
+| POST | `/api/v1/admin/security/sign-out-everyone` | For an incident: ends every session, of customers and staff, including this one. |
 | GET | `/api/v1/admin/settings` | Settings |
 | PUT | `/api/v1/admin/settings/{group}` | Save Settings |
 | GET | `/api/v1/admin/setup` | What still needs doing before launch. Says whether a key is present, never what it is. |

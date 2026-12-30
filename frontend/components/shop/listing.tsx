@@ -13,7 +13,7 @@ import type { Listing } from "@/lib/types";
 import { Grid, ProductCard, ProductRow } from "./product-card";
 import { Robot } from "@/components/shop/robot";
 
-const SORTS = [["relevance", "Best match"], ["popularity", "Most bought"], ["newest", "Newest"], ["price_asc", "Price, low to high"], ["price_desc", "Price, high to low"], ["rating", "Best rated"]];
+const SORTS = [["relevance", "Best match"], ["popularity", "Most bought"], ["newest", "Newest"], ["price_asc", "Price, low to high"], ["price_desc", "Price, high to low"], ["rating", "Best rated"], ["origin", "Country of origin"]];
 
 /** Filters live in the address, so a filtered page can be shared, bookmarked and reopened with Back. */
 export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fixed?: string[]; emptyText?: string }) {
@@ -27,8 +27,8 @@ export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fi
   for (const [k, v] of params.entries()) {
     if (["q", "sort", "page", ...fixed].includes(k)) continue;
     const spec = k.startsWith("spec_") ? f.specs.find((s) => s.key === k.slice(5)) : undefined;
-    const label = k === "brand" ? f.brands.find((b) => b.slug === v)?.name ?? v : k === "category" ? f.categories.find((c) => c.slug === v)?.name ?? v : k === "min_price" ? `Above ${inr(v)}` : k === "max_price" ? `Below ${inr(v)}` : k === "in_stock" ? "In stock" : k === "offer" ? "On offer" : k === "min_rating" ? `${v} stars and up` : spec ? `${spec.label}: ${v}${spec.unit ? ` ${spec.unit}` : ""}` : v;
-    active.push({ label, off: () => (k === "brand" || k.startsWith("spec_") ? toggle(k, v) : single(k, null)) });
+    const label = k === "brand" ? f.brands.find((b) => b.slug === v)?.name ?? v : k === "category" ? f.categories.find((c) => c.slug === v)?.name ?? v : k === "min_price" ? `Above ${inr(v)}` : k === "max_price" ? `Below ${inr(v)}` : k === "origin" ? `Made in ${v}` : k === "in_stock" ? "In stock" : k === "offer" ? "On offer" : k === "min_rating" ? `${v} stars and up` : spec ? `${spec.label}: ${v}${spec.unit ? ` ${spec.unit}` : ""}` : v;
+    active.push({ label, off: () => (k === "brand" || k === "origin" || k.startsWith("spec_") ? toggle(k, v) : single(k, null)) });
   }
 
   const box = (name: string, on: boolean, act: () => void, count?: number) => (
@@ -41,6 +41,7 @@ export function ListingView({ data, fixed = [], emptyText }: { data: Listing; fi
       {group("Price", <PriceFilter key={`${params.get("min_price")}-${params.get("max_price")}`} min={f.price.min} max={f.price.max} from={params.get("min_price") ?? ""} to={params.get("max_price") ?? ""} apply={(a, b) => push((p) => { if (a) p.set("min_price", a); else p.delete("min_price"); if (b) p.set("max_price", b); else p.delete("max_price"); })} />)}
       {!fixed.includes("category") && f.categories.length > 1 && group("Category", <Options items={f.categories.map((c) => ({ name: c.name, node: box(c.name, params.get("category") === c.slug, () => single("category", c.slug), c.count) }))} />)}
       {!fixed.includes("brand") && f.brands.length > 1 && group("Brand", <Options items={f.brands.map((b) => ({ name: b.name, node: box(b.name, params.getAll("brand").includes(b.slug), () => toggle("brand", b.slug), b.count) }))} />)}
+      {f.origins.length > 0 && group("Country of origin", <Options items={f.origins.map((o) => ({ name: o.value, node: box(o.value, params.getAll("origin").includes(o.value), () => toggle("origin", o.value), o.count) }))} />, params.has("origin"))}
       {f.voltage.length > 1 && group("Voltage", <Options items={f.voltage.map((v) => ({ name: v.value, node: box(v.value, params.get("voltage") === v.value, () => single("voltage", v.value), v.count) }))} />)}
       {f.current.length > 1 && group("Current", <ul className="max-h-56 overflow-y-auto">{f.current.map((v) => box(v.value, params.get("current") === v.value, () => single("current", v.value), v.count))}</ul>, false)}
       {f.specs.filter((s) => s.values.length > 1).slice(0, 8).map((s) => group(s.label, <ul className="max-h-56 overflow-y-auto">{s.values.map((v) => box(`${v.value}${s.unit ? ` ${s.unit}` : ""}`, params.getAll(`spec_${s.key}`).includes(v.value), () => toggle(`spec_${s.key}`, v.value), v.count))}</ul>, params.has(`spec_${s.key}`)))}
@@ -105,7 +106,7 @@ function PriceFilter({ min, max, from, to, apply }: { min: string; max: string; 
   const x = Math.min(high, Math.max(low, a ? Number(a) : low)), y = Math.min(high, Math.max(x, b ? Number(b) : high)), thumb = "block size-5 rounded-full border-2 border-brand bg-bg shadow-card transition-transform hover:scale-110 active:scale-95";
   const send = (p: number, q: number) => apply(p <= low ? "" : String(p), q >= high ? "" : String(q));
   return (
-    <form onSubmit={(e) => { e.preventDefault(); apply(a, b); }} className="space-y-3">
+    <form method="post" onSubmit={(e) => { e.preventDefault(); apply(a, b); }} className="space-y-3">
       <Slider.Root min={low} max={high} step={Math.max(1, Math.round((high - low) / 200))} value={[x, y]} minStepsBetweenThumbs={1} onValueChange={([p, q]) => { setA(p <= low ? "" : String(p)); setB(q >= high ? "" : String(q)); }} onValueCommit={([p, q]) => send(p, q)} className="relative mx-2.5 flex h-8 touch-none select-none items-center">
         <Slider.Track className="relative h-1 grow rounded-full bg-line"><Slider.Range className="absolute h-full rounded-full bg-brand" /></Slider.Track><Slider.Thumb aria-label="Lowest price" className={thumb} /><Slider.Thumb aria-label="Highest price" className={thumb} />
       </Slider.Root>

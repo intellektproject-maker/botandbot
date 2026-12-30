@@ -215,6 +215,8 @@ erDiagram
 | sample_code | text |  |
 | manufacturer | text |  |
 | country_of_origin | text |  |
+| importer | text |  |
+| net_quantity | text |  |
 | warranty | text |  |
 | art | text | may be empty |
 | ship_weight_g | int |  |
@@ -464,6 +466,7 @@ erDiagram
 | payment_method | text |  |
 | email | text |  |
 | phone | text |  |
+| phone_key | text | may be empty |
 | customer_name | text |  |
 | company_name | text |  |
 | gstin | text |  |
@@ -859,6 +862,23 @@ erDiagram
 | purpose | text |  |
 | expires_at | timestamp |  |
 | used_at | timestamp | may be empty |
+| tries | int |  |
+| data | text |  |
+| id | int | PK |
+| created_at | timestamp |  |
+| updated_at | timestamp |  |
+
+### consents
+
+| Column | Type | Notes |
+|---|---|---|
+| user_id | int | FK to `users`, may be empty |
+| subject | text |  |
+| purpose | text |  |
+| granted | bool |  |
+| notice_version | text |  |
+| source | text |  |
+| ip | text | may be empty |
 | id | int | PK |
 | created_at | timestamp |  |
 | updated_at | timestamp |  |
@@ -884,6 +904,21 @@ erDiagram
 | created_at | timestamp |  |
 | updated_at | timestamp |  |
 
+### security_events
+
+| Column | Type | Notes |
+|---|---|---|
+| kind | text |  |
+| level | text |  |
+| ip | text | may be empty |
+| user_id | int | FK to `users`, may be empty |
+| path | text |  |
+| detail | text |  |
+| request_id | text |  |
+| id | int | PK |
+| created_at | timestamp |  |
+| updated_at | timestamp |  |
+
 ### sessions
 
 | Column | Type | Notes |
@@ -892,6 +927,7 @@ erDiagram
 | user_id | int | FK to `users` |
 | expires_at | timestamp |  |
 | mfa_passed | bool |  |
+| last_seen_at | timestamp | may be empty |
 | user_agent | text |  |
 | ip | text | may be empty |
 | id | int | PK |
@@ -907,10 +943,13 @@ erDiagram
 | google_sub | text | UK, may be empty |
 | name | text |  |
 | phone | text | may be empty |
+| phone_key | text | may be empty |
+| phone_verified_at | timestamp | may be empty |
 | email_verified_at | timestamp | may be empty |
 | is_active | bool |  |
 | is_staff | bool |  |
 | totp_secret | text | may be empty |
+| recovery_codes | json |  |
 | totp_enabled | bool |  |
 | totp_last_step | int | may be empty |
 | account_type | text |  |
@@ -919,6 +958,9 @@ erDiagram
 | preferences | json |  |
 | referral_code | text | UK |
 | referred_by_id | int | FK to `users`, may be empty |
+| last_active_at | timestamp | may be empty |
+| erase_after | timestamp | may be empty |
+| erased_at | timestamp | may be empty |
 | id | int | PK |
 | created_at | timestamp |  |
 | updated_at | timestamp |  |
@@ -1212,6 +1254,9 @@ erDiagram
 | status | text |  |
 | order_id | int | FK to `orders`, may be empty |
 | assigned_to_id | int | FK to `users`, may be empty |
+| answer_by | timestamp | may be empty |
+| solve_by | timestamp | may be empty |
+| answered_at | timestamp | may be empty |
 | id | int | PK |
 | created_at | timestamp |  |
 | updated_at | timestamp |  |

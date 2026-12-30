@@ -4,9 +4,9 @@ import { signIn } from "./helpers";
 
 /** Every kind of page at four widths: nothing sticks out sideways, one main heading, no script errors, and no accessibility faults that axe can find. */
 const STORE = ["/", "/products", "/category/sensors", "/products/hc-sr04-ultrasonic-distance-sensor", "/products/build-your-own-robot-kit", "/kits", "/search?q=motor", "/projects", "/projects/line-follower-robot", "/project-builder", "/assistant", "/bom", "/bulk-orders",
-  "/compare", "/cart", "/checkout", "/track", "/login", "/register", "/support", "/faq", "/about", "/guides", "/brands", "/wishlist", "/contact", "/privacy-policy", "/no-such-page"];
-const ACCOUNT = ["/account", "/account/orders", "/account/addresses", "/account/invoices", "/account/projects", "/account/security", "/account/support"];
-const ADMIN = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/inventory", "/admin/customers", "/admin/images", "/admin/settings", "/admin/reports", "/admin/setup", "/admin/r/coupons", "/admin/ai"];
+  "/compare", "/cart", "/checkout", "/track", "/login", "/register", "/support", "/faq", "/about", "/guides", "/brands", "/wishlist", "/contact", "/privacy-policy", "/terms-and-conditions", "/grievance-redressal", "/cancellation-policy", "/no-such-page"];
+const ACCOUNT = ["/account", "/account/orders", "/account/addresses", "/account/invoices", "/account/projects", "/account/security", "/account/privacy", "/account/support"];
+const ADMIN = ["/admin", "/admin/orders", "/admin/products", "/admin/products/new", "/admin/inventory", "/admin/customers", "/admin/images", "/admin/settings", "/admin/reports", "/admin/setup", "/admin/security", "/admin/tickets", "/admin/r/coupons", "/admin/ai"];
 const WIDTHS = [360, 768, 1024, 1440];
 
 async function check(page: Page, path: string, dark = false) {
@@ -35,4 +35,4 @@ test.skip(({ isMobile }) => !!isMobile, "sets its own widths");
 for (const some of parts(STORE, 4)) test(`store: ${some.join(" ")}`, async ({ page }) => { for (const p of some) await check(page, p); });
 for (const some of parts(["/", "/category/sensors", "/products/hc-sr04-ultrasonic-distance-sensor", "/products/build-your-own-robot-kit", "/projects/line-follower-robot", "/cart", "/track", "/assistant"], 4)) test(`dark: ${some.join(" ")}`, async ({ page }) => { for (const p of some) await check(page, p, true); });
 test("account pages", async ({ page }) => { test.setTimeout(120_000); await signIn(page, "maker@example.com"); for (const p of ACCOUNT) await check(page, p); });
-for (const some of parts(ADMIN, 4)) test(`admin: ${some.join(" ")}`, async ({ page }) => { test.setTimeout(120_000); await signIn(page, "owner@example.com", "/admin"); for (const p of some) await check(page, p); });
+for (const [n, some] of parts(ADMIN, 4).entries()) test(`admin: ${some.join(" ")}`, async ({ page }, info) => { test.setTimeout(120_000); await signIn(page, "owner@example.com", "/admin", n + info.retry * 10); for (const p of some) await check(page, p); });

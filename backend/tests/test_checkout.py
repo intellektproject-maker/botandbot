@@ -109,7 +109,7 @@ def test_single_use_coupon_under_concurrency(product, db):
         p.add(v)
         p.api("PUT", "/cart/coupon", json={"code": code})
     with ThreadPoolExecutor(5) as pool:
-        codes = list(pool.map(lambda p: p.request("POST", "/api/v1/checkout", headers={"Idempotency-Key": f"race-{p.email}"[:80]}, json={"email": p.email, "shipping_address": TN, "payment_method": "cod"}).status_code, people))
+        codes = list(pool.map(lambda p: p.request("POST", "/api/v1/checkout", headers={"Idempotency-Key": f"race-{p.email}"[:80]}, json={"email": p.email, "shipping_address": TN, "payment_method": "cod", "accept_terms": True}).status_code, people))
     assert codes.count(201) == 1, codes
     db.expire_all()
     assert db.scalar(select(Coupon.used_count).where(Coupon.code == code)) == 1
@@ -166,7 +166,7 @@ def test_last_item_sells_once(product, db):
         p.email = f"last{i}@example.com"
         p.add(v)
     with ThreadPoolExecutor(10) as pool:
-        codes = list(pool.map(lambda x: x[1].request("POST", "/api/v1/checkout", headers={"Idempotency-Key": f"last-item-{x[0]}"}, json={"email": x[1].email, "shipping_address": TN, "payment_method": "razorpay"}).status_code, enumerate(people)))
+        codes = list(pool.map(lambda x: x[1].request("POST", "/api/v1/checkout", headers={"Idempotency-Key": f"last-item-{x[0]}"}, json={"email": x[1].email, "shipping_address": TN, "payment_method": "razorpay", "accept_terms": True}).status_code, enumerate(people)))
     assert codes.count(201) == 3 and codes.count(409) == 7, codes
     assert levels(db, v) == (3, 3)
 

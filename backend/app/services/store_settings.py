@@ -32,7 +32,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "address": "62/1A, Marutha Kutty St, near KK Pudhur EB office, Saibaba Colony, Kuppakonam Pudur, "
                    "Coimbatore, Tamil Nadu 641038",
         "invoice_prefix": "INV", "credit_prefix": "CN", "invoice_footer": "",
-        "grievance_officer": "", "grievance_contact": "",
+        "grievance_officer": "", "grievance_title": "Grievance Officer", "grievance_contact": "", "nodal_contact": "",
     },
     "checkout": {
         "guest_checkout": True, "cod_enabled": True, "cod_max_order": 5000, "cod_fee": 40,
@@ -56,8 +56,11 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "seo": {"default_description": "Buy robotics kits, development boards, sensors, motors and electronic components "
                                    "online in India.",
             "google_site_verification": "", "ga_measurement_id": "", "merchant_feed_enabled": True},
-    "notifications": {"low_stock_email": "", "abandoned_cart_hours": 24, "abandoned_cart_enabled": True,
+    "notifications": {"staff_email": "", "staff_alerts": True, "daily_summary": True, "low_stock_email": "", "abandoned_cart_hours": 24, "abandoned_cart_enabled": True,
                       "whatsapp_templates": {}},
+    # How long personal data is kept. Orders and invoices never go below eight years, because company and tax law need them.
+    "launch": {"ticked": []},  # tasks on the launch checklist that only a person can confirm
+    "privacy": {"inactive_years": 3, "order_years": 8, "ticket_years": 3},
     "localisation": {"languages": ["en"]},
     "demo": {"is_demo_catalogue": False},
 }

@@ -1,0 +1,8 @@
+title = "Secrets must never reach this repository"
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Checked by hand on 30 December 2026: the address of the API description, and the key that CI makes up for its own backup test"
+regexTarget = "line"
+regexes = ['''openapi_url=None if config\.is_prod''', '''only-for-this-test''']

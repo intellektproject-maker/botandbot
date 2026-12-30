@@ -9,6 +9,7 @@ export DATABASE_URL="${E2E_DATABASE_URL:-postgresql+psycopg://shop:shop@localhos
 export SITE_URL="${SITE_URL:-http://localhost:3000}" SECRET_KEY=browser-tests-only-secret-key-000000000
 export RAZORPAY_BASE_URL=http://127.0.0.1:9900 RAZORPAY_KEY_ID=rzp_test_double RAZORPAY_KEY_SECRET=double-key-secret RAZORPAY_WEBHOOK_SECRET=double-hook-secret
 export SHIPROCKET_BASE_URL=http://127.0.0.1:9900 SHIPROCKET_EMAIL=test@example.invalid SHIPROCKET_PASSWORD=x SHIPROCKET_WEBHOOK_TOKEN=ship-token
+export DATA_KEY=browser-tests-only-data-key-00000000000 STAFF_TWO_STEP=true CHECK_LEAKED_PASSWORDS=false
 export MEDIA_DIR="${MEDIA_DIR:-$(mktemp -d)}"
 case "$DATABASE_URL" in *_e2e*|*test*) ;; *) echo "Refusing to use a database that is not named as a test database." >&2; exit 1;; esac
 PY="${PYTHON:-.venv/bin/python}"

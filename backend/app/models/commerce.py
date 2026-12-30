@@ -4,8 +4,9 @@ from typing import Any
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
+from ..security.vault import Sealed, SealedJSON, finder
 from .base import Base, Row
 from .catalog import Product, ProductVariant
 from .users import User
@@ -123,12 +124,13 @@ class Order(Row, Base):
     payment_status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     payment_method: Mapped[str] = mapped_column(String(12))  # razorpay | cod | offline
     email: Mapped[str] = mapped_column(String(254), index=True)
-    phone: Mapped[str] = mapped_column(String(15))
+    phone: Mapped[str] = mapped_column(Sealed)
+    phone_key: Mapped[str | None] = mapped_column(String(32), index=True)
     customer_name: Mapped[str] = mapped_column(String(120))
     company_name: Mapped[str] = mapped_column(String(160), default="")
     gstin: Mapped[str] = mapped_column(String(15), default="")
-    shipping_address: Mapped[dict[str, Any]]
-    billing_address: Mapped[dict[str, Any]]
+    shipping_address: Mapped[dict[str, Any]] = mapped_column(SealedJSON)  # the phone and street lines are encrypted
+    billing_address: Mapped[dict[str, Any]] = mapped_column(SealedJSON)
     shipping_method: Mapped[str] = mapped_column(String(40), default="standard")
     shipping_meta: Mapped[dict[str, Any]] = mapped_column(default=dict)
     items_total: Mapped[Decimal]  # GST-inclusive, after product, tier and promotion pricing
@@ -152,6 +154,11 @@ class Order(Row, Base):
     shipments: Mapped[list["Shipment"]] = relationship(order_by="Shipment.id")
     user: Mapped[User | None] = relationship()
     __table_args__ = (CheckConstraint("grand_total >= 0", name="total"),)
+
+    @validates("phone")
+    def _phone(self, _: str, value: str) -> str:
+        self.phone_key = finder(value)
+        return value
 
 
 class OrderItem(Row, Base):
@@ -281,7 +288,7 @@ class Invoice(Row, Base):
     number: Mapped[str] = mapped_column(String(16), unique=True)  # Rule 46: at most 16 characters, unique per FY
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="RESTRICT"), unique=True)
     invoice_date: Mapped[date]
-    snapshot: Mapped[dict[str, Any]]  # everything printed on the invoice, frozen at issue
+    snapshot: Mapped[dict[str, Any]] = mapped_column(SealedJSON)  # everything printed on the invoice, frozen at issue
     taxable_value: Mapped[Decimal]
     cgst: Mapped[Decimal]
     sgst: Mapped[Decimal]
@@ -296,7 +303,7 @@ class CreditNote(Row, Base):
     invoice_id: Mapped[int] = mapped_column(ForeignKey("invoices.id", ondelete="RESTRICT"), index=True)
     refund_id: Mapped[int | None] = mapped_column(ForeignKey("refunds.id", ondelete="SET NULL"), unique=True)
     note_date: Mapped[date]
-    snapshot: Mapped[dict[str, Any]]
+    snapshot: Mapped[dict[str, Any]] = mapped_column(SealedJSON)
     taxable_value: Mapped[Decimal]
     cgst: Mapped[Decimal]
     sgst: Mapped[Decimal]
@@ -346,7 +353,7 @@ class Quotation(Row, Base):
     organisation: Mapped[str] = mapped_column(String(160), default="")
     organisation_type: Mapped[str] = mapped_column(String(40), default="")
     email: Mapped[str] = mapped_column(String(254))
-    phone: Mapped[str] = mapped_column(String(15))
+    phone: Mapped[str] = mapped_column(Sealed)
     gstin: Mapped[str] = mapped_column(String(15), default="")
     requirement: Mapped[str] = mapped_column(Text, default="")
     po_file: Mapped[str | None] = mapped_column(String(500))

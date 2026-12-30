@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Header, Query, Request, Response, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -52,6 +52,7 @@ from ..models import (
     ReturnRequest,
     Review,
     Role,
+    SecurityEvent,
     Shipment,
     SpecDefinition,
     Supplier,
@@ -64,7 +65,9 @@ from ..models import (
     collection_products,
     utcnow,
 )
+from ..security import events
 from ..security.core import PERMISSIONS, audit, hash_password, new_token, require, require_staff, sign
+from ..security.vault import finder
 from ..services import (
     catalog,
     clean,
@@ -73,6 +76,7 @@ from ..services import (
     notify,
     orders,
     payments,
+    privacy,
     reports,
     search,
     shipping,
@@ -114,10 +118,12 @@ def dashboard(db: Db, start: date | None = None, end: date | None = None, user: 
 
 
 @router.get("/setup")
-def setup(db: Db, user: User = Depends(require_staff)) -> dict[str, Any]:
+def setup(request: Request, db: Db, user: User = Depends(require_staff)) -> dict[str, Any]:
     """What still needs doing before launch. Says whether a key is present, never what it is."""
     from ..models import ContentPage
     s = store_settings.all_settings(db)
+    ticked = set(s["launch"]["ticked"])
+    live = select(func.count()).select_from(Product).where(Product.status == "active")
     return {"integrations": [
         {"name": "Razorpay", "state": config.razorpay_mode, "ok": config.razorpay_mode in ("test", "live"), "detail": {"disabled": "Add the key ID and secret on the server.", "test": "Test mode. No real money moves.", "live": "Live mode. Real payments.", "simulator": "A local test double, not Razorpay."}[config.razorpay_mode]},
         {"name": "Razorpay webhook", "state": "set" if config.razorpay_webhook_secret else "missing", "ok": bool(config.razorpay_webhook_secret), "detail": f"{config.site_url}/api/v1/webhooks/razorpay"},
@@ -126,13 +132,18 @@ def setup(db: Db, user: User = Depends(require_staff)) -> dict[str, Any]:
         {"name": "AI", "state": providers.provider_name() or "missing", "ok": bool(providers.provider_name()), "detail": "Without a key, the assistant answers from project templates and search."},
         {"name": "WhatsApp", "state": "set" if config.whatsapp_token else "missing", "ok": bool(config.whatsapp_token), "detail": "Optional. Needs approved templates."},
         {"name": "Google sign-in", "state": "set" if config.google_client_id else "missing", "ok": bool(config.google_client_id), "detail": "Optional."},
+        {"name": "Robot check (Turnstile)", "state": "set" if config.turnstile_secret_key else "missing", "ok": bool(config.turnstile_site_key and config.turnstile_secret_key), "detail": "Free from Cloudflare. Guards sign-up, password reset, support and quotations."},
         {"name": "File storage", "state": config.storage_backend, "ok": config.storage_backend == "s3" or bool(config.uploads_backup_bucket), "detail": "Pictures are on the server's disk and copied to a private bucket every six hours." if config.storage_backend == "local" and config.uploads_backup_bucket else "Pictures are in a storage bucket." if config.storage_backend == "s3" else "Pictures are only on the server's disk. Add a bucket for copies."}],
         "tasks": [{"label": "Add your GSTIN, so invoices are valid tax invoices", "done": bool(s["seller"]["gstin"]), "link": "/admin/settings"},
-                  {"label": "Confirm HSN codes and GST rates with your accountant", "done": False, "link": "/admin/r/tax-classes"},
-                  {"label": "Approve the policy pages", "done": not db.scalar(select(func.count()).select_from(ContentPage).where(ContentPage.needs_review)), "link": "/admin/r/pages"},
+                  {"key": "gst", "label": "Confirm HSN codes and GST rates with your accountant", "done": "gst" in ticked, "link": "/admin/r/tax-classes"},
+                  {"label": "Read the policy pages with a lawyer, then approve them", "done": not db.scalar(select(func.count()).select_from(ContentPage).where(ContentPage.needs_review)), "link": "/admin/r/pages"},
                   {"label": "Replace the demo products with your own catalogue", "done": not db.scalar(select(func.count()).select_from(Product).where(Product.is_demo, Product.status == "active")), "link": "/admin/products"},
                   {"label": "Name a grievance officer for consumer complaints", "done": bool(s["seller"]["grievance_officer"]), "link": "/admin/settings"},
-                  {"label": "Turn on two-factor sign-in for every staff account", "done": not db.scalar(select(func.count()).select_from(User).where(User.is_staff, User.is_active, User.totp_enabled.is_(False))), "link": "/admin/staff"}]}
+                  {"label": "Give every product a country of origin and a manufacturer", "done": not db.scalar(live.where(or_(Product.country_of_origin == "", Product.manufacturer == ""))), "link": "/admin/products"},
+                  {"key": "keys", "label": "Copy DATA_KEY and BACKUP_KEY from the host into your password manager", "done": "keys" in ticked, "link": "/admin/security"},
+                  {"key": "domain", "label": "Connect the domain through Cloudflare, which adds the firewall", "done": "cf-ray" in request.headers or "domain" in ticked, "link": "/admin/security"},
+                  {"key": "pentest", "label": "Have someone independent try to break in", "done": "pentest" in ticked, "link": "/admin/security"},
+                  {"label": "Turn on two-step sign-in for every staff account", "done": not db.scalar(select(func.count()).select_from(User).where(User.is_staff, User.is_active, User.totp_enabled.is_(False))), "link": "/admin/staff"}]}
 
 
 # --- products ------------------------------------------------------------------------------------------------------
@@ -208,6 +219,8 @@ class ProductIn(BaseModel):
     sample_code: str = Field("", max_length=30000)
     manufacturer: str = Field("", max_length=1000)
     country_of_origin: str = Field("", max_length=60)
+    importer: str = Field("", max_length=1000)
+    net_quantity: str = Field("", max_length=60)
     warranty: str = Field("", max_length=300)
     art: str | None = None
     ship_weight_g: int = Field(100, ge=1, le=100000)
@@ -462,10 +475,16 @@ def _sheet(file: UploadFile) -> list[dict[str, Any]]:
         raise ApiError(413, "too_large", "Files can be up to 8 MB.")
     try:
         if (file.filename or "").lower().endswith(".xlsx"):
+            import zipfile
+
             from openpyxl import load_workbook
+            if sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(data)).infolist()) > 120 * 1024 * 1024:  # a small file can unpack to fill the memory
+                raise ApiError(413, "too_large", "That workbook is too large when opened. Split it into smaller files.")
             grid = [list(r) for r in load_workbook(io.BytesIO(data), read_only=True, data_only=True).active.iter_rows(values_only=True)]
         else:
             grid = list(csv.reader(io.StringIO(data.decode("utf-8-sig"))))
+    except ApiError:
+        raise
     except Exception as e:
         raise ApiError(415, "bad_file", "That file could not be read. Use CSV (UTF-8) or .xlsx.") from e
     if not grid:
@@ -723,7 +742,7 @@ def list_orders(db: Db, q: str = "", status: str = "", payment: str = "", attent
     stmt = select(Order).order_by(Order.id.desc())
     if q:
         like = f"%{q[:80]}%"
-        stmt = stmt.where(or_(Order.number.ilike(like), Order.email.ilike(like), Order.customer_name.ilike(like), Order.phone.ilike(like)))
+        stmt = stmt.where(or_(Order.number.ilike(like), Order.email.ilike(like), Order.customer_name.ilike(like), Order.phone_key == (finder(q) or "-")))
     if status:
         stmt = stmt.where(Order.status.in_(status.split(",")))
     if payment:
@@ -1047,7 +1066,7 @@ def receive(return_id: int, body: ReceiveReturn, db: Db, user: User = P("orders.
 def customers(db: Db, q: str = "", page: Page = 1, user: User = P("customers.view")) -> dict[str, Any]:
     stmt = select(User).where(User.is_staff.is_(False)).order_by(User.id.desc())
     if q:
-        stmt = stmt.where(or_(User.name.ilike(f"%{q[:80]}%"), User.email.ilike(f"%{q[:80]}%"), User.phone.ilike(f"%{q[:80]}%"), User.company_name.ilike(f"%{q[:80]}%")))
+        stmt = stmt.where(or_(User.name.ilike(f"%{q[:80]}%"), User.email.ilike(f"%{q[:80]}%"), User.phone_key == (finder(q) or "-"), User.company_name.ilike(f"%{q[:80]}%")))
     out = paginate(db, stmt, page, 40, lambda u: u)
     stats = {i: (n, s) for i, n, s in db.execute(select(Order.user_id, func.count(), func.sum(Order.grand_total)).where(reports.SOLD, Order.user_id.in_([u.id for u in out["items"]])).group_by(Order.user_id))}
     out["items"] = [{"id": u.id, "name": u.name, "email": u.email, "phone": u.phone, "account_type": u.account_type, "company_name": u.company_name, "verified": bool(u.email_verified_at), "is_active": u.is_active, "joined": u.created_at, "orders": stats.get(u.id, (0, 0))[0], "spent": stats.get(u.id, (0, 0))[1]} for u in out["items"]]
@@ -1101,7 +1120,7 @@ def staff(db: Db, user: User = P("staff.manage")) -> dict[str, Any]:
 
 
 @router.post("/staff", status_code=201)
-def add_staff(body: StaffIn, db: Db, user: User = P("staff.manage")) -> dict[str, str]:
+def add_staff(body: StaffIn, request: Request, db: Db, user: User = P("staff.manage")) -> dict[str, str]:
     roles = list(db.scalars(select(Role).where(Role.id.in_(body.role_ids))))
     _grantable(user, {p.code for r in roles for p in r.permissions})
     if db.scalar(select(User.id).where(func.lower(User.email) == body.email.lower())):
@@ -1110,12 +1129,13 @@ def add_staff(body: StaffIn, db: Db, user: User = P("staff.manage")) -> dict[str
     raw = issue_token(db, u, "reset", 72)
     notify.queue(db, key=f"staff:{u.id}", channel="email", template="staff_invite", recipient=u.email, user_id=u.id, subject="Your staff account", body=f"{user.name} added you to the store team. Choose a password within 72 hours, then turn on two-factor sign-in.", link=f"{config.site_url}/reset-password?token={raw}")
     audit(db, user, "staff.create", "user", u.id, {"roles": [r.name for r in roles]})
+    events.record("staff_added", events.HIGH, request, user.id, f"staff account {u.id}, roles: {', '.join(r.name for r in roles)}")
     db.commit()
     return {"message": "Invitation queued."}
 
 
 @router.put("/staff/{user_id}")
-def edit_staff(user_id: int, body: StaffEdit, db: Db, user: User = P("staff.manage")) -> dict[str, bool]:
+def edit_staff(user_id: int, body: StaffEdit, request: Request, db: Db, user: User = P("staff.manage")) -> dict[str, bool]:
     u = db.get(User, user_id)
     if not u or not u.is_staff:
         raise not_found("That staff member")
@@ -1127,13 +1147,14 @@ def edit_staff(user_id: int, body: StaffEdit, db: Db, user: User = P("staff.mana
     u.roles, u.is_active = roles, body.is_active
     db.execute(delete(UserSession).where(UserSession.user_id == u.id))
     audit(db, user, "staff.update", "user", u.id, {"roles": [r.name for r in roles], "is_active": body.is_active})
+    events.record("staff_changed", events.HIGH, request, user.id, f"staff account {u.id}, roles: {', '.join(r.name for r in roles)}, {'active' if body.is_active else 'closed'}")
     db.commit()
     return {"ok": True}
 
 
 @router.post("/roles", status_code=201)
 @router.put("/roles/{role_id}")
-def save_role(body: RoleIn, db: Db, role_id: int | None = None, user: User = P("staff.manage")) -> dict[str, int]:
+def save_role(body: RoleIn, request: Request, db: Db, role_id: int | None = None, user: User = P("staff.manage")) -> dict[str, int]:
     role = db.get(Role, role_id) if role_id else Role()
     if not role:
         raise not_found("That role")
@@ -1148,6 +1169,7 @@ def save_role(body: RoleIn, db: Db, role_id: int | None = None, user: User = P("
     except IntegrityError as e:
         raise ApiError(409, "conflict", "A role with that name exists.") from e
     audit(db, user, "role.save", "role", role.id, {"permissions": body.permissions})
+    events.record("role_changed", events.HIGH, request, user.id, f"role {body.name}")
     db.commit()
     return {"id": role.id}
 
@@ -1218,6 +1240,8 @@ def reply(ticket_id: int, body: TicketReply, db: Db, user: User = P("support.man
     if not t:
         raise not_found("That ticket")
     if body.body.strip():
+        if not body.internal and not t.answered_at:
+            t.answered_at = utcnow()
         m = TicketMessage(body=body.body.strip(), author_id=user.id, from_staff=True, internal=body.internal)
         t.messages.append(m)
         db.flush()
@@ -1372,6 +1396,10 @@ def save_settings(group: str, body: dict[str, Any], db: Db, user: User = P("sett
             body["state_code"] = body["gstin"][:2]
         if body.get("state_code") and body["state_code"] not in STATES:
             raise ApiError(422, "bad_state", "Choose a valid state.", {"field": "state_code"})
+    if group == "notifications":
+        for k in ("staff_email", "low_stock_email"):
+            if body.get(k) and not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", str(body[k])):
+                raise ApiError(422, "bad_email", "Enter one valid email address.", {"field": k})
     if group == "branding":
         for k, v in body.items():
             if k.startswith("color_") and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(v)):
@@ -1387,6 +1415,66 @@ def save_settings(group: str, body: dict[str, Any], db: Db, user: User = P("sett
     audit(db, user, "settings.update", "settings", group, {"changed": {k: [str(before.get(k))[:120], str(v)[:120]] for k, v in body.items() if before.get(k) != v}})
     db.commit()
     return out
+
+
+# --- security and privacy --------------------------------------------------------------------------------------------
+@router.get("/security")
+def security_log(db: Db, level: Annotated[str, Query(pattern="^(|info|warn|high)$")] = "", kind: Annotated[str, Query(max_length=40)] = "", page: Page = 1, user: User = P("audit.view")) -> dict[str, Any]:
+    stmt = select(SecurityEvent).order_by(SecurityEvent.id.desc())
+    if level:
+        stmt = stmt.where(SecurityEvent.level == level)
+    if kind:
+        stmt = stmt.where(SecurityEvent.kind == kind)
+    out = paginate(db, stmt, page, 50, lambda e: {"id": e.id, "at": e.created_at, "kind": e.kind, "level": e.level, "ip": str(e.ip or ""), "who": e.user.email if e.user else "", "path": e.path, "detail": e.detail, "request_id": e.request_id})
+    day = utcnow() - timedelta(days=1)
+    out["today"] = dict(db.execute(select(SecurityEvent.kind, func.count()).where(SecurityEvent.created_at > day).group_by(SecurityEvent.kind)).all())
+    no_step = db.scalar(select(func.count()).select_from(User).where(User.is_staff, User.is_active, User.totp_enabled.is_(False)))
+    out["controls"] = [
+        {"name": "Two-step sign-in for staff", "ok": not no_step, "detail": "Every staff account uses it." if not no_step else f"{no_step} staff accounts have not set it up. They cannot open the admin until they do."},
+        {"name": "Customer data encryption", "ok": bool(config.data_key), "detail": "Phone numbers, street addresses and purchase orders are encrypted." if config.data_key else "Set DATA_KEY on the server."},
+        {"name": "Visitor check (Turnstile)", "ok": bool(config.turnstile_site_key and config.turnstile_secret_key), "detail": "Guards sign-up, password reset, support and quotations." if config.turnstile_site_key else "Add the free Cloudflare Turnstile keys on the server."},
+        {"name": "Security emails", "ok": config.email_ready, "detail": f"Alerts go to {notify.staff_address(store_settings.all_settings(db))}." if config.email_ready else "Alerts wait until email is set up."},
+        {"name": "Copies of the logs", "ok": bool(config.uploads_backup_bucket), "detail": "Encrypted and kept for 400 days." if config.uploads_backup_bucket else "Add a private bucket, so that logs outlive the server."}]
+    return out
+
+
+@router.post("/security/sign-out-everyone")
+def sign_out_everyone(request: Request, db: Db, user: User = P("staff.manage")) -> dict[str, int]:
+    """For an incident: ends every session, of customers and staff, including this one."""
+    n = db.execute(delete(UserSession)).rowcount
+    audit(db, user, "security.sign_out_everyone", detail={"sessions": n})
+    events.record("everyone_signed_out", events.HIGH, request, user.id, f"{n} sessions")
+    db.commit()
+    return {"sessions": n}
+
+
+def _customer(db: Any, user_id: int) -> User:
+    u = db.get(User, user_id)
+    if not u or u.is_staff:
+        raise not_found("That customer")
+    return u
+
+
+@router.get("/customers/{user_id}/data")
+def customer_data(user_id: int, request: Request, db: Db, user: User = P("customers.manage")) -> Response:
+    """For a privacy request that arrives by email or phone. The customer can also download this alone."""
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.responses import JSONResponse
+    u = _customer(db, user_id)
+    audit(db, user, "privacy.copy", "user", u.id)
+    events.record("customer_data_copied", events.WARN, request, user.id, f"customer {u.id}")
+    data = jsonable_encoder(privacy.export(db, u))
+    db.commit()
+    return JSONResponse(data, headers={"Content-Disposition": f'attachment; filename="customer-{u.id}.json"'})
+
+
+@router.post("/customers/{user_id}/erase")
+def customer_erase(user_id: int, request: Request, db: Db, user: User = P("customers.manage")) -> dict[str, bool]:
+    u = _customer(db, user_id)
+    privacy.erase(db, u, request)
+    audit(db, user, "privacy.erased", "user", user_id)
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/audit-logs")

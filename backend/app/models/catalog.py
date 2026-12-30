@@ -102,7 +102,9 @@ class Product(Row, Base):
     pin_configuration: Mapped[list[Any]] = mapped_column(default=list, server_default=text("'[]'::jsonb"))
     sample_code: Mapped[str] = mapped_column(Text, default="")
     manufacturer: Mapped[str] = mapped_column(Text, default="")
-    country_of_origin: Mapped[str] = mapped_column(String(60), default="")
+    country_of_origin: Mapped[str] = mapped_column(String(60), default="", index=True)
+    importer: Mapped[str] = mapped_column(Text, default="", server_default="")  # name and address, required for imported goods
+    net_quantity: Mapped[str] = mapped_column(String(60), default="", server_default="")
     warranty: Mapped[str] = mapped_column(String(300), default="")
     art: Mapped[str | None] = mapped_column(String(30))
     ship_weight_g: Mapped[int] = mapped_column(default=100)

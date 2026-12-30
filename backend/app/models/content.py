@@ -5,6 +5,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueC
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from ..security.vault import Sealed
 from .base import Base, Row
 from .catalog import Product, ProductVariant
 from .users import User
@@ -48,6 +49,9 @@ class SupportTicket(Row, Base):
     status: Mapped[str] = mapped_column(String(12), default="open", index=True)  # open | waiting | resolved
     order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"))
     assigned_to_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    answer_by: Mapped[datetime | None]  # complaints: 48 hours, E-Commerce Rules 2020
+    solve_by: Mapped[datetime | None]  # complaints: one month. Privacy requests: 30 days
+    answered_at: Mapped[datetime | None]
     messages: Mapped[list["TicketMessage"]] = relationship(cascade="all, delete-orphan", order_by="TicketMessage.id")
 
 
@@ -70,7 +74,7 @@ class Notification(Row, Base):
     recipient: Mapped[str] = mapped_column(String(254))
     subject: Mapped[str] = mapped_column(String(200), default="")
     body: Mapped[str] = mapped_column(Text, default="")
-    link: Mapped[str] = mapped_column(String(500), default="")
+    link: Mapped[str] = mapped_column(Sealed, default="")  # can hold a password reset link, so it is encrypted and removed after sending
     payload: Mapped[dict[str, Any]] = mapped_column(default=dict)
     status: Mapped[str] = mapped_column(String(14), default="queued")  # queued | sent | failed | not_configured
     attempts: Mapped[int] = mapped_column(default=0)

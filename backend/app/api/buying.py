@@ -1,5 +1,4 @@
 """Cart, checkout, payments, orders and webhooks."""
-import hmac
 import json
 from datetime import timedelta
 from typing import Annotated, Any
@@ -30,8 +29,8 @@ from ..models import (
     TicketMessage,
     utcnow,
 )
-from ..security.core import new_token, rate_limit, sha256
-from ..services import carts, checkout, invoicing, notify, orders, payments, pricing, shipping, store_settings
+from ..security.core import human, limiter, new_token, rate_limit, same, sha256
+from ..services import carts, checkout, invoicing, notify, orders, payments, pricing, privacy, shipping, store_settings
 from .deps import CurrentUser, Db, MaybeUser, Page, paginate
 from .schemas import (
     CartAdd,
@@ -94,7 +93,7 @@ def _item(db: Any, request: Request, user: Any, item_id: int) -> tuple[Cart, Car
     return cart, item
 
 
-@router.patch("/cart/items/{item_id}", tags=["cart"])
+@router.patch("/cart/items/{item_id}", tags=["cart"], dependencies=[Depends(rate_limit("cart-edit", 120, 60))])
 def update_item(item_id: int, body: CartUpdate, request: Request, user: MaybeUser, db: Db) -> dict[str, Any]:
     cart, item = _item(db, request, user, item_id)
     if body.qty is not None:
@@ -153,10 +152,15 @@ def place_order(body: CheckoutIn, request: Request, user: MaybeUser, db: Db, ide
     if not cart:
         raise ApiError(409, "cart_empty", "Your cart is empty.")
     data = body.model_dump()
+    if not body.accept_terms:
+        raise ApiError(422, "terms_needed", "Please accept the terms before you order.", {"field": "accept_terms"})
     data["billing_address"] = data["billing_address"] or data["shipping_address"]
     if body.gstin and body.gstin[:2] != data["billing_address"]["state_code"]:
         raise ApiError(422, "gstin_state", "The GSTIN belongs to a different state from the billing address.", {"field": "gstin"})
     order, token = checkout.place(db, cart, user, data, idempotency_key)
+    if token is not None:
+        privacy.consent(db, request, "checkout", order.email, user.id if user else None, terms=True, privacy=True, adult=True)
+        db.commit()
     if token is None:  # a repeat of the same request: only the shopper who made it holds this cart and key
         token = new_token()
         order.access_token_hash = sha256(token)
@@ -169,9 +173,11 @@ def place_order(body: CheckoutIn, request: Request, user: MaybeUser, db: Db, ide
 
 def find_order(db: Any, number: str, user: Any, token: str) -> Order:
     """Owner by session, or guest by the token issued at checkout. Anything else looks like a missing order."""
-    order = db.scalar(select(Order).where(Order.number == number.strip().upper()))
-    if order and ((user and order.user_id == user.id) or (token and hmac.compare_digest(sha256(token), order.access_token_hash))):
+    order = db.scalar(select(Order).where(Order.number == number.strip().upper()[:30]))
+    if order and ((user and order.user_id == user.id) or (token and same(sha256(token), order.access_token_hash))):
         return order
+    if token:
+        limiter.hit(f"order-token:{number.strip().upper()[:30]}", 30, 600)  # nobody can guess at a token for long
     raise not_found("That order")
 
 
@@ -221,7 +227,7 @@ async def shipping_webhook(request: Request) -> dict[str, str]:
     from starlette.concurrency import run_in_threadpool
 
     from ..db import SessionLocal
-    if not config.shiprocket_webhook_token or not hmac.compare_digest(request.headers.get("x-api-key", ""), config.shiprocket_webhook_token):
+    if not config.shiprocket_webhook_token or not same(request.headers.get("x-api-key", ""), config.shiprocket_webhook_token):
         raise ApiError(401, "bad_token", "Invalid token.")
     try:
         body = json.loads(await request.body())
@@ -287,7 +293,7 @@ def my_orders(user: CurrentUser, db: Db, page: Page = 1, returns: bool = False) 
     return paginate(db, stmt, page, 10, lambda o: order_json(db, o, False))
 
 
-@router.get("/orders/{number}", tags=["orders"])
+@router.get("/orders/{number}", tags=["orders"], dependencies=[Depends(rate_limit("order", 120, 600))])
 def get_order(number: str, user: MaybeUser, db: Db, token: Token = "") -> dict[str, Any]:
     return order_json(db, find_order(db, number, user, token))
 
@@ -314,7 +320,10 @@ def cancel_order(number: str, body: ReasonIn, user: MaybeUser, db: Db, token: To
         raise ApiError(409, "too_late", "This order is already packed or shipped. Contact support or return it after delivery.")
     if db.scalar(select(ReturnRequest.id).where(ReturnRequest.order_id == order.id, ReturnRequest.kind == "cancel", ReturnRequest.status == "requested")):
         raise ApiError(409, "already_requested", "You have already asked to cancel this order.")
-    db.add(ReturnRequest(number=orders.new_number("CAN"), order_id=order.id, kind="cancel", reason=body.reason))
+    ask = ReturnRequest(number=orders.new_number("CAN"), order_id=order.id, kind="cancel", reason=body.reason)
+    db.add(ask)
+    db.flush()
+    notify.staff(db, f"cancel:{ask.id}", f"Cancellation request for {order.number}", f"{order.customer_name} asks to cancel. Reason: {body.reason}\n\nThe order is not packed yet. Approve or decline it before you pack.", "/admin/returns")
     orders.add_history(db, order, order.status, f"Cancellation requested: {body.reason}", "customer")
     db.commit()
     return order_json(db, order)
@@ -332,7 +341,7 @@ def pdf(data: bytes, name: str) -> Response:
     return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name.replace("/", "-")}.pdf"', "Cache-Control": "private, no-store"})
 
 
-@router.get("/orders/{number}/invoice", tags=["invoices"])
+@router.get("/orders/{number}/invoice", tags=["invoices"], dependencies=[Depends(rate_limit("invoice", 60, 600))])
 def order_invoice(number: str, user: MaybeUser, db: Db, token: Token = "") -> Response:
     order = find_order(db, number, user, token)
     inv = db.scalar(select(Invoice).where(Invoice.order_id == order.id))
@@ -349,7 +358,7 @@ def my_invoices(user: CurrentUser, db: Db) -> list[dict[str, Any]]:
         {"kind": "credit_note", "id": c.id, "number": c.number, "date": c.note_date, "total": c.total, "order": n} for c, n in notes]
 
 
-@router.get("/credit-notes/{note_id}", tags=["invoices"])
+@router.get("/credit-notes/{note_id}", tags=["invoices"], dependencies=[Depends(rate_limit("invoice", 60, 600))])
 def my_credit_note(note_id: int, user: CurrentUser, db: Db) -> Response:
     note = db.scalar(select(CreditNote).join(Invoice).join(Order).where(CreditNote.id == note_id, Order.user_id == user.id))
     if not note:
@@ -367,18 +376,23 @@ def loyalty(user: CurrentUser, db: Db) -> dict[str, Any]:
 # --- support -------------------------------------------------------------------------------------------------------
 def ticket_json(t: SupportTicket, staff: bool = False) -> dict[str, Any]:
     return {"id": t.id, "number": t.number, "subject": t.subject, "category": t.category, "status": t.status, "name": t.name, "email": t.email, "created_at": t.created_at, "updated_at": t.updated_at,
+            "answer_by": t.answer_by, "solve_by": t.solve_by, "answered_at": t.answered_at,
             "messages": [{"from_staff": m.from_staff, "internal": m.internal, "body": m.body, "at": m.created_at} for m in t.messages if staff or not m.internal]}
 
 
-@router.post("/support/tickets", tags=["support"], status_code=201, dependencies=[Depends(rate_limit("ticket", 6, 3600))])
+@router.post("/support/tickets", tags=["support"], status_code=201, dependencies=[Depends(rate_limit("ticket", 6, 3600)), Depends(human)])
 def open_ticket(body: TicketIn, user: MaybeUser, db: Db) -> dict[str, Any]:
     order = db.scalar(select(Order).where(Order.number == body.order_number.upper(), func.lower(Order.email) == body.email.lower())) if body.order_number else None
     t = SupportTicket(number=orders.new_number("TKT"), user_id=user.id if user else None, name=body.name, email=user.email if user else body.email, subject=body.subject, category=body.category,
-                      order_id=order.id if order else None, messages=[TicketMessage(body=body.message, author_id=user.id if user else None)])
+                      order_id=order.id if order else None, answer_by=utcnow() + timedelta(hours=48), solve_by=utcnow() + timedelta(days=30) if body.category in ("grievance", "privacy") else None, messages=[TicketMessage(body=body.message, author_id=user.id if user else None)])
     db.add(t)
     db.flush()
     notify.queue(db, key=f"ticket:{t.id}", channel="email", template="ticket_opened", recipient=t.email, user_id=t.user_id, subject=f"We received your message ({t.number})",
-                 body="Our team will reply by email. Your ticket number is " + t.number + ".")
+                 body={"grievance": f"Your complaint number is {t.number}. The grievance officer will reply within 48 hours and resolve it within one month.",
+                       "privacy": f"Your request number is {t.number}. We will check that the request comes from you, and complete it within 30 days."}.get(
+                           body.category, f"Our team will reply by email. Your ticket number is {t.number}."))
+    kind = {"grievance": "Complaint", "privacy": "Privacy request"}.get(body.category, "Message")
+    notify.staff(db, f"ticket:{t.id}", f"{kind} {t.number}: {t.subject}", f"From {t.name}, {t.email}\n\n{body.message[:1500]}", "/admin/tickets")
     db.commit()
     return {"number": t.number}
 
@@ -395,6 +409,8 @@ def reply_ticket(ticket_id: int, body: MessageIn, user: CurrentUser, db: Db) -> 
         raise not_found("That ticket")
     t.messages.append(TicketMessage(body=body.message, author_id=user.id))
     t.status, t.updated_at = "open", utcnow()
+    db.flush()
+    notify.staff(db, f"ticket-more:{t.messages[-1].id}", f"New reply on {t.number}: {t.subject}", body.message[:1500], "/admin/tickets")
     db.commit()
     return ticket_json(t)
 
@@ -409,7 +425,7 @@ def quotation_json(q: Quotation, staff: bool = False) -> dict[str, Any]:
             "total": goods + q.shipping_charge if priced and q.items and all(i.unit_price is not None for i in q.items) else None}
 
 
-@router.post("/quotations", tags=["quotations"], status_code=201, dependencies=[Depends(rate_limit("quotation", 8, 3600))])
+@router.post("/quotations", tags=["quotations"], status_code=201, dependencies=[Depends(rate_limit("quotation", 8, 3600)), Depends(human)])
 def request_quotation(body: QuotationIn, user: MaybeUser, db: Db) -> dict[str, str]:
     if not body.items and len(body.requirement.strip()) < 10:
         raise ApiError(422, "empty_request", "Add products or describe what you need.", {"field": "requirement"})
@@ -422,13 +438,14 @@ def request_quotation(body: QuotationIn, user: MaybeUser, db: Db) -> dict[str, s
     db.flush()
     notify.queue(db, key=f"quote:{q.id}", channel="email", template="quote_received", recipient=q.email, user_id=q.user_id, subject=f"We received your request ({q.number})",
                  body="Our team will send a quotation with prices and validity.", link=f"{config.site_url}/quotations/{q.number}?token={token}")
+    notify.staff(db, f"quote:{q.id}", f"Quotation request {q.number}", f"From {q.name}{f' at {q.organisation}' if q.organisation else ''}, {len(q.items)} products.\n\n{q.requirement[:1500]}", "/admin/quotations")
     db.commit()
     return {"number": q.number, "token": token}
 
 
 def find_quotation(db: Any, number: str, user: Any, token: str) -> Quotation:
     q = db.scalar(select(Quotation).where(Quotation.number == number.upper()))
-    if q and ((user and q.user_id == user.id) or (token and hmac.compare_digest(sha256(token), q.access_token_hash))):
+    if q and ((user and q.user_id == user.id) or (token and same(sha256(token), q.access_token_hash))):
         return q
     raise not_found("That quotation")
 
@@ -443,7 +460,7 @@ def get_quotation(number: str, user: MaybeUser, db: Db, token: Annotated[str, Qu
     return quotation_json(find_quotation(db, number, user, token))
 
 
-@router.get("/quotations/{number}/pdf", tags=["quotations"])
+@router.get("/quotations/{number}/pdf", tags=["quotations"], dependencies=[Depends(rate_limit("invoice", 60, 600))])
 def quotation_pdf(number: str, user: MaybeUser, db: Db, token: Annotated[str, Query(max_length=100)] = "") -> Response:
     q = find_quotation(db, number, user, token)
     if q.status == "requested":
@@ -473,9 +490,12 @@ def quotation_document(db: Any, q: Quotation) -> bytes:
 
 
 @router.post("/quotations/{number}/accept", tags=["quotations"], dependencies=[Depends(rate_limit("quote-accept", 10, 600))])
-def accept_quotation(number: str, body: QuoteAccept, user: MaybeUser, db: Db, token: Annotated[str, Query(max_length=100)] = "") -> dict[str, Any]:
+def accept_quotation(number: str, body: QuoteAccept, request: Request, user: MaybeUser, db: Db, token: Annotated[str, Query(max_length=100)] = "") -> dict[str, Any]:
     from ..services import quoting
+    if not body.accept_terms:
+        raise ApiError(422, "terms_needed", "Please accept the terms before you order.", {"field": "accept_terms"})
     q = find_quotation(db, number, user, token)
+    privacy.consent(db, request, "quotation", q.email, user.id if user else None, terms=True, privacy=True)
     order, access = quoting.convert(db, q.id, body.shipping_address.model_dump(), (body.billing_address or body.shipping_address).model_dump(), body.payment_method)
     out: dict[str, Any] = {"order_number": order.number, "access_token": access, "status": order.status, "payment": None}
     if order.payment_method == "razorpay":

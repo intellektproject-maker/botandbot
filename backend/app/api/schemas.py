@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Any
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, field_validator
 
 from ..india import Gstin, Phone, Pincode, StateCode
 
@@ -70,6 +70,7 @@ class CheckoutIn(BaseModel):
     points: int = Field(0, ge=0, le=1_000_000)
     note: str = Field("", max_length=500)
     save_address: bool = False
+    accept_terms: bool = False  # the shopper ticked the box. Never ticked for them (E-Commerce Rules 2020, rule 4(9))
     expected_total: Decimal | None = None  # what the shopper saw; a mismatch stops the order instead of surprising them
 
 
@@ -107,7 +108,7 @@ class TicketIn(BaseModel):
     name: Short
     email: EmailStr
     subject: Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=160)]
-    category: str = Field("general", max_length=30)
+    category: str = Field("general", pattern="^(general|order|payment|product|return|bulk|grievance|privacy)$")
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=5000)]
     order_number: str = Field("", max_length=30)
 
@@ -137,6 +138,7 @@ class QuoteAccept(BaseModel):
     shipping_address: AddressIn
     billing_address: AddressIn | None = None
     payment_method: str = Field("razorpay", pattern="^(razorpay|offline)$")
+    accept_terms: bool = False
 
 
 class ChatIn(BaseModel):
@@ -157,7 +159,14 @@ class ProjectIn(BaseModel):
 class SaveProject(BaseModel):
     name: Short
     items: list[QuoteLine] = Field(min_length=1, max_length=60)
-    inputs: dict[str, Any] = Field(default_factory=dict)
+    inputs: dict[str, Any] = Field(default_factory=dict, max_length=30)
+
+    @field_validator("inputs")
+    @classmethod
+    def small(cls, v: dict[str, Any]) -> dict[str, Any]:
+        if len(repr(v)) > 20_000:
+            raise ValueError("That project has too much text to save.")
+        return v
 
 
 class BomIn(BaseModel):

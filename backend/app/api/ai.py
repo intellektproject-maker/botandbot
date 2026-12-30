@@ -86,7 +86,7 @@ def saved(user: CurrentUser, db: Db) -> list[dict[str, Any]]:
     return out
 
 
-@router.post("/saved-projects", status_code=201)
+@router.post("/saved-projects", status_code=201, dependencies=[Depends(rate_limit("save-project", 30, 600))])
 def save_project(body: SaveProject, user: CurrentUser, db: Db) -> dict[str, Any]:
     if (db.scalar(select(func.count()).select_from(SavedProject).where(SavedProject.user_id == user.id)) or 0) >= 100:
         raise ApiError(422, "too_many", "You can keep up to 100 saved projects. Delete one first.")

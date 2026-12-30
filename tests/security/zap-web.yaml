@@ -1,0 +1,16 @@
+# OWASP ZAP: the store pages, as a visitor.
+env:
+  contexts:
+    - name: web
+      urls: ["http://127.0.0.1:3000"]
+      excludePaths: ["http://127.0.0.1:3000/_next/.*"]
+  parameters: { failOnError: false, progressToStdout: true }
+jobs:
+  - type: spider
+    parameters: { context: web, url: "http://127.0.0.1:3000", maxDuration: 1, maxChildren: 25 }
+  - type: passiveScan-wait
+    parameters: { maxDuration: 2 }
+  - type: activeScan
+    parameters: { context: web, maxScanDurationInMins: 6, maxRuleDurationInMins: 1, threadPerHost: 4 }
+  - type: report
+    parameters: { template: traditional-json, reportDir: /zap/wrk, reportFile: zap-web }

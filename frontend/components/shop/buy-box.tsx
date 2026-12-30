@@ -104,7 +104,7 @@ function BackInStock({ variantId }: { variantId: number }) {
   const { me, t } = useShop(), { busy, run, errorFor } = useAction(), [done, setDone] = useState("");
   if (done) return <Notice tone="ok" className="mt-4">{done}</Notice>;
   return (
-    <form className="mt-4 flex items-end gap-2" onSubmit={async (e) => { e.preventDefault(); const email = String(new FormData(e.currentTarget).get("email")); const r = await run(() => api<{ message: string }>("POST", "/stock-alerts", { body: { variant_id: variantId, email } })); if (r) setDone(r.message); }}>
+    <form method="post" className="mt-4 flex items-end gap-2" onSubmit={async (e) => { e.preventDefault(); const email = String(new FormData(e.currentTarget).get("email")); const r = await run(() => api<{ message: string }>("POST", "/stock-alerts", { body: { variant_id: variantId, email } })); if (r) setDone(r.message); }}>
       <Input label="Email me when it is back in stock" name="email" type="email" required autoComplete="email" defaultValue={me?.email} error={errorFor("email")} wrap="flex-1" />
       <Button type="submit" variant="dark" busy={busy}><BellRing className="size-4.5" aria-hidden /><span className="sr-only">{t("notify")}</span></Button>
     </form>
@@ -122,7 +122,7 @@ export function PinCheck({ variantId, qty = 1, className }: { variantId?: number
   };
   return (
     <div className={cn("mt-6 border-t pt-5", className)}>
-      <form onSubmit={check} className="flex items-end gap-2">
+      <form method="post" onSubmit={check} className="flex items-end gap-2">
         <Input label="Check delivery to your PIN code" name="pincode" inputMode="numeric" autoComplete="postal-code" pattern="[1-9][0-9]{5}" maxLength={6} required placeholder="6 digits" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} wrap="w-full max-w-60" />
         <Button type="submit" variant="soft" busy={busy}>Check</Button>
       </form>

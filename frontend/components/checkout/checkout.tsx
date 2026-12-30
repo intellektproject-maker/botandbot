@@ -26,7 +26,7 @@ export function Checkout() {
   const { cart, setCart, me, store } = useShop(), router = useRouter(), { busy, run, error, setError, errorFor } = useAction();
   const [step, setStep] = useState(0), [email, setEmail] = useState(""), [ship, setShip] = useState<Address>(blank), [bill, setBill] = useState<Address>(blank), [same, setSame] = useState(true), [biz, setBiz] = useState(false), [company, setCompany] = useState(""), [gstin, setGstin] = useState("");
   const [saved, setSaved] = useState<Address[]>([]), [pick, setPick] = useState<number | "new">("new"), [keep, setKeep] = useState(true), [method, setMethod] = useState<string | null>(null), [payBy, setPayBy] = useState<"razorpay" | "cod">("razorpay"), [points, setPoints] = useState(0), [note, setNote] = useState("");
-  const [quote, setQuote] = useState<Quote | null>(null), [placing, setPlacing] = useState(false), key = useRef(""), top = useRef<HTMLDivElement>(null);
+  const [quote, setQuote] = useState<Quote | null>(null), [placing, setPlacing] = useState(false), [agree, setAgree] = useState(false), [missed, setMissed] = useState(false), key = useRef(""), top = useRef<HTMLDivElement>(null);
   const mail = me?.email ?? email;
 
   useEffect(() => {
@@ -54,11 +54,12 @@ export function Checkout() {
   };
   const choosePay = async (p: "razorpay" | "cod") => { setPayBy(p); await refresh({ pay: p }); };
   const place = async () => {
+    if (!agree) { setMissed(true); return; }
     if (!quote) return;
     setPlacing(true); setError(null);
     key.current ||= crypto.randomUUID();
     try {
-      const o = await api<Placed>("POST", "/checkout", { headers: { "Idempotency-Key": key.current }, body: { email: mail, shipping_address: clean(ship), billing_address: same ? null : clean(bill), company_name: biz ? company : "", gstin: biz ? gstin : "", shipping_method: method, payment_method: payBy, points, note, save_address: !!me && pick === "new" && keep, expected_total: quote.totals.grand_total } });
+      const o = await api<Placed>("POST", "/checkout", { headers: { "Idempotency-Key": key.current }, body: { accept_terms: agree, email: mail, shipping_address: clean(ship), billing_address: same ? null : clean(bill), company_name: biz ? company : "", gstin: biz ? gstin : "", shipping_method: method, payment_method: payBy, points, note, save_address: !!me && pick === "new" && keep, expected_total: quote.totals.grand_total } });
       orderToken.set(o.order_number, o.access_token);
       let result = "";
       if (o.payment) { try { result = await pay(o.payment, { name: store.branding.name, color: store.branding.color_primary }); } catch (e) { toast.error(message(e)); result = "closed"; } }
@@ -85,7 +86,7 @@ export function Checkout() {
           <section data-step="0" className={card(0)}>
             {head(0, "Where should it go?")}
             {step === 0 ? (
-              <form onSubmit={toDelivery} className="mt-6 animate-fade space-y-6">
+              <form method="post" onSubmit={toDelivery} className="mt-6 animate-fade space-y-6">
                 {me ? <p className="text-muted">Signed in as {me.email}</p> : <div><Input label="Email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errorFor("email")} hint="Your confirmation and invoice go here." /><p className="mt-2 text-sm text-muted">Have an account? <Link href="/login?next=/checkout" className="link">Sign in</Link> to use saved addresses and points.</p></div>}
                 {saved.length > 0 && (
                   <fieldset><legend className="sr-only">Saved addresses</legend><div className="grid gap-3 sm:grid-cols-2">
@@ -131,8 +132,10 @@ export function Checkout() {
                 {cart.points && cart.points.max_usable > 0 && <Check label={`Use ${plural(cart.points.max_usable, "reward point")}`} hint={`You have ${cart.points.balance}. Worth ${inr(cart.points.max_usable * Number(store.loyalty.point_value))} on this order.`} checked={points > 0} onChange={(e) => { const n = e.target.checked ? cart.points!.max_usable : 0; setPoints(n); void refresh({ points: n }); }} />}
                 <Input label="Note for us" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Anything we should know about this order" />
                 {error && <Notice tone="bad">{error.message}</Notice>}
+                <Check checked={agree} onChange={(e) => { setAgree(e.target.checked); setMissed(false); }} aria-invalid={missed || undefined} label={<>I agree to the <Link href="/terms-and-conditions" target="_blank" className="link">terms</Link>, the <Link href="/cancellation-refund-policy" target="_blank" className="link">return policy</Link> and the <Link href="/privacy-policy" target="_blank" className="link">privacy policy</Link>.</>} />
+                {missed && <p role="alert" className="text-sm font-medium text-bad">Please tick this box to place your order.</p>}
                 <Button size="lg" block busy={placing || busy} disabled={payBy === "razorpay" ? !online : !cod} onClick={place}><Lock className="size-4.5" aria-hidden />{payBy === "cod" ? `Place order for ${inr(quote.totals.grand_total)}` : `Pay ${inr(quote.totals.grand_total)}`}</Button>
-                <p className="text-sm text-muted">By ordering you agree to our <Link href="/terms-and-conditions" className="link">terms</Link> and <Link href="/cancellation-refund-policy" className="link">refund policy</Link>.</p>
+                
               </div>
             )}
           </section>

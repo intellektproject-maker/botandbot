@@ -5,6 +5,7 @@ const HOPS = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);
 const MEDIA = process.env.MEDIA_HOST ? ` https://${process.env.MEDIA_HOST}` : "";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
 const WWW = SITE && `www.${new URL(SITE).host}`; // both names reach the store, search engines and cookies should see one
+const LOCK = process.env.ORIGIN_KEY || ""; // set together with a Cloudflare rule that adds it, so nobody can walk around the firewall
 const dev = process.env.NODE_ENV === "development";
 
 /** The visitor address our own load balancer appended. Anything further left is written by the client. */
@@ -15,8 +16,10 @@ function visitor(req: NextRequest) {
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  if (LOCK && pathname !== "/healthz" && req.headers.get("x-origin-key") !== LOCK) return new NextResponse("Please open the store at its own address.", { status: 403, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } });
   if (WWW && req.headers.get("host") === WWW && ["GET", "HEAD"].includes(req.method)) return new NextResponse(null, { status: 308, headers: { Location: SITE + pathname + search } });
   const headers = new Headers(req.headers);
+  headers.delete("x-origin-key");
 
   // The browser only ever talks to this site. API and media calls are passed on, so cookies stay first-party.
   if (pathname.startsWith("/api/v1/") || pathname.startsWith("/media/")) {
@@ -35,7 +38,7 @@ export function proxy(req: NextRequest) {
     `media-src 'self'${MEDIA}`,
     "font-src 'self' data:",
     "connect-src 'self' https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
-    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com",
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com https://challenges.cloudflare.com",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
     ...(SITE.startsWith("https://") ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
@@ -44,8 +47,10 @@ export function proxy(req: NextRequest) {
   const res = NextResponse.next({ request: { headers } });
   res.headers.set("Content-Security-Policy", csp);
   res.headers.set("X-Content-Type-Options", "nosniff");
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups"); // Razorpay and Google open their own window
   res.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), serial=(), bluetooth=(), browsing-topics=()");
   if (SITE.startsWith("https://")) res.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   if (/^\/(account|checkout|admin|order|quotations|login|reset-password)/.test(pathname)) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;

@@ -3,7 +3,7 @@ import { get } from "./server";
 import type { Listing } from "./types";
 
 export type Search = Promise<Record<string, string | string[] | undefined>>;
-const ALLOWED = /^(q|category|brand|tag|collection|kind|min_price|max_price|in_stock|min_rating|offer|voltage|current|sort|page|spec_[a-z0-9_]{1,40})$/;
+const ALLOWED = /^(q|category|brand|tag|collection|kind|min_price|max_price|in_stock|min_rating|offer|voltage|current|origin|sort|page|spec_[a-z0-9_]{1,40})$/;
 
 /** Turns page address filters into an API query. Unknown names are dropped, so junk in a link cannot break the page. */
 export async function listing(searchParams: Search, fixed: Record<string, string> = {}): Promise<Listing> {

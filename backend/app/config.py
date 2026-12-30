@@ -12,12 +12,20 @@ class Config(BaseSettings):
     database_url: str = "postgresql+psycopg://shop:shop@localhost:5432/shop"
     redis_url: str | None = None
     secret_key: str = "dev-only-insecure-key-change-me"
+    data_key: str = ""  # encrypts phone numbers, addresses and private files. Losing it loses that data. See app/security/vault.py
     site_url: str = "http://localhost:3000"
     allowed_origins: str = ""  # comma separated extras; site_url is always allowed
     trusted_proxy_count: int = 1
 
     session_days: int = 14
     staff_session_hours: int = 12
+    staff_idle_minutes: int = 120
+    staff_two_step: bool = True  # staff must use an authenticator app. Cannot be turned off in production
+    check_leaked_passwords: bool = True  # asks haveibeenpwned.com with 5 characters of a hash, never the password
+
+    turnstile_site_key: str | None = None  # Cloudflare Turnstile, the check that a visitor is a person. Off without keys
+    turnstile_secret_key: str | None = None
+    whatsapp_code_template: str | None = None  # an approved "authentication" template. Turns on phone verification
 
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
@@ -82,6 +90,10 @@ class Config(BaseSettings):
         return bool(self.resend_api_key or self.smtp_host)
 
     @property
+    def phone_codes(self) -> bool:
+        return bool(self.whatsapp_token and self.whatsapp_phone_number_id and self.whatsapp_code_template)
+
+    @property
     def razorpay_mode(self) -> str:
         """live / test comes from the key prefix; simulator means a test double, never a real gateway."""
         if not (self.razorpay_key_id and self.razorpay_key_secret):
@@ -95,6 +107,10 @@ class Config(BaseSettings):
         if self.is_prod:
             if len(self.secret_key) < 32 or self.secret_key.startswith("dev-only"):
                 raise ValueError("SECRET_KEY must be a random string of at least 32 characters in production")
+            if len(self.data_key.split(",")[0].strip()) < 32 or self.data_key == self.secret_key:
+                raise ValueError("DATA_KEY must be its own random string of at least 32 characters in production")
+            if not self.staff_two_step:
+                raise ValueError("STAFF_TWO_STEP cannot be turned off in production")
             if not self.site_url.startswith("https://"):
                 raise ValueError("SITE_URL must be https:// in production")
             if self.razorpay_base_url:

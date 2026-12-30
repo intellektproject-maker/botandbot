@@ -43,6 +43,24 @@ def order_event(db: Session, order: Order, template: str, subject: str, body: st
                   payload={"template": name, "params": [order.customer_name, order.number]})
 
 
+def staff(db: Session, key: str, subject: str, body: str, path: str = "/admin") -> None:
+    """Tells the shop that something needs a person. Goes to the alert address in Settings, or to the shop's contact email."""
+    s = store_settings.all_settings(db)
+    if s["notifications"]["staff_alerts"]:
+        queue(db, key=f"staff:{key}", channel="email", template="staff_alert", recipient=staff_address(s), subject=subject, body=body, link=config.site_url + path)
+
+
+def staff_address(settings: dict[str, Any]) -> str:
+    return settings["notifications"]["staff_email"] or settings["contact"]["email"]
+
+
+def attention(db: Session, order: Order, message: str) -> None:
+    """Marks an order for a person to look at, and tells staff once for each different reason."""
+    import hashlib
+    order.attention = message[:300]
+    staff(db, f"attention:{order.id}:{hashlib.sha256(message.encode()).hexdigest()[:12]}", f"Order {order.number} needs attention", message, f"/admin/orders/{order.number}")
+
+
 def render_email(db: Session, n: Notification) -> str:
     s = store_settings.all_settings(db)
     brand, seller = s["branding"], s["seller"]

@@ -11,7 +11,7 @@ from .jobs import JOBS
 
 log = logging.getLogger("shop.worker")
 stop = threading.Event()
-HEARTBEAT = Path("/tmp/worker-alive")  # noqa: S108 - read by the container health check
+HEARTBEAT = Path("/tmp/worker-alive")  # noqa: S108 # nosec B108 - read by the container health check
 
 
 def run(name: str) -> None:

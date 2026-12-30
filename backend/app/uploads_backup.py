@@ -28,7 +28,7 @@ def save() -> int:
         return 0
     bucket, sent = _bucket(), 0
     there = {o.key: o.size for o in bucket.objects.filter(Prefix=PREFIX)}
-    files = [p for p in ROOT.rglob("*") if p.is_file()]
+    files = [p for p in ROOT.rglob("*") if p.is_file() and not p.is_relative_to(ROOT / "private" / "logs")]  # logs_archive.py keeps those
     for path in files:
         key = PREFIX + path.relative_to(ROOT).as_posix()
         if there.get(key) != path.stat().st_size:
@@ -36,6 +36,12 @@ def save() -> int:
             sent += 1
     bucket.put_object(Key=STAMP, Body=f"{len(files)} files in the store, {sent} new ones copied\n".encode())
     return sent
+
+
+def forget(key: str) -> None:
+    """A deleted private file must leave the copies too."""
+    if wanted():
+        _bucket().Object(PREFIX + "private/" + key).delete()
 
 
 def restore() -> int:

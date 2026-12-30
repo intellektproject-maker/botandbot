@@ -44,7 +44,7 @@ export default async function ProductPage({ params }: Props) {
   const tables: [string, [string, string][]][] = ([
     ["General", [["Brand", p.brand ?? ""], ["Model", p.model_number], ["Voltage", p.voltage], ["Current", p.current], ["Power", p.power_rating], ["Works with", p.compatibility], ["Size", p.dimensions], ["Weight", p.weight], ["Material", p.material]]],
     ...groups.map((g): [string, [string, string][]] => [g || "Details", p.specs.filter((x) => x.group === g).map((x) => [x.label, unit(x)])]),
-    ["Origin and tax", [["Warranty", p.warranty], ["Manufacturer", p.manufacturer], ["Country of origin", p.country_of_origin], ["HSN code", p.hsn_code]]],
+    ["Origin and tax", [["Warranty", p.warranty], ["Net quantity", p.net_quantity], ["Manufacturer", p.manufacturer], ["Importer", p.importer], ["Country of origin", p.country_of_origin], ["HSN code", p.hsn_code]]],
   ] as [string, [string, string][]][]).map(([g, rows]): [string, [string, string][]] => [g, rows.filter(([, v]) => v)]).filter(([, rows]) => rows.length);
   const promises = [
     { icon: ReceiptIndianRupee, text: "GST invoice with every order" }, { icon: ShieldCheck, text: "Paid through Razorpay. We never see your card" },

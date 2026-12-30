@@ -1,17 +1,19 @@
 """Hashing, tokens, sessions, CSRF, permissions and rate limits."""
 import hashlib
 import hmac
+import logging
 import secrets
 import threading
 import time
 from collections.abc import Callable
 from datetime import timedelta
 
+import httpx
 import pyotp
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, Request, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..config import config
@@ -19,6 +21,7 @@ from ..db import get_db
 from ..errors import ApiError
 from ..models import AuditLog, User, UserSession, utcnow
 
+log = logging.getLogger("shop.security")
 _hasher = PasswordHasher()  # argon2id with library defaults (RFC 9106 low-memory profile)
 _DUMMY_HASH = _hasher.hash("timing-equaliser")
 SECURE = config.site_url.startswith("https://")
@@ -73,6 +76,11 @@ def sign(value: str, purpose: str) -> str:
     return hmac.new(config.secret_key.encode(), f"{purpose}:{value}".encode(), hashlib.sha256).hexdigest()
 
 
+def same(a: str, b: str) -> bool:
+    """Compares secrets in constant time. Unlike hmac.compare_digest it accepts any text, so a strange character is a wrong answer and not a crash."""
+    return hmac.compare_digest(a.encode("utf-8", "surrogatepass"), b.encode("utf-8", "surrogatepass"))
+
+
 def hash_password(password: str) -> str:
     return _hasher.hash(password)
 
@@ -89,6 +97,37 @@ def verify_password(user: User | None, password: str) -> bool:
     return ok and stored is not _DUMMY_HASH
 
 
+def leaked(password: str) -> bool:
+    """Is this password in a known leak? Only the first five characters of its SHA-1 leave the server, and a slow answer counts as no."""
+    if not config.check_leaked_passwords:
+        return False
+    digest = hashlib.sha1(password.encode(), usedforsecurity=False).hexdigest().upper()
+    try:
+        r = httpx.get(f"https://api.pwnedpasswords.com/range/{digest[:5]}", timeout=2, headers={"Add-Padding": "true"})
+        r.raise_for_status()
+    except httpx.HTTPError:
+        log.info("The leaked password list did not answer")
+        return False
+    return any(line.partition(":")[0] == digest[5:] and line.partition(":")[2].strip() != "0" for line in r.text.splitlines())
+
+
+def human(request: Request) -> None:
+    """Cloudflare Turnstile. Does nothing until the store has its keys."""
+    if not (config.turnstile_site_key and config.turnstile_secret_key):
+        return
+    token = request.headers.get("x-human-check", "")[:2048]
+    ok = False
+    if token:
+        try:
+            r = httpx.post("https://challenges.cloudflare.com/turnstile/v0/siteverify", timeout=5, data={"secret": config.turnstile_secret_key, "response": token, "remoteip": client_ip(request)})
+            ok = r.status_code == 200 and r.json().get("success") is True
+        except (httpx.HTTPError, ValueError):
+            log.warning("Turnstile did not answer, so the request went ahead with the usual limits")
+            return
+    if not ok:
+        raise ApiError(403, "not_human", "Please finish the check that you are a person, then try again.")
+
+
 # --- request facts -------------------------------------------------------------------------------------------------
 def client_ip(request: Request) -> str:
     """Take the address our own proxy appended, never the client-controlled left side of the header."""
@@ -96,7 +135,7 @@ def client_ip(request: Request) -> str:
     n = config.trusted_proxy_count
     if n and len(hops) >= n:
         return hops[-n]
-    return request.client.host if request.client else "0.0.0.0"  # noqa: S104
+    return request.client.host if request.client else "0.0.0.0"  # noqa: S104 # nosec B104 - a missing address, not a place to listen
 
 
 def valid_ip(value: str) -> str | None:
@@ -162,6 +201,7 @@ def rate_limit(name: str, limit: int, seconds: int) -> Callable:
 # --- sessions ------------------------------------------------------------------------------------------------------
 def start_session(db: Session, response: Response, request: Request, user: User, mfa_passed: bool = False) -> None:
     token = new_token()
+    user.last_active_at, user.erase_after = utcnow(), None
     life = timedelta(hours=config.staff_session_hours) if user.is_staff else timedelta(days=config.session_days)
     db.add(UserSession(token_hash=sha256(token), user_id=user.id, expires_at=utcnow() + life, mfa_passed=mfa_passed,
                        user_agent=request.headers.get("user-agent", "")[:255], ip=valid_ip(client_ip(request))))
@@ -173,9 +213,18 @@ def current_session(request: Request, db: Session = Depends(get_db)) -> UserSess
     token = request.cookies.get(SESSION_COOKIE)
     if not token:
         return None
+    now = utcnow()
     s = db.scalar(select(UserSession).where(UserSession.token_hash == sha256(token)))
-    if not s or s.expires_at < utcnow() or not s.user.is_active:
+    if not s or s.expires_at < now or not s.user.is_active:
         return None
+    if s.user.is_staff:
+        quiet = now - (s.last_seen_at or s.created_at)
+        if quiet > timedelta(minutes=config.staff_idle_minutes):
+            return None
+        if quiet > timedelta(minutes=5) or not s.last_seen_at:
+            db.execute(update(UserSession).where(UserSession.id == s.id).values(last_seen_at=now))
+            db.commit()
+    request.state.user_id = s.user_id
     return s
 
 
@@ -196,6 +245,8 @@ def require_staff(s: UserSession | None = Depends(current_session)) -> User:
         raise ApiError(403, "forbidden", "This area is for store staff.")
     if s.user.totp_enabled and not s.mfa_passed:
         raise ApiError(401, "mfa_required", "Enter your two-factor code to continue.")
+    if config.staff_two_step and not s.user.totp_enabled:
+        raise ApiError(403, "two_step_needed", "Turn on two-step sign-in to open the admin.")
     return s.user
 
 
@@ -220,7 +271,7 @@ def issue_csrf(response: Response, request: Request) -> str:
 
 def csrf_valid(value: str) -> bool:
     nonce, _, mac = value.partition(".")
-    return bool(nonce) and hmac.compare_digest(mac, sign(nonce, "csrf"))
+    return bool(nonce) and same(mac, sign(nonce, "csrf"))
 
 
 def check_csrf(request: Request) -> None:
@@ -228,7 +279,7 @@ def check_csrf(request: Request) -> None:
     if origin and origin.rstrip("/") not in config.origins:
         raise ApiError(403, "bad_origin", "This request came from an unexpected site.")
     cookie, header = request.cookies.get(CSRF_COOKIE, ""), request.headers.get("x-csrf-token", "")
-    if not (csrf_valid(cookie) and hmac.compare_digest(cookie, header)):
+    if not (csrf_valid(cookie) and same(cookie, header)):
         raise ApiError(403, "csrf_failed", "Your session needs a refresh. Reload the page and try again.")
 
 
@@ -239,10 +290,30 @@ def verify_totp(user: User, code: str) -> bool:
         return False
     totp, step = pyotp.TOTP(user.totp_secret), int(time.time() // 30)
     for candidate in (step - 1, step, step + 1):
-        if hmac.compare_digest(totp.at(candidate * 30), code.strip()) and candidate > (user.totp_last_step or 0):
+        if same(totp.at(candidate * 30), code.strip()) and candidate > (user.totp_last_step or 0):
             user.totp_last_step = candidate
             return True
     return False
+
+
+def new_recovery_codes(user: User) -> list[str]:
+    """Ten codes for a lost phone. The person sees them once, and the store keeps only fingerprints."""
+    alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    codes = ["-".join("".join(secrets.choice(alphabet) for _ in range(5)) for _ in range(2)) for _ in range(10)]
+    user.recovery_codes = [sign(c, "recovery") for c in codes]
+    return codes
+
+
+def use_second_step(user: User, code: str) -> str:
+    """Returns how the person proved it: app, recovery, or nothing when the code is wrong."""
+    code = code.strip().upper()
+    if code.isdigit():
+        return "app" if verify_totp(user, code) else ""
+    mark = sign(code, "recovery")
+    if not any(same(mark, c) for c in user.recovery_codes):
+        return ""
+    user.recovery_codes = [c for c in user.recovery_codes if c != mark]
+    return "recovery"
 
 
 def audit(db: Session, actor: User | None, action: str, entity: str = "", entity_id: object = "",

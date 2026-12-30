@@ -1,0 +1,21 @@
+# OWASP ZAP: every address in the API description, signed in as an owner. Addresses that would end the session are left out.
+env:
+  contexts:
+    - name: api
+      urls: ["http://127.0.0.1:8001"]
+      excludePaths: [".*/auth/logout.*", ".*sign-out-everyone.*", ".*/auth/change-password.*", ".*/privacy/erase.*", ".*/auth/sessions/.*", ".*/auth/2fa/.*", ".*/admin/staff.*", ".*/auth/login.*", ".*/auth/register.*", ".*/auth/csrf.*"]
+  parameters: { failOnError: false, progressToStdout: true }
+jobs:
+  - type: replacer
+    parameters: { deleteAllRules: true }
+    rules:
+      - { description: cookie, matchType: req_header, matchString: Cookie, matchRegex: false, replacementString: "${COOKIE}" }
+      - { description: csrf, matchType: req_header, matchString: X-CSRF-Token, matchRegex: false, replacementString: "${TOKEN}" }
+  - type: openapi
+    parameters: { apiUrl: "http://127.0.0.1:8001/api/v1/openapi.json", targetUrl: "http://127.0.0.1:8001", context: api }
+  - type: passiveScan-wait
+    parameters: { maxDuration: 2 }
+  - type: activeScan
+    parameters: { context: api, maxScanDurationInMins: 12, maxRuleDurationInMins: 2, threadPerHost: 8 }
+  - type: report
+    parameters: { template: traditional-json, reportDir: /zap/wrk, reportFile: zap-api }

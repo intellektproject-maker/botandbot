@@ -1,6 +1,7 @@
 """Dashboard and report queries. Revenue counts captured payments and delivered COD, less refunds."""
 import csv
 import io
+import re
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
@@ -135,8 +136,8 @@ def report(db: Session, name: str, start: date, end: date, costs: bool) -> tuple
 
 
 def safe_cell(v: Any) -> Any:
-    """Stop spreadsheet formula injection from customer-supplied text."""
-    s = "" if v is None else str(v)
+    """Stop spreadsheet formula injection from customer-supplied text, and drop control characters, which Excel files cannot hold."""
+    s = "" if v is None else re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", str(v))
     return "'" + s if s and s[0] in "=+-@\t\r" and not s.lstrip("-").replace(".", "", 1).isdigit() else (v if isinstance(v, (int, float, Decimal)) else s)
 
 

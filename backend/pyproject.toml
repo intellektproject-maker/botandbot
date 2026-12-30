@@ -3,11 +3,28 @@ name = "robotics-commerce-backend"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.170,<0.171", "uvicorn>=0.58,<0.59", "sqlalchemy>=2.1,<2.2", "alembic>=1.20,<1.21",
-  "psycopg[binary]>=3.3,<3.4", "pydantic>=2.14,<3", "pydantic-settings>=2", "email-validator>=2",
-  "argon2-cffi>=25.1", "pyotp>=2.12", "httpx>=0.29,<0.30", "razorpay>=2.0.2,<3", "reportlab>=5.2,<6",
-  "nh3>=0.3", "openpyxl>=3.1", "pillow>=13", "boto3>=1.45", "python-multipart>=0.0.20", "pypdf>=6",
+  "fastapi>=0.170,<0.171",
+  "uvicorn>=0.58,<0.59",
+  "sqlalchemy>=2.1,<2.2",
+  "alembic>=1.20,<1.21",
+  "psycopg[binary]>=3.3,<3.4",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2",
+  "email-validator>=2",
+  "argon2-cffi>=25.1",
+  "pyotp>=2.12",
+  "httpx>=0.29,<0.30",
+  "razorpay>=2.0.2,<3",
+  "reportlab>=5.2,<6",
+  "nh3>=0.3",
+  "openpyxl>=3.1",
+  "pillow>=13",
+  "boto3>=1.45",
+  "python-multipart>=0.0.20",
+  "pypdf>=6",
   "redis>=6",
+  "cryptography>=51.0.1",
+  "defusedxml>=0.7.1",
 ]
 [dependency-groups]
 dev = [

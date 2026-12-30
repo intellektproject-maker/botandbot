@@ -9,7 +9,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 FROM python:3.13-slim
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MEDIA_DIR=/data/media
 WORKDIR /app
-RUN useradd --system --uid 10001 --home /app shop && mkdir -p /data/media && chown -R shop /data
+# pip is only for installing packages. Without it, an intruder has one tool less, and its own known problems are gone too.
+RUN python -m pip uninstall -q -y --root-user-action=ignore setuptools wheel pip; rm -rf /usr/local/lib/python3.13/ensurepip \
+ && useradd --system --uid 10001 --home /app shop && mkdir -p /data/media && chown -R shop /data
 COPY --from=build /app/.venv .venv
 COPY alembic.ini entrypoint.sh ./
 COPY alembic alembic

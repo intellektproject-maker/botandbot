@@ -1,5 +1,5 @@
 "use client";
-import { Bell, FileText, Gift, Headset, Heart, House, LogOut, MapPin, Package, Quote, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, FileText, Gift, Headset, Heart, House, Lock, LogOut, MapPin, Package, Quote, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -8,7 +8,7 @@ import { Notice, Skeleton } from "@/components/ui/bits";
 import { api, resetCsrf } from "@/lib/api";
 import { cn } from "@/lib/format";
 
-const NAV = [["/account", "Overview", House], ["/account/orders", "Orders", Package], ["/account/returns", "Returns and refunds", RotateCcw], ["/account/invoices", "Invoices", FileText], ["/account/addresses", "Addresses", MapPin], ["/wishlist", "Wishlist", Heart], ["/account/projects", "Saved projects", Sparkles], ["/account/quotations", "Quotations", Quote], ["/account/rewards", "Reward points", Gift], ["/account/support", "Support tickets", Headset], ["/account/notifications", "Notifications", Bell], ["/account/security", "Profile and security", ShieldCheck]] as const;
+const NAV = [["/account", "Overview", House], ["/account/orders", "Orders", Package], ["/account/returns", "Returns and refunds", RotateCcw], ["/account/invoices", "Invoices", FileText], ["/account/addresses", "Addresses", MapPin], ["/wishlist", "Wishlist", Heart], ["/account/projects", "Saved projects", Sparkles], ["/account/quotations", "Quotations", Quote], ["/account/rewards", "Reward points", Gift], ["/account/support", "Support tickets", Headset], ["/account/notifications", "Notifications", Bell], ["/account/security", "Profile and security", ShieldCheck], ["/account/privacy", "Your data and privacy", Lock]] as const;
 
 export async function signOut() { try { await api("POST", "/auth/logout"); } finally { resetCsrf(); window.location.assign("/"); } }
 

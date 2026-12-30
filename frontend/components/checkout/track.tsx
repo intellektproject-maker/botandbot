@@ -16,7 +16,7 @@ export function Track({ number }: { number: string }) {
   return (
     <>
       <div className="panel grid overflow-hidden md:grid-cols-[minmax(0,1fr)_320px]">
-        <form className="space-y-4 p-5 sm:p-8" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setO(null); const r = await run(() => api<Order>("POST", "/orders/track", { body: { number: f.get("number"), email: f.get("email") } }), { quiet: true }); if (r) setO(r); }}>
+        <form method="post" className="space-y-4 p-5 sm:p-8" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setO(null); const r = await run(() => api<Order>("POST", "/orders/track", { body: { number: f.get("number"), email: f.get("email") } }), { quiet: true }); if (r) setO(r); }}>
           <Input label="Order number" name="number" required defaultValue={number} className="font-mono uppercase" placeholder="BB-000000-XXXXXX" maxLength={30} hint="It is in the subject of your confirmation email." /><Input label="Email" name="email" type="email" required autoComplete="email" hint="The one you gave at checkout." />
           {error && <Notice tone="bad">{error.message}</Notice>}
           <Button type="submit" size="lg" busy={busy} className="w-full sm:w-auto">Track order</Button>

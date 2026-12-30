@@ -19,7 +19,7 @@ def token_in(n: Notification) -> str:
 
 def test_register_verify_login_logout(shopper, db):
     email = f"new{next(count)}@example.com"
-    shopper.api("POST", "/auth/register", 201, json={"name": "New Person", "email": email, "password": PASSWORD})
+    shopper.api("POST", "/auth/register", 201, json={"name": "New Person", "email": email, "password": PASSWORD, "accept_terms": True, "adult": True})
     u = db.scalar(select(User).where(User.email == email))
     assert u.password_hash.startswith("$argon2id$") and u.email_verified_at is None
     templates = [n.template for n in db.scalars(select(Notification).where(Notification.recipient == email))]
@@ -40,12 +40,12 @@ def test_register_verify_login_logout(shopper, db):
 def test_a_taken_email_cannot_be_registered_again(shopper, customer):
     """Sign-up says the email is taken, which is a deliberate trade for clarity. It is limited to 10 tries an hour per address."""
     taken = customer().email
-    shopper.api("POST", "/auth/register", 409, json={"name": "Someone", "email": taken.upper(), "password": PASSWORD})
+    shopper.api("POST", "/auth/register", 409, json={"name": "Someone", "email": taken.upper(), "password": PASSWORD, "accept_terms": True, "adult": True})
     shopper.api("GET", "/orders", 401)
 
 
 def test_weak_password_is_refused(shopper):
-    shopper.api("POST", "/auth/register", 422, json={"name": "Someone", "email": "weak@example.com", "password": "short"})
+    shopper.api("POST", "/auth/register", 422, json={"name": "Someone", "email": "weak@example.com", "password": "short", "accept_terms": True, "adult": True})
 
 
 def test_password_reset_signs_out_other_devices(customer, db):
@@ -67,7 +67,7 @@ def test_login_is_rate_limited(shopper):
 
 def test_two_factor_blocks_admin_until_code_and_rejects_replay(staff):
     s = staff()
-    secret = s.api("POST", "/auth/2fa/setup")["secret"]
+    secret = s.api("POST", "/auth/2fa/setup", json={"password": PASSWORD})["secret"]
     code = pyotp.TOTP(secret).at(time.time() - 30)
     s.api("POST", "/auth/2fa/enable", json={"code": code, "password": PASSWORD})
     d = Shopper()

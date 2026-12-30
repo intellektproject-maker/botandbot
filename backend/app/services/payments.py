@@ -49,11 +49,11 @@ def apply_remote(db: Session, pay: Payment, remote: dict[str, Any], source: str)
     status = remote.get("status")
     if status in ("captured", "refunded"):
         if remote.get("amount") != gateway.paise(pay.amount) or remote.get("currency") != "INR":
-            order.attention = f"Razorpay reports a different amount for {remote.get('id')}. Check before shipping."
+            notify.attention(db, order, f"Razorpay reports a different amount for {remote.get('id')}. Check before shipping.")
             db.commit()
             raise ApiError(400, "amount_mismatch", "The paid amount does not match this order. Our team has been alerted.")
         if pay.status == "captured" and pay.provider_payment_id != remote["id"]:
-            order.attention = f"A second payment {remote['id']} was captured for this order. Refund the duplicate."
+            notify.attention(db, order, f"A second payment {remote['id']} was captured for this order. Refund the duplicate.")
         elif pay.status != "captured":
             pay.status, pay.provider_payment_id = "captured", remote["id"]
             pay.method, pay.captured_at, pay.error = remote.get("method") or "", utcnow(), ""
@@ -214,7 +214,7 @@ def _settle(db: Session, row: Refund, status: str, error: str = "") -> None:
     row.status, row.error = status, error[:300]
     if status == "failed":
         pay.refunded_amount -= row.amount
-        order.attention = f"Refund of {inr(row.amount)} failed: {error}"[:300]
+        notify.attention(db, order, f"Refund of {inr(row.amount)} failed: {error}")
         db.commit()
         return
     full = pay.refunded_amount >= pay.amount

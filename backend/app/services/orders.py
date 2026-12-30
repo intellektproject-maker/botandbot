@@ -98,7 +98,7 @@ def confirm(db: Session, order: Order, note: str) -> None:
                     inventory.reserve(db, order, 5)
                 inventory.consume(db, order)
             except ApiError as e:
-                order.attention = f"Paid after the stock hold expired. {e.message}"[:300]
+                notify.attention(db, order, f"Paid after the stock hold expired. {e.message}")
     for item in order.items:
         if item.product_id:
             db.execute(update(Product).where(Product.id == item.product_id)
@@ -125,6 +125,8 @@ def confirm(db: Session, order: Order, note: str) -> None:
     notify.order_event(db, order, "order_confirmed", f"Order {order.number} is confirmed",
                        f"Thank you, {order.customer_name}. {paid}\n\n{lines}\n\nTotal: {inr(order.grand_total)}",
                        payload={"attach_invoice": order.id})
+    how = {"cod": "cash on delivery", "razorpay": "paid online", "offline": "offline payment"}.get(order.payment_method, order.payment_method)
+    notify.staff(db, f"order:{order.id}", f"New order {order.number}, {inr(order.grand_total)}", f"{order.customer_name} ordered {sum(i.qty for i in order.items)} items, {how}.\n\n{lines}", f"/admin/orders/{order.number}")
 
 
 def release_holds(db: Session, order: Order) -> None:
