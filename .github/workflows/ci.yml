@@ -115,12 +115,13 @@ jobs:
       - name: A backup goes to a bucket and comes back (rclone's own server stands in for the bucket)
         run: |
           net=$(docker compose ps -q db | xargs docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')
-          docker run -d --name bucket --network "$net" --entrypoint sh store-backup -c "mkdir -p /tmp/b/backups && exec rclone serve s3 --addr :9000 --auth-key test-key,test-secret /tmp/b"
+          docker run -d --name bucket --network "$net" --entrypoint sh store-backup -c "mkdir -p /tmp/b/backups/logs && echo x > /tmp/b/backups/logs/2026-12-30.jsonl.gz.enc && exec rclone serve s3 --addr :9000 --auth-key test-key,test-secret /tmp/b"
           run() { docker run --rm --network "$net" -e PGHOST=db -e PGUSER=shop -e PGDATABASE=shop -e PGPASSWORD=local-only-password -e BUCKET=backups -e BACKUP_KEY="${KEY-only-for-this-test-0123456789-abcdefgh}" -e RCLONE_CONFIG_STORE_TYPE=s3 -e RCLONE_CONFIG_STORE_PROVIDER=Rclone \
             -e RCLONE_CONFIG_STORE_ENDPOINT=http://bucket:9000 -e RCLONE_CONFIG_STORE_ACCESS_KEY_ID=test-key -e RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY=test-secret -e CONFIRM=yes store-backup "$@"; }
           count() { docker compose exec -T db psql -U shop -d shop -tAc "select count(*) from products"; }
           if KEY= run save; then echo "It must refuse to send customer data without encryption"; exit 1; fi
-          before=$(count); at=$(run save | sed -n 's/^Saved //p'); run list
+          run save > saved  # a folder in the bucket, such as the one with the logs, must not stop it
+          before=$(count); at=$(sed -n 's/^Saved //p' saved); run list
           docker exec bucket sh -c "ls /tmp/b/backups; head -c 5 /tmp/b/backups/db-$at.dump.gpg" | tee seen; grep -q "db-$at.dump.gpg" seen
           if grep -q PGDMP seen; then echo "The copy in the bucket is readable"; exit 1; fi
           docker compose exec -T db psql -U shop -d shop -c "truncate products cascade"

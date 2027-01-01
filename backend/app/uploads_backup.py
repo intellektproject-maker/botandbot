@@ -2,6 +2,7 @@
 The worker does this every six hours. To put missing files back:  python -m app.uploads_backup restore"""
 import logging
 import sys
+from datetime import datetime
 from typing import Any
 
 from .config import config
@@ -36,6 +37,11 @@ def save() -> int:
             sent += 1
     bucket.put_object(Key=STAMP, Body=f"{len(files)} files in the store, {sent} new ones copied\n".encode())
     return sent
+
+
+def last_database_backup() -> datetime | None:
+    """When the newest copy of the database arrived. None when this bucket does not hold any (scripts/backup.sh writes them)."""
+    return max((o.last_modified for o in _bucket().objects.filter(Prefix="db-")), default=None) if wanted() else None
 
 
 def forget(key: str) -> None:

@@ -1342,6 +1342,9 @@ def security_log(db: Db, level: Annotated[str, Query(pattern="^(|info|warn|high)
         {"name": "Visitor check (Turnstile)", "ok": bool(config.turnstile_site_key and config.turnstile_secret_key), "detail": "Guards sign-up, password reset, support and quotations." if config.turnstile_site_key else "Add the free Cloudflare Turnstile keys on the server."},
         {"name": "Security emails", "ok": config.email_ready, "detail": f"Alerts go to {notify.staff_address(store_settings.all_settings(db))}." if config.email_ready else "Alerts wait until email is set up."},
         {"name": "Copies of the logs", "ok": bool(config.uploads_backup_bucket), "detail": "Encrypted and kept for 400 days." if config.uploads_backup_bucket else "Add a private bucket, so that logs outlive the server."}]
+    if config.uploads_backup_bucket:
+        late = db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "backup_missing", SecurityEvent.created_at > day).order_by(SecurityEvent.id.desc()).limit(1))
+        out["controls"].append({"name": "Nightly backup", "ok": not late, "detail": f"{late.detail}. Open store-backup in Railway." if late else "Encrypted. You get a warning when a night passes without one."})
     return out
 
 

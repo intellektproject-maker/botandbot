@@ -104,3 +104,27 @@ def test_uploads_are_copied_once_and_can_be_put_back(monkeypatch, tmp_path):
     photo.unlink()
     stored["uploads/../../outside"] = b"bad"
     assert u.restore() == 1 and photo.read_bytes() == b"photo" and not (tmp_path.parent.parent / "outside").exists()
+
+
+def test_a_night_without_a_backup_is_reported_once(monkeypatch, staff, db):
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from sqlalchemy import select
+
+    from app import uploads_backup as u
+    from app.models import Notification, SecurityEvent, utcnow
+    from app.workers.jobs import JOBS, backup_watch
+    times = []
+    monkeypatch.setattr(u, "_bucket", lambda: SimpleNamespace(objects=SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(last_modified=t) for t in times if Prefix == "db-"])))
+    assert backup_watch() == 0  # no bucket
+    monkeypatch.setattr(u.config, "uploads_backup_bucket", "copies")
+    assert backup_watch() == 0  # a bucket for pictures only
+    times[:] = [utcnow() - timedelta(hours=54), utcnow() - timedelta(hours=6)]
+    assert backup_watch() == 0
+    state = lambda: next(c for c in staff().api("GET", "/admin/security")["controls"] if c["name"] == "Nightly backup")  # noqa: E731
+    assert state()["ok"]
+    times.pop()
+    assert backup_watch() == 1 and backup_watch() == 0 and "backup_watch" in JOBS
+    assert not state()["ok"] and db.scalar(select(SecurityEvent.level).where(SecurityEvent.kind == "backup_missing")) == "high"
+    assert "did not run" in db.scalar(select(Notification.subject).where(Notification.dedupe_key.like("email:staff:backup:%")))

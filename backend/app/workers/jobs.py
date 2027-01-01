@@ -35,7 +35,7 @@ from ..models import (
     UserSession,
     utcnow,
 )
-from ..security import vault
+from ..security import events, vault
 from ..services import catalog, invoicing, notify, orders, payments, privacy, reports, shipping, store_settings
 from ..services.invoicing import IST
 
@@ -284,6 +284,20 @@ def security_watch() -> int:
     return n
 
 
+def backup_watch() -> int:
+    """A backup that stops must not go unnoticed. Warns once a day, by email and in the security log."""
+    last = uploads_backup.last_database_backup()
+    if not last or utcnow() - last < timedelta(hours=30):
+        return 0
+    with SessionLocal() as db:
+        if db.scalar(select(SecurityEvent.id).where(SecurityEvent.kind == "backup_missing", SecurityEvent.created_at > utcnow() - timedelta(hours=23)).limit(1)):
+            return 0
+        notify.staff(db, f"backup:{utcnow():%Y%m%d}", "The nightly backup did not run", f"The newest backup of the store is from {last.astimezone(IST):%d %B, %I:%M %p}. Open store-backup in Railway, read its log and choose Run now.", "/admin/security")
+        db.commit()
+    events.record("backup_missing", events.HIGH, detail=f"Newest backup: {last.astimezone(IST):%d %B %Y, %I:%M %p}")
+    return 1
+
+
 def privacy_tidy() -> int:
     with SessionLocal() as db:
         return privacy.tidy(db) + vault.reseal_files(only_plain=True)
@@ -304,5 +318,5 @@ JOBS = {  # name: (function, seconds between runs)
     "uploads_backup": (uploads_backup.save, 21600),
     "deliver": (deliver, 10), "expire_orders": (expire_orders, 60), "reconcile_payments": (reconcile_payments, 300), "reconcile_refunds": (reconcile_refunds, 900), "back_in_stock": (back_in_stock, 300),
     "poll_tracking": (poll_tracking, 1800), "abandoned_carts": (abandoned_carts, 3600), "low_stock_digest": (low_stock_digest, 21600), "cleanup": (cleanup, 86400),
-    "daily_summary": (daily_summary, 1800), "deadlines": (deadlines, 3600), "security_watch": (security_watch, 300), "privacy_tidy": (privacy_tidy, 86400), "archive_logs": (logs_archive.archive, 21600),
+    "daily_summary": (daily_summary, 1800), "deadlines": (deadlines, 3600), "security_watch": (security_watch, 300), "backup_watch": (backup_watch, 7200), "privacy_tidy": (privacy_tidy, 86400), "archive_logs": (logs_archive.archive, 21600),
 }

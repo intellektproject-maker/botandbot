@@ -31,6 +31,7 @@ They run inside `store-api`, every so often:
 | uploads_backup, low_stock_digest | 6 hours | Copies new pictures to the bucket, and emails staff about low stock |
 | security_watch | 5 minutes | Emails staff when the security log looks like an attack, or when someone's access changed |
 | daily_summary | Morning, 8 AM India time | Yesterday's orders and sales, and what waits for you |
+| backup_watch | 2 hours | Warns by email and in **Security** when the newest backup is older than 30 hours |
 | deadlines | 1 hour | Reminds staff of complaints: answer in 48 hours, solution in a month |
 | archive_logs | 6 hours | Encrypts finished days of the log and copies them to the bucket |
 | privacy_tidy | 1 day | Removes data whose time is over, and accounts that nobody used for 3 years, after a warning by email |

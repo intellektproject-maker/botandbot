@@ -30,9 +30,9 @@ case "${1:-save}" in
     find . -maxdepth 1 \( -name 'db-*.dump*' -o -name 'media-*.tar.gz*' \) -mtime "+${KEEP_DAYS:-14}" -delete
     if far; then
       for f in *"$at"*.gpg; do rclone copyto "$f" "store:$BUCKET/$f" --s3-no-check-bucket; done
-      rclone lsf "store:$BUCKET" --include "db-$at.dump.gpg" | grep -q . || { echo "The backup did not reach the bucket."; exit 1; }
+      rclone lsf "store:$BUCKET" --files-only --include "db-$at.dump.gpg" | grep -qx "db-$at.dump.gpg" || { echo "The backup did not reach the bucket."; exit 1; }
       rclone delete "store:$BUCKET" --min-age "${KEEP_DAYS:-14}d" --include 'db-*.dump*' --include 'media-*.tar.gz*'
-      for f in $(rclone lsf "store:$BUCKET" --max-depth 1 --include 'db-*.dump' --include 'media-*.tar.gz'); do  # from before encryption was turned on
+      for f in $(rclone lsf "store:$BUCKET" --files-only --max-depth 1 --include 'db-*.dump' --include 'media-*.tar.gz'); do  # from before encryption was turned on
         rclone copyto "store:$BUCKET/$f" "$f" && crypt --symmetric --cipher-algo AES256 --output "$f.gpg" "$f" && rclone copyto "$f.gpg" "store:$BUCKET/$f.gpg" --s3-no-check-bucket && rclone deletefile "store:$BUCKET/$f" && echo "Encrypted the older backup $f"
         rm -f "$f"
       done
