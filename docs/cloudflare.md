@@ -4,6 +4,8 @@ The free plan is enough. It has [the managed firewall rules, 5 custom rules and 
 
 Do the steps in this order. The store stays reachable at its Railway address until step 6.
 
+**Where it stands (1 January 2027):** `botnbot.in` is in the company's Cloudflare account on the free plan, beside `intellektgenie.com`, which is the live company site: do not change anything there. Parts 1.1, 1.2, 2.1 to 2.4 and 4 are done. Open: the identity check at GoDaddy, then the nameservers `ryan.ns.cloudflare.com` and `wren.ns.cloudflare.com` there (GoDaddy refuses the change until the check is done; switch DNSSEC off if it is on), then parts 2.5, 3, 5, 6 and 7.
+
 ## 1. Move the name to Cloudflare
 
 First make sure that the name is switched on. A new `.in` name needs the [identity check with Aadhaar at GoDaddy](https://www.godaddy.com/en/help/about-in-domains-5835). Until then the registry keeps it on "client hold", nobody can reach it, and Cloudflare cannot find it. Look it up at `https://rdap.nixiregistry.in/rdap/domain/botnbot.in`: the word `client hold` must be gone from `status`.
@@ -46,7 +48,7 @@ Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On Gi
 | Rule | Expression | Action |
 | --- | --- | --- |
 | Let the payment and courier messages through. Place it first | `starts_with(http.request.uri.path, "/api/v1/webhooks/")` | Skip: all remaining custom rules, rate limiting rules, managed rules |
-| Admin only from India | `(starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/api/v1/admin")) and ip.geoip.country ne "IN"` | Managed challenge |
+| Admin only from India | `(starts_with(http.request.uri.path, "/admin") or starts_with(http.request.uri.path, "/api/v1/admin")) and ip.src.country ne "IN"` | Managed challenge |
 | Paths that only robots ask for | `http.request.uri.path contains "/wp-" or http.request.uri.path contains ".php" or http.request.uri.path contains "/.env" or http.request.uri.path contains "/.git"` | Block |
 | Odd tools at the forms | `starts_with(http.request.uri.path, "/api/v1/auth/") and http.user_agent eq ""` | Block |
 | Rate limit | `starts_with(http.request.uri.path, "/api/v1/auth/")`, by IP, 20 requests in 10 seconds | Block for 10 seconds |
