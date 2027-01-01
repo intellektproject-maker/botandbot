@@ -32,9 +32,10 @@ Do the steps in this order. The store stays reachable at its Railway address unt
 | Service | Variable | Value |
 | --- | --- | --- |
 | store-api, store-web | `SITE_URL` | `https://botandbot.in` |
+| store-api | `ALLOWED_ORIGINS` | `https://store-web-production-34ec1069.up.railway.app`. Lets people still sign in and order at the old address. Remove it in part 6 |
 | store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
 
-Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. Open `https://botandbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botandbot.in`, so that the hourly check looks there. Open `https://botandbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
 
 ## 4. Firewall rules
 

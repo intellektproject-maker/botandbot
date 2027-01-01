@@ -31,7 +31,7 @@ Set them in the service's **Variables** tab, never in the repository.
 | --- | --- | --- |
 | store-api | `ENVIRONMENT` | `production` |
 | store-api | `DATABASE_URL` | By reference to `store-db`, starting with `postgresql+psycopg://` |
-| store-api, store-web | `SITE_URL` | The public address with `https://` and no slash at the end |
+| store-api, store-web | `SITE_URL` | The public address with `https://` and no slash at the end. Write it out, and do not use `${{store-web.RAILWAY_PUBLIC_DOMAIN}}`: Railway changes that by itself when a domain is added, and the store then refuses every form from the old address |
 | store-api | `SECRET_KEY` | At least 32 random characters. In Railway, type `${{secret(48)}}` and it makes them |
 | store-api | `DATA_KEY` | The same way, another value. Encrypts phone numbers, addresses and private files. **Keep a copy in a password manager.** Without it, that data is lost |
 | store-api | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Free robot check, see [cloudflare.md](cloudflare.md) |
