@@ -39,7 +39,7 @@ First make sure that the name is switched on. A new `.in` name needs the [identi
 | store-api | `ALLOWED_ORIGINS` | `https://store-web-production-34ec1069.up.railway.app`. Lets people still sign in and order at the old address. Remove it in part 6 |
 | store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
 
-Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botnbot.in`, so that the hourly check looks there. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botnbot.in`, so that GitHub's check looks there. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
 
 ## 4. Firewall rules
 
@@ -53,7 +53,7 @@ Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On Gi
 | Odd tools at the forms | `starts_with(http.request.uri.path, "/api/v1/auth/") and http.user_agent eq ""` | Block |
 | Rate limit | `starts_with(http.request.uri.path, "/api/v1/auth/")`, by IP, 20 requests in 10 seconds | Block for 10 seconds |
 
-**Bot Fight Mode: leave it off.** It works on [all traffic of the domain](https://developers.cloudflare.com/bots/plans/free), and its puzzle can stop Razorpay's messages, Shiprocket and the hourly check from GitHub. Turnstile and the store's own limits do this work. If robots become a problem, turn it on and send one test payment message from Razorpay's dashboard.
+**Bot Fight Mode: leave it off.** It works on [all traffic of the domain](https://developers.cloudflare.com/bots/plans/free), and its puzzle can stop Razorpay's messages, Shiprocket and the check from GitHub. Turnstile and the store's own limits do this work. If robots become a problem, turn it on and send one test payment message from Razorpay's dashboard.
 
 **Caching:** leave the standard. Pictures and scripts are kept near the visitor by themselves. Pages, prices and carts are marked as private and are never stored.
 
@@ -77,7 +77,7 @@ If the store answers "Please open the store at its own address" at its own name,
 ## 7. Watch it
 
 - Free monitor every five minutes, for example [UptimeRobot](https://uptimerobot.com): `https://botnbot.in/healthz`, with an email or a message to your phone.
-- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botnbot.in`. GitHub then checks the store and its certificate every hour.
+- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botnbot.in`. GitHub then checks the store and its certificate there. It skips many runs, so this is not a fast alarm: see [operations](operations.md).
 - Cloudflare, **Notifications**: turn on "HTTP DDoS attack alert".
 - Once a week, look at **Security**, **Events** in Cloudflare and at **Security** in the admin.
 

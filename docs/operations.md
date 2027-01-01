@@ -11,7 +11,7 @@
 | Railway, `store-backup` | Last run succeeded |
 | Admin, **Security** | Nothing red under "Protection", no unknown staff sign-in |
 
-GitHub checks the store and its certificate every hour (`.github/workflows/uptime.yml`) and emails you when it fails. For a faster alert, point a free monitor such as UptimeRobot at `/healthz` every five minutes. In Railway, turn on notifications for failed deploys and set a spending limit under **Workspace**, **Usage**.
+GitHub checks the store and its certificate several times a day (`.github/workflows/uptime.yml`) and emails you when it fails. Twice an hour is planned, but GitHub skips many runs, and gaps of six to eight hours have happened. Do not rely on it alone once the store is open: point a free monitor such as UptimeRobot at `/healthz` every five minutes. In Railway, turn on notifications for failed deploys and set a spending limit under **Workspace**, **Usage**.
 
 Logs are in Railway under each service. A copy of each day goes encrypted into the bucket under `logs/` and stays 400 days. To read one, run `python -m app.logs_archive 2027-01-31` in `store-api`. Logs hold a request id, the address and the time. They never hold passwords, keys, card data or request contents. Every answer from the API carries its request id in the `X-Request-ID` header, so you can find the matching line.
 
