@@ -4,7 +4,7 @@
   python -m app.seed --demo-full          the same with 111 sample products. For the automated tests and for trying the store at full size.
   python -m app.seed --remove-demo        takes the demo products off sale.
   python -m app.seed reset-two-step EMAIL for a staff member who lost the phone and the recovery codes. They must set it up again.
-  python -m app.seed rename-store NAME    gives the store another name: in the settings, pages, guides, FAQs, banners, categories, brands and products. Orders, invoices and messages keep the old one.
+  python -m app.seed rename-store NAME [OLD]  gives the store another name: in the settings, pages, guides, FAQs, banners, categories, brands and products. Orders, invoices and messages keep the old one.
   python -m app.seed create-admin EMAIL   makes the first owner account and prints a one-time link to choose a password."""
 import json
 import sys
@@ -93,7 +93,7 @@ def demo(db, full: bool = True) -> None:
     db.add(second)
     db.add(Supplier(name="Demo supplier", contact_name="Demo", lead_time_days=10))
     brands: dict[str, Brand] = {}
-    for name in dict.fromkeys(["Botandbot Kits", *[p["brand"] for p in products]]) if full else ():
+    for name in dict.fromkeys(["Botnbot Kits", *[p["brand"] for p in products]]) if full else ():
         brands[name] = Brand(name=name, slug=slugify(name))
         db.add(brands[name])
     db.flush()
@@ -121,7 +121,7 @@ def demo(db, full: bool = True) -> None:
                     inventory.adjust(db, v.id, second.id, qty // 4, kind="opening", note="Demo opening stock")
     db.flush()
     for n, (sku, name, cat, art, off, short, parts) in enumerate(kits):
-        body = ProductIn(name=name, kind="kit", status="active", brand_id=brands["Botandbot Kits"].id if full else None, category_id=cats[cat].id, tax_class_id=tax[18], short_description=short, description=f"<p>{short}</p><p>{'Swap the parts marked as changeable, add the extras you want' if full else 'Change how many of each part you want'}, and the price updates as you go.</p>", art=art, kit_discount_pct=off, tags=["kit"],
+        body = ProductIn(name=name, kind="kit", status="active", brand_id=brands["Botnbot Kits"].id if full else None, category_id=cats[cat].id, tax_class_id=tax[18], short_description=short, description=f"<p>{short}</p><p>{'Swap the parts marked as changeable, add the extras you want' if full else 'Change how many of each part you want'}, and the price updates as you go.</p>", art=art, kit_discount_pct=off, tags=["kit"],
                          package_contents=[f"{q} × {made[s].label}" for s, q, opt, _n, _a in parts if not opt], variants=[VariantIn(sku=sku, price=0)],
                          kit_items=[dict(variant_id=made[s].id, qty=q, is_optional=bool(opt), note=note, max_qty=max(q, 4), alternatives=[made[a].id for a in alts]) for s, q, opt, note, alts in parts])
         p = save_product(db, Product(is_demo=True), body, None)
@@ -140,7 +140,7 @@ def demo(db, full: bool = True) -> None:
         db.add(ProjectTemplate(**{k: t[k] for k in ("slug", "title", "summary", "overview", "skill_level", "controller", "build_hours", "art", "keywords")}, image_url=f"/studio/scenes/project-{t['slug']}.webp", is_featured=t["featured"], connections=[{"from": a, "to": b, "note": c} for a, b, c in t["connections"]],
                                items=[ProjectTemplateItem(**part(s), qty=q, reason=why, is_optional=bool(opt), position=i) for i, (s, q, why, opt) in enumerate(t["parts"])]))
     for i, post in enumerate(POSTS):
-        db.add(BlogPost(**post, author="Botandbot team", is_published=True, published_at=now - timedelta(days=i * 6)))
+        db.add(BlogPost(**post, author="Botnbot team", is_published=True, published_at=now - timedelta(days=i * 6)))
     for k in KNOWLEDGE + [dict(title=p["title"], kind="tutorial", body=p["body"], source_url=f"/blog/{p['slug']}") for p in POSTS]:
         doc = KnowledgeDoc(**k, is_approved=True)
         db.add(doc)
@@ -194,9 +194,9 @@ def reset_two_step(db, email: str) -> None:
     print(f"{user.email} can sign in with the password and must set up two-step sign-in again.")
 
 
-def rename_store(db, name: str) -> None:
+def rename_store(db, name: str, old: str | None = None) -> None:
     from ..security.core import audit
-    name, old = name.strip(), store_settings.get(db, "branding")["name"]
+    name, old = name.strip(), old or store_settings.get(db, "branding")["name"]
     if not 2 <= len(name) <= 40:
         sys.exit("Choose a name of 2 to 40 letters.")
     if name == old:
@@ -232,8 +232,8 @@ def main() -> None:
             return create_admin(db, args[1])
         if args[:1] == ["reset-two-step"] and len(args) == 2:
             return reset_two_step(db, args[1])
-        if args[:1] == ["rename-store"] and len(args) == 2:
-            return rename_store(db, args[1])
+        if args[:1] == ["rename-store"] and len(args) in (2, 3):
+            return rename_store(db, *args[1:])
         if "--remove-demo" in args:
             return remove_demo(db)
         base(db)

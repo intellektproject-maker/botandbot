@@ -1,6 +1,6 @@
 # Admin guide
 
-The guide with links and tables to print or share is the [Botandbot admin guide](https://claude.ai/artifact/VV5FjcRWjNGN37jPxG4N5S). This is the short version. The admin is at `/admin`.
+The guide with links and tables to print or share is the [Botnbot admin guide](https://claude.ai/artifact/VV5FjcRWjNGN37jPxG4N5S). This is the short version. The admin is at `/admin`.
 
 ## First day
 

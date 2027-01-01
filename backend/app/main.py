@@ -138,7 +138,7 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Botandbot store API", version="1.0.0", lifespan=lifespan, openapi_url=None if config.is_prod else f"{PREFIX}/openapi.json", docs_url=None if config.is_prod else "/docs", redoc_url=None,
+    app = FastAPI(title="Botnbot store API", version="1.0.0", lifespan=lifespan, openapi_url=None if config.is_prod else f"{PREFIX}/openapi.json", docs_url=None if config.is_prod else "/docs", redoc_url=None,
                   description="Prices include GST. Sign-in uses a session cookie. Every change needs the X-CSRF-Token header, whose value comes from GET /api/v1/auth/csrf.")
 
     def rid(request: Request) -> str:

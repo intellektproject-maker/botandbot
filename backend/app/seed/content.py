@@ -82,7 +82,7 @@ FAQS = [
 ]
 
 PAGES = [
-    dict(slug="about", title="About us", seo="Botandbot is a robotics and electronics store run by Intellekt Genie Pvt Ltd, Coimbatore.", body="""<p>Botandbot is an online store for people who build things: students with a first robot in mind, engineers who need a part this week, and schools setting up a lab.</p><p>It is run by Intellekt Genie Pvt Ltd from Coimbatore, Tamil Nadu.</p>
+    dict(slug="about", title="About us", seo="Botnbot is a robotics and electronics store run by Intellekt Genie Pvt Ltd, Coimbatore.", body="""<p>Botnbot is an online store for people who build things: students with a first robot in mind, engineers who need a part this week, and schools setting up a lab.</p><p>It is run by Intellekt Genie Pvt Ltd from Coimbatore, Tamil Nadu.</p>
 <h2>What we care about</h2><ul><li><strong>Parts that fit together.</strong> Our tools check voltage, logic levels and motor current, and say so when they cannot be sure.</li><li><strong>Clear prices.</strong> The price you see includes GST. Delivery is shown before you pay.</li><li><strong>Learning.</strong> Each project comes with a parts list and wiring notes.</li></ul>"""),
     *policies.PAGES,
 ]

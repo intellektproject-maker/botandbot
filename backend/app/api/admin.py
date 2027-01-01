@@ -321,7 +321,7 @@ def products_sheet(db: Db, filled: bool = False, category_id: int | None = None,
         audit(db, user, "product.export", "product", "", {"category_id": category_id})
         db.commit()
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{"botandbot-products" if filled else "botandbot-product-form"}.xlsx"', "Cache-Control": "private, no-store"})
+                    headers={"Content-Disposition": f'attachment; filename="{"botnbot-products" if filled else "botnbot-product-form"}.xlsx"', "Cache-Control": "private, no-store"})
 
 
 @router.get("/products/{product_id}")

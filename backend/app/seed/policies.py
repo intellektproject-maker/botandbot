@@ -76,12 +76,12 @@ GRIEVANCE = """<p>We want to fix problems quickly. Most questions are answered f
 <h2>Report a security problem</h2><p>If you find a weakness in this website, please send it to the contact email with the word “security” in the subject. Do not open other people's data, and give us time to fix it before you tell others. We will thank you and will not take action against careful, honest research.</p>"""
 
 PAGES = [
-    dict(slug="shipping-policy", title="Shipping policy", seo="How Botandbot delivers across India.", body=NOTE + SHIPPING),
+    dict(slug="shipping-policy", title="Shipping policy", seo="How Botnbot delivers across India.", body=NOTE + SHIPPING),
     dict(slug="cancellation-policy", title="Cancellation policy", seo="How to cancel an order, and when the money comes back.", body=NOTE + CANCEL),
     dict(slug="cancellation-refund-policy", title="Return and refund policy", seo="How to return an item and get a refund.", body=NOTE + RETURNS),
-    dict(slug="warranty-policy", title="Warranty policy", seo="Warranty cover for products bought from Botandbot.", body=NOTE + WARRANTY),
-    dict(slug="privacy-policy", title="Privacy policy", seo="What data Botandbot collects, why, and how to control it.", body=NOTE + PRIVACY),
-    dict(slug="terms-and-conditions", title="Terms and conditions", seo="Terms for buying from Botandbot.", body=NOTE + TERMS),
+    dict(slug="warranty-policy", title="Warranty policy", seo="Warranty cover for products bought from Botnbot.", body=NOTE + WARRANTY),
+    dict(slug="privacy-policy", title="Privacy policy", seo="What data Botnbot collects, why, and how to control it.", body=NOTE + PRIVACY),
+    dict(slug="terms-and-conditions", title="Terms and conditions", seo="Terms for buying from Botnbot.", body=NOTE + TERMS),
     dict(slug="grievance-redressal", title="Complaints and grievance officer", seo="How to complain, who answers, and how soon.", body=NOTE + GRIEVANCE),
 ]
 

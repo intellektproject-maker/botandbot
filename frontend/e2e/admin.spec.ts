@@ -6,7 +6,7 @@ test("the owner downloads the Excel form and adds a product with a file", async 
   const sku = `E2E-${Date.now()}`;
   await signIn(page, "owner@example.com", "/admin", 90 + info.retry);
   await page.goto("/admin/products/import");
-  for (const [button, name] of [["Download the empty form", "botandbot-product-form.xlsx"], ["Download my products", "botandbot-products.xlsx"]]) {
+  for (const [button, name] of [["Download the empty form", "botnbot-product-form.xlsx"], ["Download my products", "botnbot-products.xlsx"]]) {
     const wait = page.waitForEvent("download");
     await page.getByRole("button", { name: button }).click();
     const file = await wait;

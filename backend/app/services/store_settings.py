@@ -17,7 +17,7 @@ ARTWORK = {**{k: f"/studio/scenes/{k}.webp" for k in (
 
 DEFAULTS: dict[str, dict[str, Any]] = {
     "branding": {
-        "name": "Botandbot", "tagline": "Build. Innovate. Create.", "logo_url": "", "logo_dark_url": "",
+        "name": "Botnbot", "tagline": "Build. Innovate. Create.", "logo_url": "", "logo_dark_url": "",
         "favicon_url": "", "color_primary": "#1452f0", "color_ink": "#0b1424", "color_accent": "#0fa3c4",
     },
     "contact": {

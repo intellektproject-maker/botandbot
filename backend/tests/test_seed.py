@@ -55,4 +55,4 @@ def test_renaming_the_store_reaches_every_page_and_the_search_but_no_old_order(d
         assert mine.product_id in [p["id"] for p in shopper.api("GET", "/products?q=Kestrelbots")["items"]]
         assert db.scalar(select(Order.status).where(Order.number == order["order_number"])) == "confirmed"
     finally:
-        run.rename_store(db, old)
+        run.rename_store(db, old, "Kestrelbots")  # the old name can also be given by hand

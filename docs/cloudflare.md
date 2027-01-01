@@ -57,7 +57,7 @@ Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On Gi
 
 ## 5. Robot check on the forms
 
-1. Cloudflare, **Turnstile**, **Add widget**: name `Botandbot`, hostname `botnbot.in`, mode **Managed**.
+1. Cloudflare, **Turnstile**, **Add widget**: name `Botnbot`, hostname `botnbot.in`, mode **Managed**.
 2. Put both keys into the variables of `store-api`: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Deploy.
 3. Open the registration page. The small box appears above the button.
 
