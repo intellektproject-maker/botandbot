@@ -1,6 +1,6 @@
 name: Is the store up?
 # GitHub asks the live store every hour if it works, and emails you when a run fails. (Every hour keeps a private repository inside its free minutes.)
-# After the domain is connected, set the address under Settings, Secrets and variables, Actions, Variables: STORE_URL = https://botandbot.in
+# After the domain is connected, set the address under Settings, Secrets and variables, Actions, Variables: STORE_URL = https://botnbot.in
 # GitHub may start scheduled runs late and stops them after 60 days without a commit in a public repository, so add a free outside monitor
 # such as UptimeRobot as well: see docs/cloudflare.md.
 on:

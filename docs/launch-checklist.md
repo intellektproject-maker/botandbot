@@ -42,7 +42,7 @@ All of these go into the variables of `store-api`. Never into this repository, a
 
 ## 4. Domain and launch
 
-- [ ] botandbot.in connected through Cloudflare, with the firewall rules, as in [cloudflare.md](cloudflare.md)
+- [ ] botnbot.in connected through Cloudflare, with the firewall rules, as in [cloudflare.md](cloudflare.md)
 - [ ] Webhook addresses changed to the new name
 - [ ] Domain verified in Resend
 - [ ] Part 18 of the [security checklist](security.md) done

@@ -4,12 +4,14 @@
   python -m app.seed --demo-full          the same with 111 sample products. For the automated tests and for trying the store at full size.
   python -m app.seed --remove-demo        takes the demo products off sale.
   python -m app.seed reset-two-step EMAIL for a staff member who lost the phone and the recovery codes. They must set it up again.
+  python -m app.seed rename-store NAME    gives the store another name: in the settings, pages, guides, FAQs, banners, categories, brands and products. Orders, invoices and messages keep the old one.
   python -m app.seed create-admin EMAIL   makes the first owner account and prints a one-time link to choose a password."""
+import json
 import sys
 from datetime import timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select, update
+from sqlalchemy import String, func, or_, select, update
 
 from ..ai import knowledge
 from ..api.admin import ProductIn, VariantIn, save_product
@@ -34,6 +36,7 @@ from ..models import (
     Promotion,
     Role,
     SearchSynonym,
+    Setting,
     ShippingRestriction,
     ShippingRule,
     SpecDefinition,
@@ -44,7 +47,7 @@ from ..models import (
     utcnow,
 )
 from ..security.core import PERMISSIONS, ROLES, hash_password, new_token
-from ..services import inventory, store_settings
+from ..services import inventory, search, store_settings
 from ..services.clean import slugify
 from .base import BANNERS, CATEGORIES, RESTRICTIONS, SHIPPING_RULES, SPECS, SYNONYMS, TAX
 from .catalogue import KITS, LINKS, PRODUCTS, STARTER, STARTER_KIT
@@ -191,6 +194,36 @@ def reset_two_step(db, email: str) -> None:
     print(f"{user.email} can sign in with the password and must set up two-step sign-in again.")
 
 
+def rename_store(db, name: str) -> None:
+    from ..security.core import audit
+    name, old = name.strip(), store_settings.get(db, "branding")["name"]
+    if not 2 <= len(name) <= 40:
+        sys.exit("Choose a name of 2 to 40 letters.")
+    if name == old:
+        return print(f"The store is already called {name}.")
+    changed = {}
+    for model in (ContentPage, BlogPost, Faq, Banner, Category, Brand, ProjectTemplate, Product, KnowledgeDoc):
+        columns = [c.key for c in model.__table__.columns if isinstance(c.type, String) and not c.key.endswith(("slug", "url"))]
+        for row in db.scalars(select(model).where(or_(*(getattr(model, c).contains(old, autoescape=True) for c in columns)))):
+            for c in columns:
+                if old in (getattr(row, c) or ""):
+                    setattr(row, c, getattr(row, c).replace(old, name))
+            changed[model.__tablename__] = changed.get(model.__tablename__, 0) + 1
+            if model is KnowledgeDoc:
+                knowledge.index(db, row)
+    for row in db.scalars(select(Setting)):
+        text = json.dumps(row.value, ensure_ascii=False)
+        if old in text:
+            row.value = json.loads(text.replace(old, name))
+    store_settings.save(db, "branding", {"name": name})
+    if changed.get("products") or changed.get("brands"):  # the search finds a product by its name and its brand
+        for row in db.scalars(select(Product)):
+            search.reindex(db, row)
+    audit(db, None, "store.renamed", "setting", "branding", {"from": old, "to": name, **changed})
+    db.commit()
+    print(f"The store is now called {name}. Changed: {changed or 'only the settings'}.")
+
+
 def main() -> None:
     args = sys.argv[1:]
     with SessionLocal() as db:
@@ -199,6 +232,8 @@ def main() -> None:
             return create_admin(db, args[1])
         if args[:1] == ["reset-two-step"] and len(args) == 2:
             return reset_two_step(db, args[1])
+        if args[:1] == ["rename-store"] and len(args) == 2:
+            return rename_store(db, args[1])
         if "--remove-demo" in args:
             return remove_demo(db)
         base(db)

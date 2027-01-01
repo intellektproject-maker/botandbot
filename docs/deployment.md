@@ -57,20 +57,20 @@ sh -c 'alembic upgrade head && python -m app.seed create-admin owner@example.com
 
 Read the result in the deploy log, then set the command back to `alembic upgrade head`. With the [Railway CLI](https://docs.railway.com/cli), `railway ssh --service store-api` is easier.
 
-## Connect botandbot.in
+## Connect botnbot.in
 
 Follow [cloudflare.md](cloudflare.md). It brings the domain, the certificate, the firewall and the robot check in one go, for free. Then:
 
 1. Change the webhook addresses at Razorpay and Shiprocket to the ones below.
 2. Everyone signs in again once, because the address changed.
-3. Check `https://botandbot.in/healthz`, sign in, and place one test order.
+3. Check `https://botnbot.in/healthz`, sign in, and place one test order.
 
 ## Webhooks
 
 | From | Address | Secret |
 | --- | --- | --- |
-| Razorpay | `https://botandbot.in/api/v1/webhooks/razorpay` | `RAZORPAY_WEBHOOK_SECRET`, the same text as in the Razorpay dashboard |
-| Shiprocket | `https://botandbot.in/api/v1/webhooks/shipping` | `SHIPROCKET_WEBHOOK_TOKEN`, which Shiprocket sends in the `x-api-key` header |
+| Razorpay | `https://botnbot.in/api/v1/webhooks/razorpay` | `RAZORPAY_WEBHOOK_SECRET`, the same text as in the Razorpay dashboard |
+| Shiprocket | `https://botnbot.in/api/v1/webhooks/shipping` | `SHIPROCKET_WEBHOOK_TOKEN`, which Shiprocket sends in the `x-api-key` header |
 
 Razorpay events: `payment.authorized`, `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`. Shiprocket refuses addresses with its own name in them, which is why the address says "shipping".
 
@@ -78,7 +78,7 @@ Razorpay events: `payment.authorized`, `payment.captured`, `payment.failed`, `or
 
 Any server with 2 GB of memory and Docker is enough to start. Caddy gets the HTTPS certificate by itself.
 
-1. Point an A record for `botandbot.in`, and one for `www`, at the server. Open ports 80 and 443.
+1. Point an A record for `botnbot.in`, and one for `www`, at the server. Open ports 80 and 443.
 2. On the server:
 
 ```

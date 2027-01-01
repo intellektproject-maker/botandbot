@@ -43,7 +43,7 @@ Sources: [CERT-In directions of 28 April 2022](https://en.vikaspedia.in/viewcont
 ### Text for CERT-In
 
 > Organisation: Intellekt Genie Pvt Ltd, Coimbatore. Contact: [name, phone, email].
-> We noticed on [date, time, IST] that [what happened]. Affected: online store botandbot.in, hosted on Railway (Singapore).
+> We noticed on [date, time, IST] that [what happened]. Affected: online store botnbot.in, hosted on Railway (Singapore).
 > Kind of incident: [unauthorised access / data leak / …]. Known so far: [facts, IP addresses, times].
 > Done so far: [steps]. We keep the logs and send more details as we learn them.
 

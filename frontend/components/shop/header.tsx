@@ -19,8 +19,8 @@ export function Logo({ store, light }: { store: Store; light?: boolean }) {
   const url = light ? store.branding.logo_dark_url || store.branding.logo_url : store.branding.logo_url;
   // eslint-disable-next-line @next/next/no-img-element
   if (url) return <img src={url} alt={store.branding.name} className="h-9 w-auto max-w-44 object-contain" />;
-  const name = store.branding.name, own = name.toLowerCase() === "botandbot";
-  return <span className={cn("display flex items-center gap-1.5 text-[1.4375rem] font-bold leading-none tracking-[-.03em]", light && "[--mark-hole:var(--navy)]")}><Mark className="size-8" />{own ? <span>bot<span className={light ? "text-[#7ea4ff]" : "text-brand dark:text-link"}>and</span>bot</span> : name}</span>;
+  const name = store.branding.name, own = /^bot(and|n)bot$/i.exec(name);
+  return <span className={cn("display flex items-center gap-1.5 text-[1.4375rem] font-bold leading-none tracking-[-.03em]", light && "[--mark-hole:var(--navy)]")}><Mark className="size-8" />{own ? <span>bot<span className={light ? "text-[#7ea4ff]" : "text-brand dark:text-link"}>{own[1].toLowerCase()}</span>bot</span> : name}</span>;
 }
 
 export function ThemeToggle({ className }: { className?: string }) {

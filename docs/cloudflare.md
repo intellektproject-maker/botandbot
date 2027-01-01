@@ -6,21 +6,23 @@ Do the steps in this order. The store stays reachable at its Railway address unt
 
 ## 1. Move the name to Cloudflare
 
+First make sure that the name is switched on. A new `.in` name needs the [identity check with Aadhaar at GoDaddy](https://www.godaddy.com/en/help/about-in-domains-5835). Until then the registry keeps it on "client hold", nobody can reach it, and Cloudflare cannot find it. Look it up at `https://rdap.nixiregistry.in/rdap/domain/botnbot.in`: the word `client hold` must be gone from `status`.
+
 1. Open a free account at [dash.cloudflare.com](https://dash.cloudflare.com), with two-step sign-in.
-2. **Add a domain**: `botandbot.in`, Free plan. Cloudflare copies the records it finds. **Compare them with the list at your domain seller, above all the MX and TXT records for email.**
+2. **Add a domain**: `botnbot.in`, Free plan. Cloudflare copies the records it finds. **Compare them with the list at your domain seller, above all the MX and TXT records for email.**
 3. At the domain seller, replace the nameservers with the two that Cloudflare shows.
 
 ## 2. Connect Railway
 
-1. Railway already knows both names (added on 30 December 2026 to `store-web`). Nothing to do there.
+1. Railway already knows both names (added on 1 January 2027 to `store-web`). Nothing to do there. The Railway plan allows two names of your own for each service, and these are the two.
 2. Cloudflare, **DNS**, **Records**, **Add record**. Delete an old A, AAAA or CNAME record of `@` and `www` first, if there is one. Leave MX and other TXT records alone.
 
    | Type | Name | Content | Cloud |
    | --- | --- | --- | --- |
-   | CNAME | `@` | `vm5g18hl.up.railway.app` | orange (Proxied) |
-   | TXT | `_railway-verify` | `railway-verify=36ed06950098c938362ed5aba595a584168f0ceb4688e49aa6c8ba7c5cb8bfd1` | |
-   | CNAME | `www` | `m2flu9so.up.railway.app` | orange (Proxied) |
-   | TXT | `_railway-verify.www` | `railway-verify=5cda5d14fcf1db39502e48c1a0b8bc7b42867263cb42652ca6cad2bbc1a6ef8a` | |
+   | CNAME | `@` | `norhn4ep.up.railway.app` | orange (Proxied) |
+   | TXT | `_railway-verify` | `railway-verify=96aae5d17c1d050fa8637112354b9ba297df75eabc425a0ec964e9bdd47b5a67` | |
+   | CNAME | `www` | `8qeh1c9h.up.railway.app` | orange (Proxied) |
+   | TXT | `_railway-verify.www` | `railway-verify=48341313b2a2b816f88784189c7a49b2bb623d19a42e0160c7a7ca7ccedb86c2` | |
 
    These are not secrets. Everyone can read DNS records.
 3. **SSL/TLS**, **Overview**: mode **Full**. Railway asks for [Full, and not Full (Strict)](https://docs.railway.com/networking/domains/working-with-domains). "Flexible" would make an endless loop.
@@ -31,11 +33,11 @@ Do the steps in this order. The store stays reachable at its Railway address unt
 
 | Service | Variable | Value |
 | --- | --- | --- |
-| store-api, store-web | `SITE_URL` | `https://botandbot.in` |
+| store-api, store-web | `SITE_URL` | `https://botnbot.in` |
 | store-api | `ALLOWED_ORIGINS` | `https://store-web-production-34ec1069.up.railway.app`. Lets people still sign in and order at the old address. Remove it in part 6 |
 | store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
 
-Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botandbot.in`, so that the hourly check looks there. Open `https://botandbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botnbot.in`, so that the hourly check looks there. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
 
 ## 4. Firewall rules
 
@@ -55,7 +57,7 @@ Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On Gi
 
 ## 5. Robot check on the forms
 
-1. Cloudflare, **Turnstile**, **Add widget**: name `Botandbot`, hostname `botandbot.in`, mode **Managed**.
+1. Cloudflare, **Turnstile**, **Add widget**: name `Botandbot`, hostname `botnbot.in`, mode **Managed**.
 2. Put both keys into the variables of `store-api`: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Deploy.
 3. Open the registration page. The small box appears above the button.
 
@@ -66,14 +68,14 @@ Everyone who knows the Railway address could still walk around the firewall. Thi
 1. Railway, `store-web`, **Variables**: `ORIGIN_KEY` = `${{secret(40)}}`. Do not deploy yet. Copy the value with the eye icon.
 2. Cloudflare, **Rules**, **Transform Rules**, **Modify Request Header**: all incoming requests, **Set static**, header `x-origin-key`, and the copied value.
 3. Now deploy `store-web`.
-4. `https://botandbot.in` works. The address that ends in `up.railway.app` answers "Please open the store at its own address." Only `/healthz` stays open, for Railway.
+4. `https://botnbot.in` works. The address that ends in `up.railway.app` answers "Please open the store at its own address." Only `/healthz` stays open, for Railway.
 
 If the store answers "Please open the store at its own address" at its own name, the two values differ. Remove `ORIGIN_KEY` and deploy, then try again.
 
 ## 7. Watch it
 
-- Free monitor every five minutes, for example [UptimeRobot](https://uptimerobot.com): `https://botandbot.in/healthz`, with an email or a message to your phone.
-- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botandbot.in`. GitHub then checks the store and its certificate every hour.
+- Free monitor every five minutes, for example [UptimeRobot](https://uptimerobot.com): `https://botnbot.in/healthz`, with an email or a message to your phone.
+- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botnbot.in`. GitHub then checks the store and its certificate every hour.
 - Cloudflare, **Notifications**: turn on "HTTP DDoS attack alert".
 - Once a week, look at **Security**, **Events** in Cloudflare and at **Security** in the admin.
 
