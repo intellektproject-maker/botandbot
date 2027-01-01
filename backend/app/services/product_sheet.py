@@ -168,7 +168,7 @@ class Sheet:
         self.changes: list[dict[str, Any]] = []
         self.errors: list[dict[str, Any]] = []
         self.touched: dict[int, Product] = {}
-        self.created = 0
+        self.created = self.waiting = 0
         self.given: dict[tuple[int, str], str] = {}
         self.no_origin: list[str] = []
         self.no_importer: list[str] = []
@@ -209,6 +209,9 @@ class Sheet:
                 if sku.lower() in seen:
                     raise ValueError("this SKU is in the file twice")
                 seen.add(sku.lower())
+                if sku.lower() not in self.found and r.get("name") and not any(r.get(k) for k in ("price", "sale_price", "stock", "cost_price")):
+                    self.waiting += 1  # a list can hold parts that the owner does not sell, or not yet
+                    continue
                 self.row(sku, r)
             except IntegrityError as e:
                 self.db.rollback()
@@ -218,10 +221,12 @@ class Sheet:
         if self.apply:
             self.save()
         hints = []
+        if self.waiting:
+            hints.append(f"{self.waiting} new {'row has' if self.waiting == 1 else 'rows have'} no price and no stock yet, so {'it is' if self.waiting == 1 else 'they are'} left out. Fill them in and import the file again at any time.")
         for skus, some, one in ((self.no_origin, "products have no country of origin or manufacturer yet", "product has no country of origin or manufacturer yet"), (self.no_importer, "products come from abroad and have no importer yet", "product comes from abroad and has no importer yet")):
             if skus:
                 hints.append(f"{len(skus)} {one if len(skus) == 1 else some}: {', '.join(skus[:5])}{' and more' if len(skus) > 5 else ''}. You can save now, but the law asks for it before you sell.")
-        return {"applied": self.apply, "rows": len(self.rows), "created": self.created, "changes": self.changes[:300], "change_count": len(self.changes), "errors": self.errors[:100], "hints": hints}
+        return {"applied": self.apply, "rows": len(self.rows), "created": self.created, "waiting": self.waiting, "changes": self.changes[:300], "change_count": len(self.changes), "errors": self.errors[:100], "hints": hints}
 
     def save(self) -> None:
         if self.errors:
@@ -259,6 +264,7 @@ class Sheet:
         for c in COLUMNS:  # sizes and colours of one product stand on rows of their own
             if p.id and r.get(c.key) and c.on == "product" and c.key not in ("sku", "stock") and self.given.setdefault((p.id, c.key), r[c.key]) != r[c.key]:
                 raise ValueError(f"{c.label} is different on two rows of the same product. Fill it in on one row only")
+        before = (v.price, self.stock.get(v.id, 0) if v.id else 0)
         quiet = new  # a new product is one line in the list of changes, not twenty
         if category and p.category_id != category.id:
             self.set(sku, p, "category_id", category.id, "category", p.category.name, category.name, quiet)
@@ -296,7 +302,7 @@ class Sheet:
         if r.get("sale_price"):
             sale = None if r["sale_price"].lower() == CLEAR else _money(r["sale_price"])
         if price < 0 or (sale is not None and (sale > price or sale < 0)):
-            raise ValueError("the sale price is above the regular price")
+            raise ValueError("the sale price is above the regular price" if r.get("sale_price") else f"the store has a sale price of {sale} for it, which is above this price. Fill in a new Sale price, or type clear there")
         if self.apply:
             self.db.flush()
             self.touched[p.id], self.found[sku.lower()] = p, v
@@ -304,6 +310,8 @@ class Sheet:
             if p.kind == "kit":
                 raise ValueError("a kit has no stock of its own. It is counted from its parts")
             self.count(sku, v, _number(KEYS["stock"], r["stock"]), quiet)
+        if p.is_demo and not new and ((r.get("price") and price != before[0]) or (r.get("stock") and p.kind != "kit" and _number(KEYS["stock"], r["stock"]) != before[1])):
+            self.set(sku, p, "is_demo", False, "sample product", "yes", "no, it is yours now")
         after = {k: r.get(k) or getattr(p, k) or "" for k in ("country_of_origin", "manufacturer", "importer")}
         if not after["country_of_origin"] or not after["manufacturer"]:
             self.no_origin.append(sku)
@@ -478,6 +486,7 @@ def write(db: Session, user: User, filled: bool, category_id: int | None = None)
     for line in ("One row is one product. Dark blue columns are needed for a new product. Brown columns are facts that Indian law asks for, on the product page or on the invoice.",
                  "An empty cell changes nothing. To empty a field that has a value, type the word clear.",
                  "To add products, fill in new rows. To change products, first download the file with your products, change only what you want, and import it.",
+                 "A new row with a name but without price and stock is left out, so the list can also hold parts that you may sell later. A sample product becomes yours when you give it your own price or stock.",
                  "In the admin, open Products, then Import from Excel. You see every change before anything is saved. New products stay hidden until you make them active.",
                  "Photos are not in this file. Name them after the SKU, for example BB-SEN-001-1.jpg and BB-SEN-001-2.jpg, and drop them all on the page Pictures."):
         how.append([line])

@@ -79,7 +79,8 @@ Owner: a Razorpay account. **All of this is tested with a stand-in, not with Raz
 | The key can be replaced without losing data | `the_key_can_be_replaced` | Built |
 | Staff actions are recorded with old and new values. The database refuses to change the record | `test_admin.py` | Built |
 | Nightly backups are encrypted with `BACKUP_KEY`. Without the key, the backup refuses to run | The **images** job: save, wrong key, restore | Built |
-| A night without a backup is reported to the owner | `a_night_without_a_backup_is_reported_once` | Built |
+| Every new backup is fetched from the bucket, decrypted and put back into an empty database as a test | The **images** job, and `checks/restore.txt` in the bucket | Built |
+| A night without a backup, or with one that cannot be put back, is reported to the owner | `a_night_without_a_backup_is_reported_once` | Built |
 
 Names and email addresses are not encrypted, because search, sign-in and messages need them. They are behind the staff rights above.
 

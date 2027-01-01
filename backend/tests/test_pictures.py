@@ -108,15 +108,17 @@ def test_uploads_are_copied_once_and_can_be_put_back(monkeypatch, tmp_path):
 
 def test_a_night_without_a_backup_is_reported_once(monkeypatch, staff, db):
     from datetime import timedelta
+    from io import BytesIO
     from types import SimpleNamespace
 
-    from sqlalchemy import select
+    from sqlalchemy import delete, func, select
 
     from app import uploads_backup as u
     from app.models import Notification, SecurityEvent, utcnow
     from app.workers.jobs import JOBS, backup_watch
     times = []
-    monkeypatch.setattr(u, "_bucket", lambda: SimpleNamespace(objects=SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(last_modified=t) for t in times if Prefix == "db-"])))
+    proof = []
+    monkeypatch.setattr(u, "_bucket", lambda: SimpleNamespace(objects=SimpleNamespace(filter=lambda Prefix: [SimpleNamespace(last_modified=t) for t in times] if Prefix == "db-" else proof)))
     assert backup_watch() == 0  # no bucket
     monkeypatch.setattr(u.config, "uploads_backup_bucket", "copies")
     assert backup_watch() == 0  # a bucket for pictures only
@@ -124,6 +126,15 @@ def test_a_night_without_a_backup_is_reported_once(monkeypatch, staff, db):
     assert backup_watch() == 0
     state = lambda: next(c for c in staff().api("GET", "/admin/security")["controls"] if c["name"] == "Nightly backup")  # noqa: E731
     assert state()["ok"]
+    tested = lambda hours: proof.__setitem__(slice(None), [SimpleNamespace(last_modified=utcnow() - timedelta(hours=hours), get=lambda: {"Body": BytesIO(b"Backup 20270101-2030 works: 5 products\n")})])  # noqa: E731
+    tested(6)
+    assert backup_watch() == backup_watch() == 0 and "Backup 20270101-2030 works: 5 products." in state()["detail"]
+    assert db.scalar(select(func.count()).select_from(SecurityEvent).where(SecurityEvent.kind == "backup_tested")) == 1
+    tested(54)  # the backup arrived, but nobody could put it back
+    assert backup_watch() == 1 and not state()["ok"] and "could not be tested" in state()["detail"]
+    db.execute(delete(SecurityEvent).where(SecurityEvent.kind == "backup_missing"))
+    db.execute(delete(Notification).where(Notification.dedupe_key.like("email:staff:backup:%")))
+    db.commit()
     times.pop()
     assert backup_watch() == 1 and backup_watch() == 0 and "backup_watch" in JOBS
     assert not state()["ok"] and db.scalar(select(SecurityEvent.level).where(SecurityEvent.kind == "backup_missing")) == "high"

@@ -16,6 +16,8 @@ The guide with links and tables to print or share is the [Botnbot admin guide](h
   2. Fill it in. The sheet "How to" explains every column and has an example. Dark blue columns are needed for a new product. Brown columns are what the law asks for: country of origin, manufacturer, importer, net quantity and HSN code.
   3. Choose the file. You see every change and every mistake before anything is saved. If one row is wrong, nothing is saved.
   - An empty cell changes nothing. The word `clear` empties a field. New products stay hidden until their status is `active`.
+  - A new row with a name but without price and stock is left out. The list can therefore hold parts that you may sell later.
+  - A sample product becomes your own when you give it your price or stock in the file. On its own page, take the tick away at **This is a sample product**.
   - One file holds up to 5,000 rows. Colours and sizes of one product are added on its own page; after that their price and stock are in the file.
 - **Photos for many products:** name the files `SKU-1.jpg`, `SKU-2.jpg` and drop them on **Pictures**.
 - **Kits:** choose "Kit made of other products" and pick the parts. Stock and GST come from the parts.

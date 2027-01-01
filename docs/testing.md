@@ -4,7 +4,7 @@ Every push to `main` runs five jobs on GitHub: **backend**, **frontend**, **secu
 
 | Check | Command | Covers |
 | --- | --- | --- |
-| API rules | `cd backend && uv run pytest -q` | 214 tests: money, stock, payments, returns, rights, attacks, privacy, encryption, a rush of visitors, uploads, the assistant. Needs a PostgreSQL database named in `TEST_DATABASE_URL` |
+| API rules | `cd backend && uv run pytest -q` | 217 tests: money, stock, payments, returns, rights, attacks, privacy, encryption, a rush of visitors, uploads, the assistant. Needs a PostgreSQL database named in `TEST_DATABASE_URL` |
 | Code style | `uv run ruff check .`, `npm run lint`, `npm run typecheck` | |
 | Interface parts | `cd frontend && npm test` | Vitest |
 | Browser | `scripts/test-stack.sh`, then `npm run build && npm start`, then `npm run e2e -- --trace off` | Purchases, sign-in, two-step and consent on desktop and phone, and every page at 360, 768, 1024 and 1440 pixels for overflow, errors and accessibility (axe) |

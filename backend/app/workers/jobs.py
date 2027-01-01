@@ -285,16 +285,25 @@ def security_watch() -> int:
 
 
 def backup_watch() -> int:
-    """A backup that stops must not go unnoticed. Warns once a day, by email and in the security log."""
-    last = uploads_backup.last_database_backup()
-    if not last or utcnow() - last < timedelta(hours=30):
+    """A backup that stops, or that cannot be put back, must not go unnoticed. Warns once a day, by email and in the security log."""
+    last, test, old = uploads_backup.last_database_backup(), uploads_backup.last_restore_test(), utcnow() - timedelta(hours=30)
+    if not last:
         return 0
+    with SessionLocal() as db:
+        new = test and not db.scalar(select(SecurityEvent.id).where(SecurityEvent.kind == "backup_tested", SecurityEvent.detail == test[1]).limit(1))
+    if test and new:
+        events.record("backup_tested", detail=test[1])
+    if last > old and (not test or test[0] > old):
+        return 0
+    title, text = "The nightly backup did not run", f"The newest backup of the store is from {last.astimezone(IST):%d %B, %I:%M %p}."
+    if last > old and test:
+        title, text = "The nightly backup could not be tested", f"The newest backup was not put back into an empty database as a test. The last good test was on {test[0].astimezone(IST):%d %B, %I:%M %p}."
     with SessionLocal() as db:
         if db.scalar(select(SecurityEvent.id).where(SecurityEvent.kind == "backup_missing", SecurityEvent.created_at > utcnow() - timedelta(hours=23)).limit(1)):
             return 0
-        notify.staff(db, f"backup:{utcnow():%Y%m%d}", "The nightly backup did not run", f"The newest backup of the store is from {last.astimezone(IST):%d %B, %I:%M %p}. Open store-backup in Railway, read its log and choose Run now.", "/admin/security")
+        notify.staff(db, f"backup:{utcnow():%Y%m%d}", title, f"{text} Open store-backup in Railway, read its log and choose Run now.", "/admin/security")
         db.commit()
-    events.record("backup_missing", events.HIGH, detail=f"Newest backup: {last.astimezone(IST):%d %B %Y, %I:%M %p}")
+    events.record("backup_missing", events.HIGH, detail=f"{title}. {text}")
     return 1
 
 

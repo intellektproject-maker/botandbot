@@ -95,7 +95,7 @@ def issue_credit_note(db: Session, order: Order, refund: Refund) -> CreditNote |
         for i, q in by_item:
             total = rupees(i.line_total * q / i.qty)
             taxable, tax = included_tax(total, i.gst_rate)
-            lines.append({"name": i.name, "sku": i.sku, "hsn": i.hsn_code, "qty": q, "discount": "0.00",
+            lines.append({"name": i.name, "sku": i.sku, "hsn": i.hsn_code, "qty": q, "discount": str(rupees(i.discount * q / i.qty)),
                           "unit_price": str(rupees(i.unit_price)), "rate": str(i.gst_rate), "taxable": str(taxable),
                           **{k: str(v) for k, v in split_tax(tax, home, place).items()}, "total": str(total)})
     else:  # part refund: reduce each GST rate on the invoice in proportion
@@ -130,6 +130,7 @@ SMALL = ParagraphStyle("small", parent=BODY, fontSize=7, leading=9.5, textColor=
 RIGHT = ParagraphStyle("right", parent=BODY, alignment=TA_RIGHT)
 TITLE = ParagraphStyle("title", parent=BODY, fontName="Doc-Bold", fontSize=15, leading=19)
 HEAD = ParagraphStyle("head", parent=BODY, fontName="Doc-Bold")
+HEAD_RIGHT = ParagraphStyle("head-right", parent=HEAD, alignment=TA_RIGHT)
 
 
 def _p(text: object, style: ParagraphStyle = BODY) -> Paragraph:
@@ -181,6 +182,8 @@ def _tax_pdf(doc: Invoice | CreditNote, credit: bool) -> bytes:
         heading = "Tax invoice" if s["is_tax_invoice"] else "Order receipt (not a tax invoice)"
         meta = [("Invoice no.", doc.number), ("Invoice date", f"{doc.invoice_date:%d %b %Y}")]
     meta += [("Order no.", s["order_number"]), ("Place of supply", s["place_of_supply"])]
+    if s["is_tax_invoice"] and not credit:
+        meta.append(("Reverse charge", "No"))  # rule 46(p) of the CGST Rules. The store only sells, so the seller always pays the tax
     story: list = [
         Table([[_p(s["brand"], TITLE), _p(heading, ParagraphStyle("t", parent=TITLE, alignment=TA_RIGHT, fontSize=12))]],
               colWidths=[80 * mm, 100 * mm]), Spacer(1, 4 * mm),
@@ -197,15 +200,15 @@ def _tax_pdf(doc: Invoice | CreditNote, credit: bool) -> bytes:
               Spacer(1, 5 * mm)]
     inter = doc.igst > 0
     tax_heads = ["IGST"] if inter else ["CGST", s["sgst_label"]]
-    rows = [[_p(h, HEAD) for h in ("Item", "HSN", "Qty", "Rate")] + [_p(h, HEAD) for h in ("Discount", "Taxable", "GST %", *tax_heads, "Total")]]
+    rows = [[_p(h, HEAD) for h in ("Item", "HSN")] + [_p(h, HEAD_RIGHT) for h in ("Qty nos", "Rate", "Discount", "Taxable", "GST %", *tax_heads, "Total")]]
     for ln in s["lines"]:
         taxes = [ln["igst"]] if inter else [ln["cgst"], ln["sgst"]]
         rows.append([[_p(ln["name"]), _p(ln["sku"], SMALL)] if ln["sku"] else _p(ln["name"]), _p(ln["hsn"] or "-"), _p(ln["qty"], RIGHT),
                      *[_p(inr(Decimal(ln[k]), ""), RIGHT) for k in ("unit_price", "discount", "taxable")],
                      _p(pct(ln["rate"]), RIGHT), *[_p(inr(Decimal(x), ""), RIGHT) for x in taxes],
                      _p(inr(Decimal(ln["total"]), ""), RIGHT)])
-    story.append(_table(rows, [52, 15, 10, 19, 17, 21, 12, 16, 18] if inter
-                        else [43, 15, 9, 18, 16, 20, 11, 15, 15, 18], 2))
+    story.append(_table(rows, [45, 18, 11, 18, 19, 21, 12, 17, 19] if inter
+                        else [32, 18, 11, 17, 19, 19, 12, 16, 17, 19], 2))
     summary = [("Taxable value", doc.taxable_value)]
     summary += [("IGST", doc.igst)] if inter else [("CGST", doc.cgst), (s["sgst_label"], doc.sgst)]
     summary.append(("Credit total" if credit else "Grand total", doc.total))

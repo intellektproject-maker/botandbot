@@ -239,6 +239,7 @@ class ProductIn(BaseModel):
     collections: list[int] = []
     kit_items: list[KitItemIn] = Field(default_factory=list, max_length=60)
     links: list[LinkIn] = Field(default_factory=list, max_length=60)
+    is_demo: bool | None = None  # "no" turns a sample product into one of the store's own
 
 
 def kit_prices(db: Any, items: list[Product]) -> dict[int, Decimal]:
@@ -341,8 +342,10 @@ def get_product(product_id: int, db: Db, user: User = P("products.manage")) -> d
 
 def save_product(db: Any, p: Product, body: ProductIn, user: User | None, costs: bool = True) -> Product:
     for f in ProductIn.model_fields:
-        if f not in ("variants", "images", "documents", "specs", "tags", "collections", "kit_items", "links", "slug", "description"):
+        if f not in ("variants", "images", "documents", "specs", "tags", "collections", "kit_items", "links", "slug", "description", "is_demo"):
             setattr(p, f, getattr(body, f))
+    if p.is_demo and body.is_demo is False:
+        p.is_demo = False
     p.slug = clean.slugify(body.slug or body.name)
     p.description = clean.html(body.description)
     if p.status == "active" and not p.published_at:
@@ -1344,7 +1347,8 @@ def security_log(db: Db, level: Annotated[str, Query(pattern="^(|info|warn|high)
         {"name": "Copies of the logs", "ok": bool(config.uploads_backup_bucket), "detail": "Encrypted and kept for 400 days." if config.uploads_backup_bucket else "Add a private bucket, so that logs outlive the server."}]
     if config.uploads_backup_bucket:
         late = db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "backup_missing", SecurityEvent.created_at > day).order_by(SecurityEvent.id.desc()).limit(1))
-        out["controls"].append({"name": "Nightly backup", "ok": not late, "detail": f"{late.detail}. Open store-backup in Railway." if late else "Encrypted. You get a warning when a night passes without one."})
+        test = db.scalar(select(SecurityEvent).where(SecurityEvent.kind == "backup_tested").order_by(SecurityEvent.id.desc()).limit(1))
+        out["controls"].append({"name": "Nightly backup", "ok": not late, "detail": f"{late.detail} Open store-backup in Railway." if late else "Encrypted. You get a warning when a night passes without one." + (f" {test.detail}." if test else "")})
     return out
 
 

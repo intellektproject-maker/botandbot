@@ -10,6 +10,7 @@ from .integrations.storage import ROOT
 
 log = logging.getLogger("shop.worker")
 PREFIX = "uploads/"
+PROOF = "checks/restore.txt"  # scripts/backup.sh writes it each time a new backup was put back into an empty database as a test
 STAMP = "uploads-last-run.txt"  # its time in the bucket shows that the copies still work, also when there was nothing new
 
 
@@ -42,6 +43,12 @@ def save() -> int:
 def last_database_backup() -> datetime | None:
     """When the newest copy of the database arrived. None when this bucket does not hold any (scripts/backup.sh writes them)."""
     return max((o.last_modified for o in _bucket().objects.filter(Prefix="db-")), default=None) if wanted() else None
+
+
+def last_restore_test() -> tuple[datetime, str] | None:
+    """When a backup was last put back as a test, and what was in it."""
+    found = next(iter(_bucket().objects.filter(Prefix=PROOF)), None) if wanted() else None
+    return (found.last_modified, found.get()["Body"].read(500).decode(errors="replace").strip()) if found else None
 
 
 def forget(key: str) -> None:

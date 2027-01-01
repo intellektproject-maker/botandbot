@@ -31,7 +31,7 @@ They run inside `store-api`, every so often:
 | uploads_backup, low_stock_digest | 6 hours | Copies new pictures to the bucket, and emails staff about low stock |
 | security_watch | 5 minutes | Emails staff when the security log looks like an attack, or when someone's access changed |
 | daily_summary | Morning, 8 AM India time | Yesterday's orders and sales, and what waits for you |
-| backup_watch | 2 hours | Warns by email and in **Security** when the newest backup is older than 30 hours |
+| backup_watch | 2 hours | Warns by email and in **Security** when the newest backup is older than 30 hours, or could not be put back as a test |
 | deadlines | 1 hour | Reminds staff of complaints: answer in 48 hours, solution in a month |
 | archive_logs | 6 hours | Encrypts finished days of the log and copies them to the bucket |
 | privacy_tidy | 1 day | Removes data whose time is over, and accounts that nobody used for 3 years, after a warning by email |
@@ -45,6 +45,8 @@ Orders and messages are locked row by row, and each message has a one-time key. 
 | --- | --- | --- | --- |
 | Database | Every night, 2:00 AM India time | `store-backups`, `db-<date>-<time>.dump.gpg`, encrypted with `BACKUP_KEY` | 30 days |
 | Uploaded pictures | Every 6 hours, and when the API starts. The time of `uploads-last-run.txt` in the bucket shows the last run | `store-backups`, `uploads/` | For good |
+
+Every night `store-backup` also proves that the new backup works. It fetches the file from the bucket, decrypts it, puts it back into an empty database inside its own container, and counts products, orders and accounts. That database goes away with the container. The live store is not touched. The result is in its log, in `checks/restore.txt` in the bucket, and in the admin under **Security**. To test an older one, run `store-backup check 20270101-2030`.
 
 You can lose at most one day of orders with this schedule. Razorpay keeps its own record of every payment. For less, run `store-backup` more often by changing its cron schedule.
 
@@ -72,7 +74,7 @@ docker compose restart api
 
 In `store-api`: `python -m app.uploads_backup restore`. It copies only the files that are missing.
 
-Practise a restore every three months, on your own computer or in a second Railway environment. A backup that nobody has restored is only a hope. The GitHub checks do it on test data with every change.
+The nightly test does not replace practice. Every three months, restore one backup together with its `DATA_KEY` on your own computer or in a second Railway environment, start the store on it and open an order. The test at night cannot see whether you still have the keys.
 
 ## When something fails
 

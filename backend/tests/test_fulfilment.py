@@ -4,8 +4,9 @@ from decimal import Decimal
 from conftest import KA, Shopper, count, doubles, get_order, levels, warehouse
 from sqlalchemy import select, update
 
-from app.models import Order, Shipment
+from app.models import CreditNote, Invoice, Order, ReturnItem, ReturnRequest, Shipment
 from app.services import store_settings
+from app.services.invoicing import credit_note_pdf
 
 state = doubles.state
 BOX = {"weight_g": 400, "length_cm": 15, "width_cm": 10, "height_cm": 6}
@@ -133,6 +134,25 @@ def test_return_receive_and_refund(shopper, product, staff, db):
     assert got["status"] == "received" and levels(db, v)[0] == 3  # damaged goods do not go back on sale
     s.api("POST", f"/admin/orders/{o['order_number']}/refund", json={"amount": "500", "reason": "Returned item", "return_id": row["id"]}, headers={"Idempotency-Key": "return-refund-1"})
     assert get_order(db, o).payment_status == "partially_refunded"
+
+
+def test_credit_note_shows_the_discount_of_the_returned_item(shopper, product, staff, db):
+    s = staff()
+    code = f"BACK{next(count)}"
+    s.api("POST", "/admin/r/coupons", 201, json={"code": code, "kind": "percent", "value": "10", "is_active": True})
+    shopper.add(product(price=150), 3)
+    shopper.api("PUT", "/cart/coupon", json={"code": code})
+    o = shopper.checkout()
+    shopper.verify(o, doubles.state.pay(o["payment"]["razorpay_order_id"]))
+    order = get_order(db, o)
+    back = ReturnRequest(number=f"RT-{code}", order_id=order.id, reason="Does not turn", status="received", items=[ReturnItem(order_item_id=order.items[0].id, qty=1)])
+    db.add(back)
+    db.commit()
+    s.api("POST", f"/admin/orders/{order.number}/refund", json={"amount": "135", "reason": "Does not turn", "return_id": back.id}, headers={"Idempotency-Key": f"return-{code}"})
+    note = db.scalar(select(CreditNote).join(Invoice).where(Invoice.order_id == order.id))
+    line = note.snapshot["lines"][0]
+    assert (line["qty"], line["unit_price"], line["discount"], line["total"]) == (1, "150.00", "15.00", "135.00")
+    assert credit_note_pdf(note).startswith(b"%PDF")
 
 
 def test_return_window_closes(shopper, product, staff, db):

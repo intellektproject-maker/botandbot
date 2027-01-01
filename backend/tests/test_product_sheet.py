@@ -140,3 +140,33 @@ def test_many_new_products_and_two_rows_that_disagree(staff, db, product):
     s.api("PUT", f"/admin/products/{v.product_id}", json=full)
     r = s.api("POST", "/admin/products/import", files={"file": ("x.csv", f"sku,name\n{v.sku},One name\n{v.sku}-B,Other name\n".encode(), "text/csv")})
     assert "two rows of the same product" in r["errors"][0]["message"]
+
+
+def test_a_list_may_hold_parts_without_a_price_yet(staff, db):
+    s, n = staff(), next(count)
+    text = f"sku,name,category,price,gst_rate,stock\nW{n}-1,Waiting part,gps,,18,\nW{n}-2,Ready part,gps,50,18,4\n".encode()
+    r = s.api("POST", "/admin/products/import?apply=true", files={"file": ("x.csv", text, "text/csv")})
+    assert (r["created"], r["waiting"], r["errors"]) == (1, 1, []) and "1 new row has no price" in r["hints"][0]
+    assert find(db, f"W{n}-1") is None and find(db, f"W{n}-2").price == 50
+    half = f"sku,name,category,price,gst_rate,stock\nW{n}-3,Half a part,gps,,18,7\n".encode()  # stock without a price is a mistake, not a part for later
+    assert s.api("POST", "/admin/products/import", files={"file": ("x.csv", half, "text/csv")})["errors"][0]["sku"] == f"W{n}-3"
+
+
+def test_a_sample_becomes_the_owners_product(staff, db, product):
+    s, rows = staff(), [product(price=100, stock=5) for _ in range(4)]
+    for v in rows:
+        db.get(Product, v.product_id).is_demo = True
+    db.commit()
+    same, price, stock, hand = rows
+    text = f"sku,name,price,stock\n{same.sku},Same,100,5\n{price.sku},,120,\n{stock.sku},,,9\n".encode()
+    s.api("POST", "/admin/products/import", files={"file": ("x.csv", text, "text/csv")})
+    assert find(db, price.sku).product.is_demo  # a look changes nothing
+    r = s.api("POST", "/admin/products/import?apply=true", files={"file": ("x.csv", text, "text/csv")})
+    assert [c["sku"] for c in r["changes"] if c["field"] == "sample product"] == [price.sku, stock.sku]
+    assert [find(db, v.sku).product.is_demo for v in rows] == [True, False, False, True]
+    full = s.api("GET", f"/admin/products/{hand.product_id}")
+    s.api("PUT", f"/admin/products/{hand.product_id}", json=full)
+    assert find(db, hand.sku).product.is_demo
+    s.api("PUT", f"/admin/products/{hand.product_id}", json=full | {"is_demo": False})
+    s.api("PUT", f"/admin/products/{hand.product_id}", json=full)  # an old window cannot turn it back
+    assert not find(db, hand.sku).product.is_demo

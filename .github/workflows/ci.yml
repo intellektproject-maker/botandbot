@@ -120,10 +120,15 @@ jobs:
             -e RCLONE_CONFIG_STORE_ENDPOINT=http://bucket:9000 -e RCLONE_CONFIG_STORE_ACCESS_KEY_ID=test-key -e RCLONE_CONFIG_STORE_SECRET_ACCESS_KEY=test-secret -e CONFIRM=yes store-backup "$@"; }
           count() { docker compose exec -T db psql -U shop -d shop -tAc "select count(*) from products"; }
           if KEY= run save; then echo "It must refuse to send customer data without encryption"; exit 1; fi
-          run save > saved  # a folder in the bucket, such as the one with the logs, must not stop it
+          run save | tee saved  # a folder in the bucket, such as the one with the logs, must not stop it
           before=$(count); at=$(sed -n 's/^Saved //p' saved); run list
           docker exec bucket sh -c "ls /tmp/b/backups; head -c 5 /tmp/b/backups/db-$at.dump.gpg" | tee seen; grep -q "db-$at.dump.gpg" seen
           if grep -q PGDMP seen; then echo "The copy in the bucket is readable"; exit 1; fi
+          grep -q "Backup $at works: put back into an empty database in .* with $before products" saved  # every backup proves itself
+          docker exec bucket cat /tmp/b/backups/checks/restore.txt | grep "$at works"
+          docker exec bucket sh -c "cp /tmp/b/backups/db-$at.dump.gpg /tmp/good && printf damaged | dd of=/tmp/b/backups/db-$at.dump.gpg bs=1 seek=2000 conv=notrunc"
+          if run check "$at"; then echo "A damaged backup passed the test"; exit 1; fi
+          docker exec bucket cp /tmp/good "/tmp/b/backups/db-$at.dump.gpg"
           docker compose exec -T db psql -U shop -d shop -c "truncate products cascade"
           if KEY=the-wrong-key-0123456789-abcdefghijklm run restore "$at"; then echo "A wrong key opened the backup"; exit 1; fi
           run restore "$at"; test "$before" = "$(count)" && test "$before" -gt 0
