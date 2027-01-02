@@ -87,6 +87,7 @@ The nightly test does not replace practice. Every three months, restore one back
 | Emails do not go out | Admin, **Emails and messages** | Check the Resend key and its daily limit. Messages go out by themselves later, for up to five tries |
 | A key may have leaked | Make a new one at the provider and replace it in Railway | Delete the old one. For `SECRET_KEY`, everyone signs in again |
 | A staff member lost their phone | They use one of their recovery codes | Without codes: `python -m app.seed reset-two-step name@example.com` in `store-api` |
+| A staff login has an address that nobody reads | Admin sign-in | `python -m app.seed change-login old@example.com new@example.com` in `store-api`. Nothing is sent to the old address. Password and two-step sign-in stay |
 | The store gets another name | Settings, Branding changes the name in the header, emails and invoices | The name inside pages, guides, FAQs and products changes too with `python -m app.seed rename-store "New name"`. Old orders keep the old name. The sharing picture (admin, Pictures, "Link preview in WhatsApp and social apps") has the name drawn on it: upload a new one |
 | The API answers "The store is very busy" | Look at the number of visitors, and at **Security** for one address with many requests | Block the address in Cloudflare, or give `store-api` more processor |
 | Break-in, leaked data, fake site | [Incident plan](incident-response.md), first page | CERT-In must know within 6 hours |

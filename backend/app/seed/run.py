@@ -4,6 +4,7 @@
   python -m app.seed --demo-full          the same with 111 sample products. For the automated tests and for trying the store at full size.
   python -m app.seed --remove-demo        takes the demo products off sale.
   python -m app.seed reset-two-step EMAIL for a staff member who lost the phone and the recovery codes. They must set it up again.
+  python -m app.seed change-login OLD NEW gives a staff member another login email, without a message to the old one. Open links of that person stop working.
   python -m app.seed rename-store NAME [OLD]  gives the store another name: in the settings, pages, guides, FAQs, banners, categories, brands and products. Orders, invoices and messages keep the old one.
   python -m app.seed create-admin EMAIL   makes the first owner account and prints a one-time link to choose a password."""
 import json
@@ -194,6 +195,24 @@ def reset_two_step(db, email: str) -> None:
     print(f"{user.email} can sign in with the password and must set up two-step sign-in again.")
 
 
+def change_login(db, old: str, new: str) -> None:
+    """For a login whose address nobody can read, so the store must not write to it. The password and two-step sign-in stay as they are."""
+    from ..models import AuthToken, Notification
+    from ..security.core import audit
+    new = new.strip().lower()
+    user = db.scalar(select(User).where(func.lower(User.email) == old.strip().lower(), User.is_staff))
+    if not user:
+        sys.exit("No staff account has that email.")
+    if "@" not in new or db.scalar(select(User.id).where(func.lower(User.email) == new)):
+        sys.exit("The new email is not valid, or an account already uses it.")
+    db.query(AuthToken).filter(AuthToken.user_id == user.id).delete()
+    db.query(Notification).filter(Notification.user_id == user.id, Notification.channel == "email", Notification.status != "sent").update({"recipient": new})
+    user.email, user.email_verified_at = new, None
+    audit(db, None, "staff.login_changed", "user", user.id, {"how": "command line"})
+    db.commit()
+    print("The login email is changed. Password and two-step sign-in are the same as before.")
+
+
 def rename_store(db, name: str, old: str | None = None) -> None:
     from ..security.core import audit
     name, old = name.strip(), old or store_settings.get(db, "branding")["name"]
@@ -232,6 +251,8 @@ def main() -> None:
             return create_admin(db, args[1])
         if args[:1] == ["reset-two-step"] and len(args) == 2:
             return reset_two_step(db, args[1])
+        if args[:1] == ["change-login"] and len(args) == 3:
+            return change_login(db, *args[1:])
         if args[:1] == ["rename-store"] and len(args) in (2, 3):
             return rename_store(db, *args[1:])
         if "--remove-demo" in args:

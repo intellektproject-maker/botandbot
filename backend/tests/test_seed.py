@@ -1,6 +1,18 @@
+import pytest
+from conftest import PASSWORD, Shopper
 from sqlalchemy import func, select
 
-from app.models import Brand, ContentPage, Order, Product, ProductVariant, ProjectTemplate
+from app.models import (
+    AuthToken,
+    Brand,
+    ContentPage,
+    Notification,
+    Order,
+    Product,
+    ProductVariant,
+    ProjectTemplate,
+    User,
+)
 from app.seed import run
 
 
@@ -33,6 +45,21 @@ def test_create_admin_prints_a_one_time_link(db, capsys):
     run.create_admin(db, "New.Owner@example.com")
     out = capsys.readouterr().out
     assert "/reset-password?token=" in out and "password_hash" not in out
+
+
+def test_changing_a_login_keeps_the_password_and_writes_nothing_to_the_old_address(db, staff):
+    s = staff()
+    old, new = s.email, f"new-{s.email}"
+    s.api("POST", "/auth/forgot-password", json={"email": old})
+    run.change_login(db, old.upper(), new)
+    user = db.scalar(select(User).where(User.email == new))
+    waiting = db.scalars(select(Notification).where(Notification.user_id == user.id, Notification.status != "sent")).all()
+    assert waiting and {n.recipient for n in waiting} == {new}
+    assert not db.scalar(select(AuthToken.id).where(AuthToken.user_id == user.id))
+    Shopper().api("POST", "/auth/login", 401, json={"email": old, "password": PASSWORD})
+    Shopper().api("POST", "/auth/login", json={"email": new, "password": PASSWORD})
+    with pytest.raises(SystemExit):
+        run.change_login(db, new, new)
 
 
 def test_renaming_the_store_reaches_every_page_and_the_search_but_no_old_order(db, product, shopper):
