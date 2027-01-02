@@ -219,6 +219,7 @@ def test_order_email_goes_out_over_https_with_the_invoice(shopper, product, db, 
 
     from app.config import config
     from app.models import Notification
+    from app.services import store_settings
     from app.workers import jobs
     o, calls = shopper.buy(product()), []
 
@@ -232,4 +233,5 @@ def test_order_email_goes_out_over_https_with_the_invoice(shopper, product, db, 
     (url, first), (_, second) = calls
     assert url == "https://api.resend.com/emails" and first["json"]["to"] == [n.recipient] and "re_test" not in str(first["json"])
     assert base64.b64decode(first["json"]["attachments"][0]["content"]).startswith(b"%PDF")
+    assert first["json"]["reply_to"] == store_settings.get(db, "contact")["email"]  # no-one reads the sender address
     assert first["headers"]["Idempotency-Key"] == second["headers"]["Idempotency-Key"]

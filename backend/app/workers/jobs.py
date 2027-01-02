@@ -73,23 +73,26 @@ def _email(db: Session, n: Notification) -> bool:
         return False
     sender, subject = f"{store_settings.get(db, 'branding')['name']} <{config.mail_from}>", n.subject.replace("\n", " ")
     text, page = n.body + (f"\n\n{n.link}" if n.link else ""), notify.render_email(db, n)
+    answers = store_settings.get(db, "contact")["email"]  # the sender address has no inbox, so an answer goes to the address in the settings
     key = f"n{n.id}.{hashlib.sha256(n.dedupe_key.encode()).hexdigest()[:16]}"
     files = []
     if (oid := n.payload.get("attach_invoice")) and (inv := db.scalar(select(Invoice).where(Invoice.order_id == oid))):
         files.append((f"{inv.number.replace('/', '-')}.pdf", invoicing.invoice_pdf(inv)))
-    (_resend if config.resend_api_key else _smtp)(sender, n.recipient, subject, text, page, key, files)
+    (_resend if config.resend_api_key else _smtp)(sender, answers, n.recipient, subject, text, page, key, files)
     return True
 
 
-def _resend(sender: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
+def _resend(sender: str, answers: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
     r = httpx.post("https://api.resend.com/emails", timeout=20, headers={"Authorization": f"Bearer {config.resend_api_key}", "Idempotency-Key": key},
-                   json={"from": sender, "to": [to], "subject": subject, "text": text, "html": page, "attachments": [{"filename": name, "content": base64.b64encode(data).decode()} for name, data in files]})
+                   json={"from": sender, **({"reply_to": answers} if answers else {}), "to": [to], "subject": subject, "text": text, "html": page, "attachments": [{"filename": name, "content": base64.b64encode(data).decode()} for name, data in files]})
     r.raise_for_status()
 
 
-def _smtp(sender: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
+def _smtp(sender: str, answers: str, to: str, subject: str, text: str, page: str, key: str, files: list[tuple[str, bytes]]) -> None:
     m = EmailMessage()
     m["Subject"], m["From"], m["To"], m["Message-ID"] = subject, sender, to, f"<{key}@{config.mail_from.split('@')[-1]}>"
+    if answers:
+        m["Reply-To"] = answers
     m.set_content(text)
     m.add_alternative(page, subtype="html")
     for name, data in files:
