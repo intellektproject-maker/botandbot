@@ -25,9 +25,9 @@ def start(db: Session, order: Order) -> dict[str, Any]:
         try:
             remote = gateway.create_order(order.grand_total, order.number)
         except gateway.GatewayError as e:
-            raise ApiError(502, "gateway_error", "Razorpay could not start this payment. Your cart is safe, please try again.") from e
+            raise ApiError(503, "gateway_error", "Razorpay could not start this payment. Your cart is safe, please try again.") from e
         if remote.get("amount") != gateway.paise(order.grand_total) or remote.get("currency") != "INR":
-            raise ApiError(502, "gateway_error", "Razorpay returned an unexpected amount. Please try again.")
+            raise ApiError(503, "gateway_error", "Razorpay returned an unexpected amount. Please try again.")
         pay = Payment(order_id=order.id, provider_order_id=remote["id"], amount=order.grand_total, mode=config.razorpay_mode)
         db.add(pay)
     if order.status == "payment_failed":
@@ -194,7 +194,7 @@ def refund(db: Session, order_id: int, amount: Decimal, reason: str, actor: User
     except gateway.GatewayError as e:
         if e.definite:
             _settle(db, row, "failed", str(e))
-            raise ApiError(502, "refund_rejected", f"Razorpay rejected this refund: {e}") from e
+            raise ApiError(503, "refund_rejected", f"Razorpay rejected this refund: {e}") from e
         row.status, row.error = "unknown", str(e)[:300]
         db.commit()
         return row

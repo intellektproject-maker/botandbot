@@ -81,7 +81,7 @@ The nightly test does not replace practice. Every three months, restore one back
 | Problem | First step | Then |
 | --- | --- | --- |
 | Site down after a release | Railway, **Deployments**, roll back | Read the failed build's log |
-| Payments fail for everyone | Look at [Razorpay's status](https://status.razorpay.com) | Check the key mode and the webhook secret. Orders wait unpaid, and nothing is lost |
+| Payments fail for everyone | Look at [Razorpay's status](https://status.razorpay.com) | Search the log of `store-api` for "Razorpay refused": it holds Razorpay's own reason. "Authentication failed" means that `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are not a pair. Orders wait unpaid, and nothing is lost |
 | Paid, but the order is unpaid | Admin, **Check with Razorpay now** | Look for a failed row under **Messages from Razorpay** |
 | Courier booking fails | Read the message on the order | Book by hand with "I booked the courier myself" |
 | Emails do not go out | Admin, **Emails and messages** | Check the Resend key and its daily limit. Messages go out by themselves later, for up to five tries |

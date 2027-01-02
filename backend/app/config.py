@@ -1,7 +1,8 @@
 """Environment configuration. Secrets live only here (never in the DB, API responses or the frontend)."""
 from functools import lru_cache
+from typing import Any
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -100,7 +101,15 @@ class Config(BaseSettings):
             return "disabled"
         if self.razorpay_base_url:
             return "simulator"
+        if not self.razorpay_key_id.startswith(("rzp_test_", "rzp_live_")):
+            return "wrong"  # something else was pasted, so shoppers are not offered a payment that cannot start
         return "live" if self.razorpay_key_id.startswith("rzp_live_") else "test"
+
+    @field_validator("razorpay_key_id", "razorpay_key_secret", "razorpay_webhook_secret", "resend_api_key", "turnstile_site_key", "turnstile_secret_key", mode="before")
+    @classmethod
+    def _pasted(cls, value: Any) -> Any:
+        """These are pasted by hand, often with a space or a line break at the end."""
+        return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _prod_guards(self):

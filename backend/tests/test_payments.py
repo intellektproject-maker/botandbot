@@ -201,7 +201,7 @@ def test_refund_with_unknown_outcome_is_not_repeated(shopper, product, staff, db
 def test_rejected_refund_returns_the_balance(shopper, product, staff, db):
     o = shopper.buy(product(price=1000))
     state.fail["/refund"] = 400
-    refund(staff("Finance"), o, 1000, "rk-reject-1", expect=502)
+    refund(staff("Finance"), o, 1000, "rk-reject-1", expect=503)
     pay = db.scalar(select(Payment).where(Payment.order_id == get_order(db, o).id))
     assert pay.refunded_amount == Decimal(0)
 
@@ -220,3 +220,20 @@ def test_no_secret_reaches_a_response(shopper, product, staff):
     s = staff()
     for body in (json.dumps(o), s.get("/api/v1/admin/setup").text, s.get("/api/v1/admin/settings").text, shopper.get("/api/v1/store").text):
         assert doubles.KEY_SECRET not in body and doubles.HOOK_SECRET not in body and "ship-token" not in body
+
+
+def test_a_refused_start_tells_the_shopper_and_the_log_why(shopper, product, caplog):
+    shopper.add(product(price=500))
+    state.fail["/orders"] = 400
+    with caplog.at_level("ERROR", logger="shop.payments"):
+        answer = shopper.checkout(expect=503)  # not 502: Cloudflare would replace the message with its own page
+    assert answer["error"]["code"] == "gateway_error"
+    assert "Simulated failure" in caplog.text and "double-key-secret" not in caplog.text
+
+
+def test_pasted_keys_lose_spaces_and_a_wrong_key_turns_payment_off():
+    from app.config import Config
+    keys = {"razorpay_key_secret": "s", "razorpay_webhook_secret": "w", "razorpay_base_url": ""}
+    good = Config(razorpay_key_id=" rzp_test_abc\n", **keys)
+    assert (good.razorpay_key_id, good.razorpay_mode) == ("rzp_test_abc", "test")
+    assert Config(razorpay_key_id="something-else", **keys).razorpay_mode == "wrong"

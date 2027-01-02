@@ -164,7 +164,7 @@ def create_shipment(db: Session, order_id: int, *, provider: str, parcel: Parcel
         try:
             res = carriers.PROVIDERS[provider].create(order, parcel, (wh.pickup_location if wh else "") or "Primary", courier_id)
         except ShippingError as e:
-            raise ApiError(502, "carrier_error", str(e)) from e
+            raise ApiError(503, "carrier_error", str(e)) from e
         row.provider_order_id, row.provider_shipment_id, row.awb = res.provider_order_id, res.provider_shipment_id, res.awb
         row.courier, row.label_url, row.tracking_url, row.pickup_scheduled_for = res.courier, res.label_url, res.tracking_url, res.pickup
         warnings = res.warnings
@@ -231,7 +231,7 @@ def refresh(db: Session, row: Shipment) -> Shipment:
     try:
         status, points = carriers.PROVIDERS[row.provider].track(row.awb)
     except ShippingError as e:
-        raise ApiError(502, "carrier_error", str(e)) from e
+        raise ApiError(503, "carrier_error", str(e)) from e
     apply_tracking(db, row.id, status, points, "poll")
     return row
 
@@ -243,7 +243,7 @@ def cancel_shipment(db: Session, row: Shipment, actor: str) -> None:
         try:
             carriers.PROVIDERS[row.provider].cancel(row.provider_order_id)
         except ShippingError as e:
-            raise ApiError(502, "carrier_error", str(e)) from e
+            raise ApiError(503, "carrier_error", str(e)) from e
     row.status = "cancelled"
     order = orders.lock(db, row.order_id)
     orders.add_history(db, order, order.status, f"Shipment {row.awb or row.id} cancelled", actor)
@@ -311,7 +311,7 @@ def schedule_reverse(db: Session, ret: ReturnRequest, actor: str) -> tuple[Shipm
     try:
         res = carriers.PROVIDERS["shiprocket"].create_return(order, [(i.order_item, i.qty) for i in ret.items], parcel, wh, ret.number)
     except ShippingError as e:
-        raise ApiError(502, "carrier_error", str(e)) from e
+        raise ApiError(503, "carrier_error", str(e)) from e
     row = Shipment(order_id=order.id, return_id=ret.id, direction="reverse", provider="shiprocket", provider_order_id=res.provider_order_id,
                    provider_shipment_id=res.provider_shipment_id, awb=res.awb, courier=res.courier, tracking_url=res.tracking_url,
                    weight_g=parcel.weight_g, length_cm=parcel.length_cm, width_cm=parcel.width_cm, height_cm=parcel.height_cm)

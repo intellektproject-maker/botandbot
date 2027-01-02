@@ -125,7 +125,7 @@ def setup(request: Request, db: Db, user: User = Depends(require_staff)) -> dict
     ticked = set(s["launch"]["ticked"])
     live = select(func.count()).select_from(Product).where(Product.status == "active")
     return {"integrations": [
-        {"name": "Razorpay", "state": config.razorpay_mode, "ok": config.razorpay_mode in ("test", "live"), "detail": {"disabled": "Add the key ID and secret on the server.", "test": "Test mode. No real money moves.", "live": "Live mode. Real payments.", "simulator": "A local test double, not Razorpay."}[config.razorpay_mode]},
+        {"name": "Razorpay", "state": config.razorpay_mode, "ok": config.razorpay_mode in ("test", "live"), "detail": {"disabled": "Add the key ID and secret on the server.", "wrong": "RAZORPAY_KEY_ID must start with rzp_test_ or rzp_live_. Something else was pasted there.", "test": "Test mode. No real money moves.", "live": "Live mode. Real payments.", "simulator": "A local test double, not Razorpay."}[config.razorpay_mode]},
         {"name": "Razorpay webhook", "state": "set" if config.razorpay_webhook_secret else "missing", "ok": bool(config.razorpay_webhook_secret), "detail": f"{config.site_url}/api/v1/webhooks/razorpay"},
         {"name": "Shiprocket", "state": "set" if carriers.configured("shiprocket") else "missing", "ok": carriers.configured("shiprocket"), "detail": "Without it, staff enter the courier and AWB by hand."},
         {"name": "Email", "state": "set" if config.email_ready else "missing", "ok": config.email_ready, "detail": "Needed for order emails, email verification and password resets."},
@@ -910,7 +910,7 @@ def ndr(shipment_id: int, body: NdrIn, db: Db, user: User = P("shipments.manage"
         try:
             carriers.PROVIDERS[s.provider].ndr_action(s.awb, body.action, body.comment)
         except ShippingError as e:
-            raise ApiError(502, "carrier_error", str(e)) from e
+            raise ApiError(503, "carrier_error", str(e)) from e
     s.ndr_action = f"{body.action}: {body.comment}"[:200]
     o = orders.lock(db, s.order_id)
     if o.attention.startswith("Delivery attempt failed"):

@@ -35,7 +35,7 @@ def generate(db: Session, kind: str, entity_id: int | None, prompt: str, user: U
     except AIError as e:
         raise ApiError(503, "ai_unavailable", "The AI service is not available. Check that a Gemini or Groq key is set on the server.") from e
     except (ValueError, KeyError, TypeError) as e:
-        raise ApiError(502, "ai_bad_output", "The AI reply was not usable. Please try again.") from e
+        raise ApiError(503, "ai_bad_output", "The AI reply was not usable. Please try again.") from e
     d = AIDraft(kind=kind, entity_id=entity_id, content=content, created_by_id=user.id)
     db.add(d)
     db.commit()
