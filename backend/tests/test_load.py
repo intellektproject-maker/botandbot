@@ -34,8 +34,10 @@ def test_a_rush_of_visitors_does_not_stop_the_store(server):
                 except httpx.HTTPError:
                     return 0
             found = collections.Counter(await asyncio.gather(*(one(n) for n in range(300))))
-            assert (await c.get("/health/ready", timeout=5)).status_code == 200
-            return found
+        # A new connection: the server closes one that was idle for 5 seconds, and that can happen just as a client uses it again.
+        async with httpx.AsyncClient(base_url=server, timeout=5, trust_env=False) as c:
+            assert (await c.get("/health/ready")).status_code == 200
+        return found
     began = time.monotonic()
     found = asyncio.run(rush())
     assert not found[0] and not found[500], found

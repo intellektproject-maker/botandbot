@@ -8,7 +8,8 @@ if [ "$(id -u)" = 0 ]; then
   export HOME=/app
   exec setpriv --reuid=10001 --regid=10001 --clear-groups --no-new-privs "$0" "$@"
 fi
-api() { exec uvicorn app.main:app --host "" --port "${PORT:-8000}" --no-server-header --no-proxy-headers --workers "${WEB_CONCURRENCY:-1}" 2>&1; }  # one stream, so hosts do not show normal lines as errors
+# Idle connections stay open longer than the web server keeps them, so the API never closes one just as the web server uses it again.
+api() { exec uvicorn app.main:app --host "" --port "${PORT:-8000}" --no-server-header --no-proxy-headers --timeout-keep-alive 75 --workers "${WEB_CONCURRENCY:-1}" 2>&1; }  # one stream, so hosts do not show normal lines as errors
 case "${1:-all}" in
   migrate) exec alembic upgrade head ;;
   api) api ;;
