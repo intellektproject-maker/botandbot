@@ -4,7 +4,7 @@ The free plan is enough. It has [the managed firewall rules, 5 custom rules and 
 
 Do the steps in this order. The store stays reachable at its Railway address until step 6.
 
-**Where it stands (1 January 2027):** `botnbot.in` is in the company's Cloudflare account on the free plan, beside `intellektgenie.com`, which is the live company site: do not change anything there. Parts 1.1, 1.2, 2.1 to 2.4 and 4 are done. Open: the identity check at GoDaddy, then the nameservers `ryan.ns.cloudflare.com` and `wren.ns.cloudflare.com` there (GoDaddy refuses the change until the check is done; switch DNSSEC off if it is on), then parts 2.5, 3, 5, 6 and 7.
+**Where it stands (2 January 2027):** `botnbot.in` runs through the company's Cloudflare account on the free plan, beside `intellektgenie.com`, which is the live company site: do not change anything there. Parts 1 to 4 are done, and the store uses `https://botnbot.in`. Open: parts 5, 6 and 7. **Do part 6 before the launch.** Until then a visitor of the old Railway address can walk around the firewall and hide their own address from the store's limits.
 
 ## 1. Move the name to Cloudflare
 
@@ -39,7 +39,7 @@ First make sure that the name is switched on. A new `.in` name needs the [identi
 | store-api | `ALLOWED_ORIGINS` | `https://store-web-production-34ec1069.up.railway.app`. Lets people still sign in and order at the old address. Remove it in part 6 |
 | store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
 
-Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. On GitHub, set the repository variable `STORE_URL` to `https://botnbot.in`, so that GitHub's check looks there. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. GitHub's check already looks at `https://botnbot.in`. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
 
 ## 4. Firewall rules
 
@@ -77,7 +77,7 @@ If the store answers "Please open the store at its own address" at its own name,
 ## 7. Watch it
 
 - Free monitor every five minutes, for example [UptimeRobot](https://uptimerobot.com): `https://botnbot.in/healthz`, with an email or a message to your phone.
-- GitHub, **Settings**, **Secrets and variables**, **Actions**, **Variables**: `STORE_URL` = `https://botnbot.in`. GitHub then checks the store and its certificate there. It skips many runs, so this is not a fast alarm: see [operations](operations.md).
+- GitHub checks the store and its certificate at `https://botnbot.in`. It skips many runs, so this is not a fast alarm: see [operations](operations.md).
 - Cloudflare, **Notifications**: turn on "HTTP DDoS attack alert".
 - Once a week, look at **Security**, **Events** in Cloudflare and at **Security** in the admin.
 

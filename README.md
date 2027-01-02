@@ -2,7 +2,7 @@
 
 The online store for robotics and electronics parts at botnbot.in, run by Intellekt Genie Pvt Ltd, Coimbatore. It sells across India: catalogue and kits, GST invoices, Razorpay payments, couriers, returns, quotations for businesses, and an admin that needs no code.
 
-**Preview:** https://store-web-production-34ec1069.up.railway.app (hidden from search engines until launch)
+**Preview:** https://botnbot.in (hidden from search engines until launch)
 
 ## Run it on your computer
 

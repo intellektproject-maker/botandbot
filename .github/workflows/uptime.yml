@@ -1,7 +1,7 @@
 name: Is the store up?
 # GitHub asks the live store if it works, and emails you when a run fails. It is planned twice an hour, but GitHub skips many planned runs:
 # with one run planned each hour, only 6 ran in the 35 hours up to 1 January 2027. In a private repository, go back to once an hour, to stay inside the free minutes.
-# After the domain is connected, set the address under Settings, Secrets and variables, Actions, Variables: STORE_URL = https://botnbot.in
+# Another address for good: Settings, Secrets and variables, Actions, Variables, STORE_URL.
 # GitHub may start scheduled runs late and stops them after 60 days without a commit in a public repository, so add a free outside monitor
 # such as UptimeRobot as well: see docs/operations.md.
 on:
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - env: { URL: "${{ inputs.url || vars.STORE_URL || 'https://store-web-production-34ec1069.up.railway.app' }}" }
+      - env: { URL: "${{ inputs.url || vars.STORE_URL || 'https://botnbot.in' }}" }
         run: |
           curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -m 20 -o /dev/null -w "Page: %{http_code} in %{time_total}s\n" "$URL/healthz"
           curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -m 20 -o /dev/null -w "Shop data: %{http_code} in %{time_total}s\n" "$URL/api/v1/search?per_page=1"
