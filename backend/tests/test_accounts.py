@@ -65,6 +65,18 @@ def test_login_is_rate_limited(shopper):
     assert codes[0] == 401 and codes[-1] == 429
 
 
+def test_one_ipv6_connection_counts_as_one_visitor(shopper):
+    def sign_in(address):
+        return shopper.request("POST", "/api/v1/auth/login", json={"email": "x@example.com", "password": "nope nope nope"}, headers={"x-forwarded-for": address}).status_code
+    codes = [sign_in(f"2001:db8:0:1::{i:x}") for i in range(1, 26)]
+    assert codes[0] == 401 and codes[-1] == 429
+    from starlette.requests import Request
+
+    from app.security.core import visitor_key
+    keys = [visitor_key(Request({"type": "http", "headers": [(b"x-forwarded-for", a.encode())], "client": None})) for a in ("2001:db8:0:2::1", "203.0.113.5", "::ffff:203.0.113.5", "not an address")]
+    assert keys == ["2001:db8:0:2::/64", "203.0.113.5", "::ffff:203.0.113.5", "not an address"]
+
+
 def test_two_factor_blocks_admin_until_code_and_rejects_replay(staff):
     s = staff()
     secret = s.api("POST", "/auth/2fa/setup", json={"password": PASSWORD})["secret"]

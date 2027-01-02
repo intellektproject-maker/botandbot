@@ -51,7 +51,7 @@ Known limit: files are not scanned for viruses. Only pictures, PDFs and spreadsh
 
 ## 7. Limits
 
-Every public address that changes something has a limit per visitor, and `every_public_write_has_a_limit` fails when a new one has none. Examples: sign-in 20 tries in 15 minutes per visitor and 10 per account, registration 10 an hour, checkout 20 in 10 minutes, coupons 30 in 10 minutes, password reset 5 an hour per account. All together: 900 requests a minute per visitor, and 150 changes.
+Every public address that changes something has a limit per visitor, and `every_public_write_has_a_limit` fails when a new one has none. Examples: sign-in 20 tries in 15 minutes per visitor and 10 per account, registration 10 an hour, checkout 20 in 10 minutes, coupons 30 in 10 minutes, password reset 5 an hour per account. All together: 900 requests a minute per visitor, and 150 changes. An IPv6 connection (a whole /64) counts as one visitor. The address comes from the hosting, never from the client: `proxy.test.ts` and `one_ipv6_connection_counts_as_one_visitor`.
 
 A waiting line lets only 20 requests run at once, so a rush makes the store slower and not dead (`test_load.py`). The free robot check of Cloudflare Turnstile is built in for registration, password reset, support and quotations. Owner: two keys.
 

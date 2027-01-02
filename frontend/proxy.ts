@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const API = (process.env.API_URL || "http://localhost:8000").replace(/\/$/, "");
-const HOPS = Number(process.env.TRUSTED_PROXY_COUNT ?? 1);
+const REAL = process.env.CLIENT_IP_HEADER || ""; // a header that the hosting itself writes, and replaces when a client sends it
+const HOPS = Number(process.env.TRUSTED_PROXY_COUNT ?? 1); // without such a header: how many of our own machines add to x-forwarded-for
 const MEDIA = process.env.MEDIA_HOST ? ` https://${process.env.MEDIA_HOST}` : "";
 const SITE = (process.env.SITE_URL || "").replace(/\/$/, "");
 const WWW = SITE && `www.${new URL(SITE).host}`; // both names reach the store, search engines and cookies should see one
 const LOCK = process.env.ORIGIN_KEY || ""; // set together with a Cloudflare rule that adds it, so nobody can walk around the firewall
 const dev = process.env.NODE_ENV === "development";
 
-/** The visitor address our own load balancer appended. Anything further left is written by the client. */
+/** The visitor address as our own hosting saw it, never what the client wrote. */
 function visitor(req: NextRequest) {
+  if (REAL) return (req.headers.get(REAL) || "").trim();
   const hops = (req.headers.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean);
   return hops.length >= HOPS && HOPS > 0 ? hops[hops.length - HOPS] : "";
 }

@@ -24,7 +24,7 @@ from .config import config
 from .db import SessionLocal, engine
 from .errors import ApiError
 from .security import events, gate
-from .security.core import check_csrf, client_ip, limiter
+from .security.core import check_csrf, client_ip, limiter, visitor_key
 
 log = logging.getLogger("shop")
 SAFE = {"GET", "HEAD", "OPTIONS"}
@@ -108,7 +108,7 @@ class Guard:
                 raise ApiError(413, "too_large", f"Requests can be up to {config.max_request_mb} MB.")
             hook = path.startswith(PREFIX + "/webhooks/")
             if path.startswith(PREFIX) and request.headers.get("x-forwarded-for"):  # without it, the caller is our own web server
-                ip = client_ip(request)
+                ip = visitor_key(request)
                 limiter.hit(f"all:{ip}", 900, 60)
                 if request.method not in SAFE and not hook:
                     limiter.hit(f"write:{ip}", 150, 60)

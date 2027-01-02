@@ -35,7 +35,7 @@ Set them in the service's **Variables** tab, never in the repository.
 | store-api | `SECRET_KEY` | At least 32 random characters. In Railway, type `${{secret(48)}}` and it makes them |
 | store-api | `DATA_KEY` | The same way, another value. Encrypts phone numbers, addresses and private files. **Keep a copy in a password manager.** Without it, that data is lost |
 | store-api | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Free robot check, see [cloudflare.md](cloudflare.md) |
-| store-web | `TRUSTED_PROXY_COUNT` | `2` behind Cloudflare. Leave it out before that |
+| store-web | `CLIENT_IP_HEADER` | `x-real-ip` on Railway, with or without Cloudflare. Railway writes it and replaces what a client sends. On other hosting, leave it out and set `TRUSTED_PROXY_COUNT`: how many of your own machines add to `x-forwarded-for` |
 | store-web | `ORIGIN_KEY` | Closes the direct address once Cloudflare is in front |
 | store-api | `MEDIA_DIR` | `/data/media` |
 | store-api | `UPLOADS_BACKUP_BUCKET`, `_ENDPOINT`, `_KEY_ID`, `_SECRET` | By reference to the bucket |

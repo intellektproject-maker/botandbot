@@ -1,6 +1,7 @@
 """Hashing, tokens, sessions, CSRF, permissions and rate limits."""
 import hashlib
 import hmac
+import ipaddress
 import logging
 import secrets
 import threading
@@ -138,8 +139,19 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "0.0.0.0"  # noqa: S104 # nosec B104 - a missing address, not a place to listen
 
 
+def visitor_key(request: Request) -> str:
+    """Who a limit counts. One IPv6 connection owns a whole /64 and can change its address at will, so that counts as one."""
+    ip = client_ip(request)
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if address.version == 4 or address.ipv4_mapped:
+        return ip
+    return str(ipaddress.ip_network((address, 64), strict=False))
+
+
 def valid_ip(value: str) -> str | None:
-    import ipaddress
     try:
         return str(ipaddress.ip_address(value))
     except ValueError:
@@ -194,7 +206,7 @@ limiter = Limiter()
 
 def rate_limit(name: str, limit: int, seconds: int) -> Callable:
     def dep(request: Request) -> None:
-        limiter.hit(f"{name}:{client_ip(request)}", limit, seconds)
+        limiter.hit(f"{name}:{visitor_key(request)}", limit, seconds)
     return dep
 
 

@@ -7,7 +7,7 @@ from ..ai import assistant, compat, projects
 from ..errors import ApiError, not_found
 from ..india import inr
 from ..models import AIConversation, AIMessage, SavedProject, utcnow
-from ..security.core import client_ip, limiter, new_token, rate_limit, sha256
+from ..security.core import limiter, new_token, rate_limit, sha256, visitor_key
 from ..services import carts, catalog, invoicing, store_settings
 from .deps import CurrentUser, Db, MaybeUser
 from .schemas import BomPdf, ChatIn, PartsIn, ProjectIn, SaveProject
@@ -20,7 +20,7 @@ def chat(body: ChatIn, request: Request, response: Response, user: MaybeUser, db
     cfg = store_settings.get(db, "ai")
     if not cfg["assistant_enabled"]:
         raise ApiError(503, "assistant_off", "The assistant is switched off at the moment.")
-    limiter.hit(f"chat-day:{f'u{user.id}' if user else client_ip(request)}", int(cfg["daily_messages_user" if user else "daily_messages_guest"]), 86400)
+    limiter.hit(f"chat-day:{f'u{user.id}' if user else visitor_key(request)}", int(cfg["daily_messages_user" if user else "daily_messages_guest"]), 86400)
     # A conversation opens only with its own secret, so nobody can read another shopper's chat by guessing an id.
     token = body.conversation or ""
     convo = db.scalar(select(AIConversation).where(AIConversation.token_hash == sha256(token))) if token else None

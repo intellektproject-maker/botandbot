@@ -29,7 +29,8 @@ First make sure that the name is switched on. A new `.in` name needs the [identi
    These are not secrets. Everyone can read DNS records.
 3. **SSL/TLS**, **Overview**: mode **Full**. Railway asks for [Full, and not Full (Strict)](https://docs.railway.com/networking/domains/working-with-domains). "Flexible" would make an endless loop.
 4. **SSL/TLS**, **Edge Certificates**: **Always Use HTTPS** on, **Minimum TLS Version** 1.2, **TLS 1.3** on.
-5. Wait for the green tick in Railway.
+5. **Security**, **Settings**: **Email Address Obfuscation** off. It rewrites every page that shows an email address. That breaks the page in the browser, and the store's page policy blocks its script.
+6. Wait for the green tick in Railway.
 
 ## 3. Tell the store
 
@@ -37,9 +38,9 @@ First make sure that the name is switched on. A new `.in` name needs the [identi
 | --- | --- | --- |
 | store-api, store-web | `SITE_URL` | `https://botnbot.in` |
 | store-api | `ALLOWED_ORIGINS` | `https://store-web-production-34ec1069.up.railway.app`. Lets people still sign in and order at the old address. Remove it in part 6 |
-| store-web | `TRUSTED_PROXY_COUNT` | `2`. Without it, all visitors count as one, and the limits stop everyone |
+| store-web | `CLIENT_IP_HEADER` | `x-real-ip`. Railway puts the visitor's own address there, also behind Cloudflare. Without it, the store sees Cloudflare's address, many visitors count as one, and the limits stop everyone |
 
-Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is. Deploy both services. GitHub's check already looks at `https://botnbot.in`. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
+Leave `TRUSTED_PROXY_COUNT` on `store-api` as it is, and do not set it on `store-web`: on Railway, `x-forwarded-for` ends with Cloudflare and Railway and does not hold the visitor. Deploy both services. GitHub's check already looks at `https://botnbot.in`. Open `https://botnbot.in` and sign in. In the admin, **Security** should show your own address and not one of Cloudflare's. Check your address at [whatismyip.com](https://www.whatismyip.com).
 
 ## 4. Firewall rules
 
