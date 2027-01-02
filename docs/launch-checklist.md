@@ -32,6 +32,8 @@ All of these go into the variables of `store-api`. Never into this repository, a
 
 ## 3. Test with Razorpay test keys, then live keys
 
+The company's account runs through IDFC FIRST Bank: sign in at [idfcbank.razorpay.com](https://idfcbank.razorpay.com). Test keys work at once. Live keys can be made only after Razorpay approves the website under **Account & Settings**, **Business website details**.
+
 - [ ] Paid order shows as paid, and its invoice opens
 - [ ] Failed payment leaves the order unpaid, and the customer can try again
 - [ ] Closed payment window does not mark the order paid
@@ -44,7 +46,7 @@ All of these go into the variables of `store-api`. Never into this repository, a
 
 - [ ] botnbot.in connected through Cloudflare, with the firewall rules, as in [cloudflare.md](cloudflare.md)
 - [ ] Webhook addresses changed to the new name
-- [ ] Domain verified in Resend
+- [x] Domain verified in Resend (2 January 2027). Emails come from `orders@botnbot.in`, and answers go to the contact address in the settings
 - [ ] Part 18 of the [security checklist](security.md) done
 - [ ] An independent person has tried to break in
 - [ ] `ALLOW_INDEXING=true` on `store-web`, then the sitemap at `/sitemap.xml` added in Google Search Console

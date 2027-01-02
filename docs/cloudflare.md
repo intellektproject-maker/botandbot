@@ -27,6 +27,15 @@ First make sure that the name is switched on. A new `.in` name needs the [identi
    | TXT | `_railway-verify.www` | `railway-verify=48341313b2a2b816f88784189c7a49b2bb623d19a42e0160c7a7ca7ccedb86c2` | |
 
    These are not secrets. Everyone can read DNS records.
+
+   The store's emails need four more. They were added on 2 January 2027, and Resend has verified the name. Keep the cloud **grey** (DNS only) on both CNAME records.
+
+   | Type | Name | Content |
+   | --- | --- | --- |
+   | TXT | `resend._domainkey` | the public key that Resend shows under **Domains** |
+   | CNAME | `rsend` | `rsend-apne1.forge.rmta.net` |
+   | CNAME | `send` | `send.forge.rmta.net` |
+   | TXT | `_dmarc` | `v=DMARC1; p=none;` |
 3. **SSL/TLS**, **Overview**: mode **Full**. Railway asks for [Full, and not Full (Strict)](https://docs.railway.com/networking/domains/working-with-domains). "Flexible" would make an endless loop.
 4. **SSL/TLS**, **Edge Certificates**: **Always Use HTTPS** on, **Minimum TLS Version** 1.2, **TLS 1.3** on.
 5. **Security**, **Settings**: **Email Address Obfuscation** off. It rewrites every page that shows an email address. That breaks the page in the browser, and the store's page policy blocks its script.

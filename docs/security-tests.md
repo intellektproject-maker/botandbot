@@ -43,7 +43,7 @@ No open critical or high problem in the store's own code. Two were found, and bo
 ## Not tested
 
 - The live address under attack, Cloudflare, and Railway itself
-- Real accounts of Razorpay, Shiprocket, Resend, WhatsApp, Google, Gemini, Groq and Turnstile
+- Real accounts of Razorpay, Shiprocket, WhatsApp, Google, Gemini, Groq and Turnstile
 - Semgrep, because its rules could not be downloaded on the test computer
 - People: false calls or emails to your staff
 

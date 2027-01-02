@@ -19,4 +19,4 @@ Every push to `main` runs five jobs on GitHub: **backend**, **frontend**, **secu
 
 Proven on 30 December 2026, with stand-ins: the list above. Lighthouse gave 99 to 100 on a computer and 94 to 100 on a phone for the main pages.
 
-**Not proven, because no account was connected yet:** real Razorpay payments and refunds, real Shiprocket bookings, Resend and SMTP delivery, Gemini and Groq answers, WhatsApp and Google sign-in. Part 3 of the [launch checklist](launch-checklist.md) covers these.
+**Not proven, because no account was connected yet:** real Razorpay payments and refunds, real Shiprocket bookings, SMTP delivery, Gemini and Groq answers, WhatsApp and Google sign-in. Part 3 of the [launch checklist](launch-checklist.md) covers these. Resend is proven: on 2 January 2027 the live store sent a password email, and Resend showed it as delivered.
